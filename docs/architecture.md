@@ -400,8 +400,8 @@
   przy zwrocie. Menu admina: „Faktury (n)” — liczba „Do wystawienia” (`count` z `orders`, RLS). `admin_list_orders` zwraca też
   `invoice_requested`; `/panel/zamowienia/` — „Dodaj dane do faktury” przy opłaconych bez faktury (`InvoiceFields` w oknie,
   `set_order_invoice_details` z `save_billing_details = false`, AC-14). Numer zamówienia na fakturze = `orders.order_number` (SPEC-006).
-- Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stawka VAT `products.vat_rate`,
-  `calendar_events.ticket_vat_rate` (+ podstawa zwolnienia dla `zw`), kopia w `orders.vat_rate`; adres w częściach
+- Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stała stawka VAT 23% z funkcji
+  `invoice_vat_rate()` (zmiana przez PR, wzorem `range_log_retention()`; bez kolumn stawki); adres w częściach
   (`billing_details.street`/`postal_code`/`city`, `orders.invoice_street`/`invoice_postal_code`/`invoice_city`/`invoice_country`);
   `invoicing_settings.infakt_enabled_at` (przełącznik admina); kolejka `invoice_jobs` (PK `order_id`, stany SPEC-013 §5,
   znacznik `create_started_at` przed tworzeniem, `infakt_task_ref`, `infakt_invoice_uuid`, próby z odstępem, dzierżawa 15 min),

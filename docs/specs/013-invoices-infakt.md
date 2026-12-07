@@ -2,9 +2,9 @@
 
 - Status: szkic (merge = zatwierdzenie)
 - Issue z pomysłem: #193 (etap 1 z 3; etap 2 — dostarczenie faktury klientowi #191; etap 3 — korekty, uzgadnianie, faktury bez NIP #192)
-- Zadania: #194, #195, #196, #197, #198, #199, #200, #201 (kolejność w sekcji 11); dla właściciela: #202, #203 (`owner-task`)
+- Zadania: #195, #196, #197, #198, #199, #200, #201 (kolejność w sekcji 11); dla właściciela: #202, #203 (`owner-task`)
 - Decyzje: ADR-0010 (inFakt API, zastępuje ADR-0005), ADR-0009 (kolejka `email_outbox` — wzór), ADR-0006 (`pg_cron`)
-- Zmienia: SPEC-004 (częściowo zastąpiona — patrz §2), SPEC-003 (stawka VAT produktu i wejściówki), SPEC-011 (odbiorcy danych)
+- Zmienia: SPEC-004 (częściowo zastąpiona — patrz §2), SPEC-011 (odbiorcy danych)
 
 ## 1. Cel
 
@@ -15,7 +15,8 @@ zatwierdza faktury z danymi niezweryfikowanymi i obsługuje błędy.
 ## 2. Zakres
 
 **W zakresie:**
-- Obowiązkowe pole „Stawka VAT” przy produkcie i płatnym wydarzeniu (decyzja właściciela 2026-12-07), kopia stawki w zamówieniu.
+- Stała stawka VAT 23% dla każdej pozycji faktury, w jednym miejscu w kodzie — funkcja SQL `invoice_vat_rate()` (decyzja
+  właściciela 2026-12-07: czynny podatnik VAT); bez pola stawki w Ofercie i wydarzeniach, bez stawki `zw`.
 - Adres nabywcy w częściach (ulica z numerem, kod pocztowy, miejscowość) — w danych z rejestru, wpisie ręcznym, `billing_details`
   i zamówieniu; migracja istniejących danych.
 - Przełącznik „Włącz automatyczne wystawianie w inFakt” w panelu; zamówienia sprzed włączenia zostają w trybie ręcznym (6A).
@@ -46,26 +47,16 @@ przez admina (AC-14), status w `/konto/` (AC-7), cały tryb ręczny dla zamówie
 | --- | --- | --- |
 | Użytkownik | Numer faktury przy własnym zamówieniu (`/konto/`, jak SPEC-004 AC-7) | Dane do faktury przy zakupie i w `/konto/dane/` |
 | Obsługa | Dane faktury przy rejestrowanej sprzedaży | Dane faktury przy sprzedaży na miejscu (SPEC-004 AC-9) |
-| Admin | Panel faktur: stany, kody błędów, komunikaty KSeF, numery; stawki VAT | Stawka VAT produktów i wydarzeń; włączenie inFakt; „Zatwierdź”, „Ponów”, „Wyślij ponownie do KSeF”, „Oznacz jako wystawioną”, „Cofnij oznaczenie”; dane faktury przed wystawieniem |
+| Admin | Panel faktur: stany, kody błędów, komunikaty KSeF, numery | Włączenie inFakt; „Zatwierdź”, „Ponów”, „Wyślij ponownie do KSeF”, „Oznacz jako wystawioną”, „Cofnij oznaczenie”; dane faktury przed wystawieniem |
 | `invoice-issue`, `infakt-webhook` (klucz secret) | Zadania z kolejki z danymi faktury | Stany zadań, numer faktury i KSeF |
 
 Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko numer faktury w `orders`.
 
 ## 4. Historyjki i kryteria akceptacji
 
-### US-1: Jako admin chcę ustawiać stawkę VAT przy każdej pozycji Oferty
-- **AC-1**: Given `/panel/oferta/` When dodaję produkt Then pole „Stawka VAT”* (lista: „— wybierz —”, „23%”, „8%”, „5%”, „0%”,
-  „zw. — zwolniona”) nie ma wartości domyślnej; bez wyboru zapis kończy się komunikatem „Wybierz stawkę VAT.”.
-- **AC-2**: Given wybieram „zw. — zwolniona” When zapisuję Then wymagane jest pole „Podstawa zwolnienia”* (3–200 znaków,
-  podpowiedź „np. art. 43 ust. 1 pkt … ustawy o VAT albo art. 113 ust. 1”); przy innych stawkach pole jest ukryte i czyszczone.
-- **AC-3**: Given formularz wydarzenia (SPEC-003 AC-16) When wybieram tryb „Płatne przez Ofertę” Then obok ceny jest
-  „Stawka VAT wejściówki”* i (dla `zw`) „Podstawa zwolnienia”* — z tymi samymi zasadami co AC-1, AC-2; bez nich wydarzenia nie da się zapisać.
-- **AC-4**: Given produkt lub płatne wydarzenie ma zamówienia When zmieniam stawkę Then zmiana jest dozwolona i dotyczy tylko
-  nowych zamówień (podpowiedź „Zmiana stawki dotyczy nowych zamówień.”); zamówienie ma kopię stawki z chwili utworzenia
-  (`create_tpay_order`, `create_on_site_order`, `grant_pass`).
-- **AC-5**: Given produkt albo płatne wydarzenie sprzed tej zmiany (bez stawki) When otwieram `/panel/oferta/` lub listę wydarzeń
-  Then widzę oznaczenie „Brak stawki VAT”; „Pokaż w ofercie” / publikacja płatnego wydarzenia bez stawki jest odrzucana
-  („Najpierw ustaw stawkę VAT.”); już widoczne pozycje sprzedają się dalej.
+### US-1: (usunięta)
+AC-1…AC-5 (pole „Stawka VAT” w Ofercie i wydarzeniach) usunięte decyzją właściciela z 2026-12-07: wszystkie faktury mają stałą
+stawkę 23% (`invoice_vat_rate()`, §5, §8). Numeracja pozostałych AC bez zmian.
 
 ### US-2: Jako klient chcę podać adres firmy tak, jak wymaga faktura
 - **AC-6**: Given dane z rejestru (SPEC-004 AC-3) When `company-lookup` zwraca firmę Then odpowiedź zawiera nazwę, ulicę z numerem,
@@ -120,7 +111,7 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
   automatyczne w inFakt od 12.12.2026”) i zakładki: „Do działania” (`awaiting_approval`, `needs_review`, `failed`, `ksef_rejected`,
   `manual_todo`; od najstarszej płatności), „W toku” (`queued`, `creating`, `issued`, `ksef_pending`), „Zakończone”
   (`ksef_accepted`, `issued_manually`, `cancelled`; od najnowszej zmiany). Menu: „Faktury (n)” — n = liczba „Do działania”.
-- **AC-22**: Given pozycja When ją rozwijam Then widzę dane z SPEC-004 AC-11 (z adresem w częściach i stawką VAT), stan po polsku
+- **AC-22**: Given pozycja When ją rozwijam Then widzę dane z SPEC-004 AC-11 (z adresem w częściach i stałą stawką VAT „23%” z `invoice_vat_rate()`), stan po polsku
   (§6), datę ostatniej zmiany, liczbę prób, opis błędu (§6) i komunikat KSeF, numer faktury, numer KSeF oraz link
   „Otwórz w inFakt” (gdy jest `infakt_invoice_uuid` i ustawiono `PUBLIC_INFAKT_INVOICE_URL`, §8).
 - **AC-23**: Given `awaiting_approval` When sprawdzę dane (mogę je poprawić — „Zmień dane do faktury”, jak SPEC-004 AC-14)
@@ -144,12 +135,10 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
 - **AC-27**: Given `issued_manually` When klikam „Cofnij oznaczenie” Then zadanie wraca do stanu sprzed oznaczenia (numer i KSeF
   czyszczone); `audit_log`: `invoice_unmarked`.
 - **AC-28**: Given dowolna zakładka When klikam „Eksport CSV” (zakres dat zapłaty) Then plik jak SPEC-004 AC-15 z dodatkowymi
-  kolumnami: ulica, kod pocztowy, miejscowość, stawka VAT, stan, numer faktury, numer KSeF (UTF-8 z BOM, `;`).
+  kolumnami: ulica, kod pocztowy, miejscowość, stawka VAT (stała „23%” z `invoice_vat_rate()`), stan, numer faktury, numer KSeF (UTF-8 z BOM, `;`).
 - **AC-29**: Given integracja wyłączona When klikam „Włącz automatyczne wystawianie w inFakt” i potwierdzam okno („Od teraz
   faktury do nowych opłaconych zamówień wystawia inFakt. Zamówienia, które już czekają, zostają do wystawienia ręcznie.
-  Tej zmiany nie cofniesz w panelu.”) Then `infakt_enabled_at = now()`, `audit_log`: `invoicing_enabled`. Odmowa, gdy
-  aktywny produkt albo opublikowane płatne wydarzenie, które się nie skończyło, nie ma stawki VAT: „Uzupełnij stawki VAT:
-  <lista nazw>.” (`vat_rates_missing`).
+  Tej zmiany nie cofniesz w panelu.”) Then `infakt_enabled_at = now()`, `audit_log`: `invoicing_enabled`.
 
 ### US-5: Jako admin chcę wiedzieć od razu, że faktura wymaga działania (7A)
 - **AC-30**: Given zadanie wchodzi w `awaiting_approval`, `needs_review`, `failed` albo `ksef_rejected` When zmiana zostaje zapisana
@@ -165,11 +154,7 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
 
 | Tabela | Kolumna | Typ | Wymagane | Dane osobowe | Uwagi |
 | --- | --- | --- | --- | --- | --- |
-| `products` (zmiana) | `vat_rate` | `text` check in (`23`, `8`, `5`, `0`, `zw`) | nowe i zmieniane — tak | nie | `null` tylko w wierszach sprzed zmiany (AC-5) |
-| | `vat_exemption_basis` | `text` | dla `zw` | nie | 3–200 znaków; `null`, gdy stawka ≠ `zw` |
-| `calendar_events` (zmiana) | `ticket_vat_rate`, `ticket_vat_exemption_basis` | jak wyżej | dla `paid` | nie | jak wyżej |
-| `orders` (zmiana) | `vat_rate`, `vat_exemption_basis` | jak wyżej | nie | nie | kopia z chwili zamówienia; `null` dla starszych |
-| | `invoice_street`, `invoice_postal_code`, `invoice_city` | `text` | gdy `invoice_requested` (nowe) | tak | części adresu; kod `^\d{2}-\d{3}$` |
+| `orders` (zmiana) | `invoice_street`, `invoice_postal_code`, `invoice_city` | `text` | gdy `invoice_requested` (nowe) | tak | części adresu; kod `^\d{2}-\d{3}$` |
 | | `invoice_country` | `text` | gdy `invoice_requested` | nie | `PL` (tylko NIP polski) |
 | | `invoice_company_address` | `text` | jak dotąd | tak | składany z części: `<ulica>, <kod> <miejscowość>` |
 | `billing_details` (zmiana) | `street`, `postal_code`, `city` | `text` | przy zapisie — tak | tak | `company_address` składany wyzwalaczem; `null` tylko w nierozdzielonych wierszach sprzed zmiany (AC-9) |
@@ -190,6 +175,11 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
 | | `manual_note` | `text` | nie | możliwe | notatka trybu awaryjnego (AC-26) |
 | | `created_at`, `updated_at` | `timestamptz` | tak | nie | |
 | `email_outbox` (zmiana) | `kind` | + `invoice_alert` | | | jak `withdrawal_admin`; ponowne „uzbrojenie” wpisu przy kolejnym problemie |
+
+**Stawka VAT:** `public.invoice_vat_rate()` (`language sql immutable`, zwraca `text` `'23'`) — jedyne miejsce stawki, wzorem
+`range_log_retention()` (ADR-0006); zmiana tylko przez PR i migrację. Stawki nie ma w `products`, `calendar_events` ani `orders`.
+`invoice_jobs_claim` zwraca ją przy każdym zadaniu, a `invoice-issue` i eksport CSV biorą ją z bazy (bez stałej w TypeScript).
+Stawkę wystawionej faktury przechowuje inFakt.
 
 Kolumny SPEC-004 `invoice_number`, `ksef_number`, `invoice_issued_at`, `invoice_issued_by` zostają: ustawia je `invoice-issue`
 (kluczem secret, `invoice_issued_by = null`) albo ręczne oznaczenie. Stan faktury = `invoice_jobs.status`; zamówienie
@@ -222,7 +212,7 @@ Stany końcowe: `ksef_accepted`, `issued_manually`, `cancelled`. Dane faktury w 
 
 **Funkcje** (`security definer`): `invoice_jobs_claim(limit)` i `invoice_jobs_result(order_id, step, outcome, …)` — tylko klucz secret;
 `invoice_job_mark_ksef_due(invoice_uuid)` — klucz secret (webhook); `invoke_invoice_issue()` — `pg_net`, Vault `invoice_invoke_secret`;
-`pg_cron` `invoice-issue-retry` `*/10 * * * *`; `invoice_retry_delay(attempt)`; admin: `enable_infakt_invoicing()`, `approve_invoice(order_id)`,
+`pg_cron` `invoice-issue-retry` `*/10 * * * *`; `invoice_retry_delay(attempt)`; `invoice_vat_rate()`; admin: `enable_infakt_invoicing()`, `approve_invoice(order_id)`,
 `retry_invoice(order_id, confirmed_absent)` (reguły AC-24; ponowne tworzenie po `create_started_at` bez `confirmed_absent`
 → błąd `invoice_retry_unconfirmed`, z wyjątkiem `infakt_rejected` / `infakt_auth`), `mark_invoice_issued(order_id, number, ksef, note)` (rozszerzona), `unmark_invoice(order_id)`,
 `admin_list_invoices(tab, from, to)` (zakładki `action`, `in_progress`, `done`). `set_order_invoice_details` przyjmuje części adresu
@@ -238,8 +228,6 @@ zamiast `address`. Nowe wpisy `audit_log`: `invoice_approved`, `invoice_retry`, 
 
 | Adres | Zmiana |
 | --- | --- |
-| `/panel/oferta/` | „Stawka VAT”*, „Podstawa zwolnienia” (AC-1, AC-2, AC-4, AC-5) |
-| formularz wydarzenia | „Stawka VAT wejściówki”* przy trybie płatnym (AC-3) |
 | `/oferta/zamowienie/`, `/konto/dane/`, `/panel/sprzedaz/`, `/panel/zamowienia/` | `InvoiceFields`: adres w trzech polach (AC-6…AC-9) |
 | `/panel/faktury/` | Tryb, przełącznik, zakładki, akcje, eksport (AC-21…AC-29); `?order=<id>` rozwija pozycję |
 
@@ -251,8 +239,7 @@ Stany po polsku: `manual_todo` „Do wystawienia ręcznie”, `awaiting_approval
 
 Opisy błędów: `create_uncertain` „Nie wiemy, czy inFakt utworzył fakturę. Sprawdź w inFakt (uwaga „Zamówienie SV-…”).”;
 `infakt_http_5xx` (kody 500–599) — jak `create_uncertain`; `infakt_rejected` „inFakt odrzucił dane faktury — popraw dane i ponów.”;
-`infakt_auth` (401/403) „Klucz API inFakt jest nieprawidłowy albo nie ma uprawnień.”; `vat_rate_missing` „Brak stawki VAT —
-ustaw ją w produkcie / wydarzeniu i ponów.”; `address_incomplete` „Niepełny adres nabywcy — popraw dane i ponów.”;
+`infakt_auth` (401/403) „Klucz API inFakt jest nieprawidłowy albo nie ma uprawnień.”; `address_incomplete` „Niepełny adres nabywcy — popraw dane i ponów.”;
 `ksef_timeout` „KSeF nie odpowiedział od 7 dni — sprawdź fakturę w inFakt.”; `partial_refund` „Zwrot częściowy przed wystawieniem —
 wystaw fakturę ręcznie w inFakt i oznacz ją.”; `transient` „Chwilowy błąd inFakt — kolejna próba automatycznie.”.
 
@@ -266,8 +253,8 @@ Na telefonie: akcje jako przyciski ≥ 44 px, okna potwierdzeń na pełną szero
 - Funkcja padła po zapisie `infakt_task_ref` → kolejne uruchomienie dalej odpytuje zadanie inFakt (odczyt jest bezpieczny).
 - `failed` po 6 nieudanych odczytach zadania inFakt (`creating` z `infakt_task_ref`) → „Ponów” wznawia odpytywanie, nie tworzy
   faktury drugi raz; nowa faktura tylko po „Sprawdziłem w inFakt” (AC-24).
-- Zamówienie sprzed zmiany bez `orders.vat_rate` → `invoice_jobs_claim` bierze bieżącą stawkę produktu / wydarzenia i zapisuje
-  ją w zamówieniu; brak także tam → `needs_review` `vat_rate_missing`.
+- Zmiana `invoice_vat_rate()` (PR i migracja) dotyczy faktur tworzonych po wdrożeniu, także zadań już czekających w kolejce;
+  faktury już wystawione w inFakt się nie zmieniają.
 - Webhook z błędnym podpisem, powtórzony albo spóźniony → 401 / tylko ponowny odczyt; stan się nie cofa (z `ksef_accepted` brak przejść).
 - inFakt wyłączy webhook po serii błędów → odczyt przez `pg_cron` nadal działa (AC-15).
 - Klucz API odwołany / bez zakresu → 401/403 przy tworzeniu = odpowiedź pewna (faktura nie powstała) → `needs_review` `infakt_auth`.
@@ -289,7 +276,7 @@ smoke testem; poniżej mapowanie znaczeniowe:
 | nabywca: NIP, nazwa, ulica, kod, miasto, kraj | `invoice_nip`, `invoice_company_name`, `invoice_street`, `invoice_postal_code`, `invoice_city`, `invoice_country` (`PL`); rodzaj nabywcy — firma |
 | pozycja: nazwa | `item_name` (do 255 znaków, dłuższa skracana z `…`) |
 | pozycja: cena brutto, ilość, jednostka | `amount` (grosze), 1, „szt.” |
-| pozycja: stawka VAT (`tax_symbol`) | `orders.vat_rate` (`23`, `8`, `5`, `0`, `zw`); dla `zw` — podstawa zwolnienia z `vat_exemption_basis` w polu inFakt przeznaczonym na podstawę zwolnienia |
+| pozycja: stawka VAT (`tax_symbol`) | `invoice_vat_rate()` = `23` dla każdej pozycji (stała, §5) |
 | data sprzedaży | data `paid_at` w Europe/Warsaw |
 | data wystawienia | dzień tworzenia w Europe/Warsaw |
 | sposób zapłaty | `tpay` → wartość inFakt dla Tpay (gdy brak — przelew); `on_site` + `cash` → gotówka; `on_site` + `terminal` → karta |
@@ -342,7 +329,7 @@ w logu tylko statusy, numer faktury i numer KSeF. Webhook sprawdzany ręcznie na
 | Pytanie | Decyzja właściciela | Data |
 | --- | --- | --- |
 | Faktury przez inFakt API zamiast e-mikrofirmy | Z issue #193 (ADR-0010) | 2026-12-07 |
-| Stawka VAT | Obowiązkowe pole „Stawka VAT” przy tworzeniu oferty (produkt, płatne wydarzenie); brak domyślnych stawek w kodzie | 2026-12-07 |
+| Stawka VAT | Stała stawka 23% dla wszystkich pozycji, czynny podatnik VAT; bez pola „Stawka VAT” i bez `zw` — `invoice_vat_rate()`, zmiana tylko przez PR (zastępuje wcześniejszą decyzję o obowiązkowym polu) | 2026-12-07 |
 | Wysyłka do KSeF | 2C: automatycznie dla danych z rejestru; dane ręczne czekają na „Zatwierdź” przed wystawieniem | 2026-12-07 |
 | Ręczne „Oznacz jako wystawioną” | 3A: zostaje dla admina, w stanach błędu, z notatką i `audit_log` | 2026-12-07 |
 | Seria numeracji | 4A: domyślna seria konta inFakt; numer zamówienia w uwagach | 2026-12-07 |
@@ -352,7 +339,7 @@ w logu tylko statusy, numer faktury i numer KSeF. Webhook sprawdzany ręcznie na
 | Teksty RODO | 8A: projekt w §12, zatwierdzany mergem; data przy wdrożeniu | 2026-12-07 |
 
 Założenia analityka (zatwierdzane razem ze specyfikacją): nowa SPEC-013 zamiast przepisywania SPEC-004; wysyłka do KSeF osobnym
-wywołaniem; webhook tylko wyzwala odczyt; jednostka „szt.”; lista stawek `23`, `8`, `5`, `0`, `zw` (bez `np` — sprzedaż krajowa);
+wywołaniem; webhook tylko wyzwala odczyt; jednostka „szt.”;
 włączenie inFakt przełącznikiem w panelu, bez wyłączania; 6 prób z odstępem 10 min…6 h; odczyt KSeF do 7 dni; po 5xx przy tworzeniu
 brak automatycznego ponowienia (ochrona przed duplikatem ważniejsza niż pełna automatyzacja).
 
@@ -360,15 +347,14 @@ Otwarte: brak.
 
 ## 11. Zadania
 
-Kolejność realizacji:
-1. #194 Stawka VAT w Ofercie: kolumny, wyzwalacze, kopia w zamówieniu, formularze produktu i wydarzenia (AC-1…AC-5).
-2. #195 Adres w częściach: migracja `billing_details` / `orders`, `set_order_invoice_details`, `company-lookup`, `InvoiceFields` (AC-6…AC-9).
-3. #196 Kolejka faktur w bazie: `invoicing_settings`, `invoice_jobs`, stany, wyzwalacze, funkcje, `pg_cron`/`pg_net`, `invoice_alert` w `mail-send`, pgTAP (AC-10…AC-12, AC-20, AC-23…AC-27, AC-29, AC-30).
-4. #197 Edge Function `invoice-issue`: tworzenie, odpytywanie, KSeF, błędy, testy Deno (AC-13…AC-17, AC-19).
-5. #198 Edge Function `infakt-webhook`, testy Deno (AC-18).
-6. #199 Panel `/panel/faktury/`: tryb i przełącznik, zakładki, akcje, eksport, licznik w menu (AC-21…AC-29, AC-31).
-7. #200 Smoke test sandboxu inFakt (workflow ręczny) i instrukcja konfiguracji stagingu (§8).
-8. #201 Polityka prywatności i klauzula — inFakt jako odbiorca (§12), data od właściciela.
+Kolejność realizacji (#194 — pole „Stawka VAT” — zamknięte jako niepotrzebne po decyzji o stałej stawce 23%):
+1. #195 Adres w częściach: migracja `billing_details` / `orders`, `set_order_invoice_details`, `company-lookup`, `InvoiceFields` (AC-6…AC-9).
+2. #196 Kolejka faktur w bazie: `invoicing_settings`, `invoice_jobs`, stany, wyzwalacze, funkcje, `invoice_vat_rate()`, `pg_cron`/`pg_net`, `invoice_alert` w `mail-send`, pgTAP (AC-10…AC-12, AC-20, AC-23…AC-27, AC-29, AC-30).
+3. #197 Edge Function `invoice-issue`: tworzenie, odpytywanie, KSeF, błędy, testy Deno (AC-13…AC-17, AC-19).
+4. #198 Edge Function `infakt-webhook`, testy Deno (AC-18).
+5. #199 Panel `/panel/faktury/`: tryb i przełącznik, zakładki, akcje, eksport, licznik w menu (AC-21…AC-29, AC-31).
+6. #200 Smoke test sandboxu inFakt (workflow ręczny) i instrukcja konfiguracji stagingu (§8).
+7. #201 Polityka prywatności i klauzula — inFakt jako odbiorca (§12), data od właściciela.
 
 Dla właściciela (`owner-task`): #202 — konto sandbox inFakt i klucz API, integracja KSeF w sandboxie, webhook i sekrety stagingu;
 #203 — później konto produkcyjne z API, certyfikat KSeF w inFakt, umowa powierzenia, włączenie na produkcji;

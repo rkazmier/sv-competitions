@@ -31,10 +31,13 @@ może utworzyć duplikat faktury, a tego nie da się cofnąć bez korekty.
   przed założeniem konta produkcyjnego inFakt.
 - Konfiguracja wyłącznie w sekretach Supabase: `INFAKT_API_URL`, `INFAKT_API_KEY`, `INFAKT_WEBHOOK_SECRET`,
   `INVOICE_INVOKE_SECRET`. Brak konfiguracji → `503 invoicing_not_configured`, zadania czekają (jak `mail-send`).
-- Stawka VAT jest obowiązkowym polem produktu i płatnego wydarzenia, kopiowanym do zamówienia (#193: „przy tworzeniu oferty
-  dodaj obowiązkowe pole stawka VAT”) — aplikacja nie zna żadnej domyślnej stawki.
+- **Stała stawka VAT 23%** dla wszystkich pozycji — sprzedawca jest czynnym podatnikiem VAT (decyzja właściciela
+  2026-12-07, PR #204). Stawka jest w jednym miejscu: funkcja SQL `invoice_vat_rate()` zwracająca `'23'` (wzorem
+  `range_log_retention()`, ADR-0006), zmieniana tylko przez PR i migrację. Bez pola stawki w Ofercie i wydarzeniach, bez `zw`.
 
 ## Rozważone
+- Obowiązkowe pole „Stawka VAT” przy produkcie i płatnym wydarzeniu, z kopią w zamówieniu — pierwsza decyzja z #193,
+  zmieniona przez właściciela 2026-12-07: wszystkie pozycje mają 23%.
 - Bezpośrednie API KSeF — aplikacja stałaby się systemem fakturowym (numeracja, korekty, certyfikaty KSeF); odrzucone.
 - Automatyczna wysyłka do KSeF przy tworzeniu faktury — mniej wywołań, ale bez kontroli momentu wysyłki; odrzucone.
 - Ponawianie tworzenia po 5xx z wyszukaniem faktury po numerze zamówienia — zależne od filtrów listy inFakt, których nie

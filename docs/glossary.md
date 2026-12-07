@@ -96,8 +96,7 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Do sprawdzenia | `needs_review` | Stan niepewny lub błąd danych; ponowienie tylko przez admina |
 | Do działania | `action` (zakładka) | Faktury wymagające działania admina; liczba w menu „Faktury (n)” |
 | Oznaczona ręcznie | `issued_manually` | Faktura oznaczona przez admina jako wystawiona poza automatem (tryb ręczny albo awaryjny z notatką) |
-| Stawka VAT | `vat_rate` | Obowiązkowa stawka produktu / wejściówki: `23`, `8`, `5`, `0`, `zw`; kopiowana do zamówienia |
-| Podstawa zwolnienia | `vat_exemption_basis` | Przepis zwalniający z VAT, wymagany przy stawce `zw` |
+| Stawka VAT | `invoice_vat_rate()` | Stała stawka 23% dla każdej pozycji faktury; jedno miejsce w kodzie (funkcja SQL), zmiana przez PR |
 | Dane niezweryfikowane | `manual` | Dane firmy wpisane ręcznie, bez potwierdzenia w rejestrze |
 
 ## Książka rejestru pobytu (SPEC-005)
