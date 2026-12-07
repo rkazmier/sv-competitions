@@ -31,7 +31,7 @@ update public.orders set paid_at = case id
     when '00000000-0000-0000-0000-0000000024e2' then '2026-11-12 10:00+00'::timestamptz
     else '2026-11-14 10:00+00'::timestamptz end
   where id::text like '%0024e%';
-select public.set_order_invoice_details(id, '5260250274', 'Firma PF', 'ul. Prosta 1, Warszawa', 'manual')
+select public.set_order_invoice_details(id, '5260250274', 'Firma PF', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')
   from public.orders where id in ('00000000-0000-0000-0000-0000000024e1', '00000000-0000-0000-0000-0000000024e2',
                                   '00000000-0000-0000-0000-0000000024e3');
 update public.orders set status = 'refunded', refunded_at = now() where id = '00000000-0000-0000-0000-0000000024e3';

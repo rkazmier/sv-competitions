@@ -241,7 +241,9 @@ Deno.test('§7: Tpay niedostępny — 502, zamówienie usunięte, sekrety nie tr
 const INVOICE = {
   nip: 'PL 526-025-09-95',
   company_name: 'Firma Testowa sp. z o.o.',
-  company_address: 'ul. Prosta 1, 00-001 Warszawa',
+  street: 'ul. Prosta 1',
+  postal_code: '00-001',
+  city: 'Warszawa',
   data_source: 'vat_whitelist',
   fetched_at: '2026-11-18T10:00:00.000Z',
 };
@@ -253,7 +255,11 @@ Deno.test('SPEC-004 AC-5: dane faktury zapisane w zamówieniu i w billing_detail
   const call = callTo(calls, '/rpc/set_order_invoice_details');
   const args = bodyOf(call);
   assert(args.p_order_id === ORDER && args.p_nip === INVOICE.nip && args.p_company_name === INVOICE.company_name, JSON.stringify(args));
-  assert(args.p_company_address === INVOICE.company_address && args.p_data_source === 'vat_whitelist', JSON.stringify(args));
+  assert(
+    args.p_street === 'ul. Prosta 1' && args.p_postal_code === '00-001' && args.p_city === 'Warszawa' && !('p_company_address' in args),
+    `SPEC-013 AC-8: adres w częściach ${JSON.stringify(args)}`,
+  );
+  assert(args.p_data_source === 'vat_whitelist', JSON.stringify(args));
   assert(args.p_fetched_at === INVOICE.fetched_at && args.p_save_billing_details === true, 'kopia + billing_details');
   assert(new Headers(call!.init.headers).get('Authorization') === `Bearer ${SECRET}`, 'kluczem secret');
   assert(calls.indexOf(call!) < calls.indexOf(callTo(calls, '/transactions')!), 'przed transakcją Tpay');
@@ -267,7 +273,17 @@ Deno.test('SPEC-004 AC-5: bez faktury — set_order_invoice_details nie jest wo�
 });
 
 Deno.test('SPEC-004 AC-5: niepoprawny kształt danych faktury — 400 bez zamówienia', async () => {
-  for (const invoice of [{ ...INVOICE, nip: 123 }, { ...INVOICE, company_name: 'x'.repeat(401) }, { ...INVOICE, fetched_at: 'wczoraj' }, 'NIP']) {
+  const { street: _street, ...withoutStreet } = INVOICE;
+  for (
+    const invoice of [
+      { ...INVOICE, nip: 123 },
+      { ...INVOICE, company_name: 'x'.repeat(401) },
+      { ...INVOICE, fetched_at: 'wczoraj' },
+      { ...INVOICE, postal_code: null },
+      withoutStreet,
+      'NIP',
+    ]
+  ) {
     const { calls, fetch } = mockFetch();
     const response = await handle(post({ product_id: PRODUCT, request_key: KEY, invoice }), { fetch, config: CONFIG });
     assert(response.status === 400, `status ${response.status} dla ${JSON.stringify(invoice)}`);

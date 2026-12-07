@@ -8,7 +8,13 @@ test.skip(!hasLocalSupabase && !process.env.CI, 'Brak lokalnego Supabase (supaba
 
 const PASSWORD = 'haslo-e2e-123';
 const NIP = '5260250995';
-const FIRM = { name: 'Firma Rejestrowa sp. z o.o.', address: 'ul. Prosta 1, 00-001 Warszawa' };
+const FIRM = {
+  name: 'Firma Rejestrowa sp. z o.o.',
+  address: 'ul. Prosta 1, 00-001 Warszawa',
+  street: 'ul. Prosta 1',
+  postal_code: '00-001',
+  city: 'Warszawa',
+};
 
 async function product(fields: Record<string, unknown> = { kind: 'entries', entries: 10 }, price = 12000): Promise<{ id: string; name: string }> {
   const name = unique('Faktura E2E');
@@ -39,22 +45,30 @@ async function saveBilling(userId: string, name = 'Zapisana Firma S.A.'): Promis
     user_id: userId,
     nip: NIP,
     company_name: name,
-    company_address: 'ul. Zapisana 2, 30-001 Kraków',
+    street: 'ul. Zapisana 2',
+    postal_code: '30-001',
+    city: 'Kraków',
     data_source: 'vat_whitelist',
     fetched_at: '2026-11-01T10:00:00Z',
   });
   if (error) throw error;
 }
 
-/** `company-lookup`: firma z rejestru albo brak; zwraca licznik wywołań. */
-async function mockLookup(page: Page, found: boolean): Promise<{ count: number }> {
+/**
+ * `company-lookup`: firma z rejestru (z częściami adresu), firma z adresem, którego nie da się rozdzielić
+ * (SPEC-013 AC-7), albo brak; zwraca licznik wywołań.
+ */
+async function mockLookup(page: Page, found: boolean | 'unsplit'): Promise<{ count: number }> {
   const calls = { count: 0 };
+  const none = { street: null, postal_code: null, city: null };
   await page.route('**/functions/v1/company-lookup', async (route) => {
     calls.count += 1;
     await route.fulfill({
-      json: found
-        ? { found: true, name: FIRM.name, address: FIRM.address, source: 'vat_whitelist' }
-        : { found: false, name: null, address: null, source: null },
+      json: found === 'unsplit'
+        ? { found: true, name: FIRM.name, address: 'ul. Prosta 1 Warszawa', ...none, source: 'vat_whitelist' }
+        : found
+        ? { found: true, ...FIRM, source: 'vat_whitelist' }
+        : { found: false, name: null, address: null, ...none, source: null },
     });
   });
   return calls;
@@ -113,6 +127,9 @@ test.describe('zakup online', () => {
       nip: NIP,
       company_name: FIRM.name,
       company_address: FIRM.address,
+      street: FIRM.street,
+      postal_code: FIRM.postal_code,
+      city: FIRM.city,
       data_source: 'vat_whitelist',
     });
     expect(typeof (payment.body.invoice as { fetched_at: unknown }).fetched_at).toBe('string');
@@ -154,7 +171,7 @@ test.describe('zakup online', () => {
     expect(payment.body.invoice).toMatchObject({ nip: NIP, company_name: 'Zapisana Firma S.A.', data_source: 'vat_whitelist' });
   });
 
-  test('AC-4: firmy nie ma w rejestrze — wpis ręczny, źródło manual', async ({ page }) => {
+  test('AC-4, SPEC-013 AC-8: firmy nie ma w rejestrze — wpis ręczny w trzech polach adresu, źródło manual', async ({ page }) => {
     const item = await product();
     const userId = await account(page);
     await saveBilling(userId);
@@ -169,21 +186,79 @@ test.describe('zakup online', () => {
     await page.getByRole('button', { name: 'Pobierz dane firmy' }).click();
     await expect(page.getByText('Nie znaleźliśmy firmy w rejestrze. Wpisz dane ręcznie.')).toBeVisible();
     await page.getByLabel('Nazwa *').fill('A');
-    await page.getByLabel('Adres *', { exact: true }).fill('ul. Ręczna 3, Gliwice');
+    await page.getByLabel('Ulica i numer *').fill('ul. Ręczna 3');
+    await page.getByLabel('Kod pocztowy *').fill('44-1000');
+    await page.getByLabel('Miejscowość *').fill('Gliwice');
     await page.getByRole('button', { name: 'Dane są poprawne' }).click();
     await expect(page.getByText('Wpisz od 2 do 250 znaków.')).toBeVisible();
+    await expect(page.getByText('Kod pocztowy w formacie 00-000.')).toBeVisible();
     await page.getByLabel('Nazwa *').fill('Firma Ręczna');
+    await page.getByLabel('Kod pocztowy *').fill('44100');
+    await page.getByLabel('Kod pocztowy *').blur();
+    await expect(page.getByLabel('Kod pocztowy *')).toHaveValue('44-100'); // SPEC-013 AC-8: 00000 → 00-000
     await page.getByRole('button', { name: 'Dane są poprawne' }).click();
     await expect(page.getByText('Dane niezweryfikowane (wpisane ręcznie)')).toBeVisible();
+    await expect(page.getByText('ul. Ręczna 3, 44-100 Gliwice')).toBeVisible();
     await page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' }).click();
     await expect(page).toHaveURL(/secure\.sandbox\.tpay\.com/);
     expect(payment.body.invoice).toEqual({
       nip: NIP,
       company_name: 'Firma Ręczna',
-      company_address: 'ul. Ręczna 3, Gliwice',
+      company_address: 'ul. Ręczna 3, 44-100 Gliwice',
+      street: 'ul. Ręczna 3',
+      postal_code: '44-100',
+      city: 'Gliwice',
       data_source: 'manual',
       fetched_at: null,
     });
+  });
+
+  test('SPEC-013 AC-7: adresu z Białej listy nie da się rozdzielić — formularz ręczny z nazwą i adresem, źródło manual', async ({ page }) => {
+    const item = await product();
+    await account(page);
+    await mockLookup(page, 'unsplit');
+    const payment = await mockPayment(page);
+    await page.goto(`/oferta/zamowienie/?product=${item.id}`);
+    await page.getByLabel(/Akceptuję regulamin sprzedaży/).check();
+    await page.getByLabel(/Chcę korzystać z karnetu/).check(); // SPEC-012 AC-6
+    await page.getByLabel('Potrzebuję faktury').check();
+    await page.getByLabel('NIP *').fill(NIP);
+    await page.getByRole('button', { name: 'Pobierz dane firmy' }).click();
+    await expect(page.getByText('Uzupełnij adres firmy: ulicę, kod pocztowy i miejscowość.')).toBeVisible();
+    await expect(page.getByLabel('Nazwa *')).toHaveValue(FIRM.name);
+    await expect(page.getByLabel('Ulica i numer *')).toHaveValue('ul. Prosta 1 Warszawa');
+    const pay = page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' });
+    await expect(pay).toBeDisabled();
+    await page.getByLabel('Ulica i numer *').fill('ul. Prosta 1');
+    await page.getByLabel('Kod pocztowy *').fill('00-001');
+    await page.getByLabel('Miejscowość *').fill('Warszawa');
+    await page.getByRole('button', { name: 'Dane są poprawne' }).click();
+    await pay.click();
+    await expect(page).toHaveURL(/secure\.sandbox\.tpay\.com/);
+    expect(payment.body.invoice).toMatchObject({ company_address: FIRM.address, street: FIRM.street, data_source: 'manual' });
+  });
+
+  test('SPEC-013 AC-9: zapisane dane bez części adresu — formularz ręczny ze starym adresem przed „Zapłać”', async ({ page }) => {
+    const item = await product();
+    await account(page);
+    const lookup = await mockLookup(page, true);
+    // Wiersz sprzed zmiany, którego migracja nie rozdzieliła — zapisu bez części blokuje baza, więc odpowiedź podmieniona.
+    await page.route('**/rest/v1/billing_details*', (route) =>
+      route.fulfill({
+        json: {
+          nip: NIP, company_name: 'Stara Firma', company_address: 'ul. Stara 1, Kraków', street: null, postal_code: null,
+          city: null, data_source: 'manual', fetched_at: null,
+        },
+      }));
+    await page.goto(`/oferta/zamowienie/?product=${item.id}`);
+    await page.getByLabel(/Akceptuję regulamin sprzedaży/).check();
+    await page.getByLabel(/Chcę korzystać z karnetu/).check(); // SPEC-012 AC-6
+    await page.getByLabel('Potrzebuję faktury').check();
+    await expect(page.getByText('Uzupełnij adres firmy: ulicę, kod pocztowy i miejscowość.')).toBeVisible();
+    await expect(page.getByLabel('Nazwa *')).toHaveValue('Stara Firma');
+    await expect(page.getByLabel('Ulica i numer *')).toHaveValue('ul. Stara 1, Kraków');
+    await expect(page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' })).toBeDisabled();
+    expect(lookup.count).toBe(0);
   });
 });
 
@@ -202,7 +277,8 @@ test('AC-7: „Historia płatności” — „Faktura: w przygotowaniu” i „F
     if (error) throw error;
     await db.rpc('fulfil_order', { p_order_id: data.id });
     const saved = await db.rpc('set_order_invoice_details', {
-      p_order_id: data.id, p_nip: NIP, p_company_name: FIRM.name, p_company_address: FIRM.address, p_data_source: 'manual',
+      p_order_id: data.id, p_nip: NIP, p_company_name: FIRM.name, p_street: FIRM.street, p_postal_code: FIRM.postal_code,
+      p_city: FIRM.city, p_data_source: 'manual',
     });
     expect(saved.error).toBeNull();
     if (number) await db.from('orders').update({ invoice_number: number, invoice_issued_at: new Date().toISOString() }).eq('id', data.id);
@@ -232,8 +308,13 @@ test('AC-8: „Dane do faktury” w /konto/dane/ — usunięcie i zapis nowych d
   await section.getByRole('button', { name: 'Pobierz dane firmy' }).click();
   await save.click();
   await expect(section.getByText('Zapisano dane do faktury.')).toBeVisible();
-  const { data } = await admin().from('billing_details').select('nip, company_name, data_source').eq('user_id', userId).single();
-  expect(data).toEqual({ nip: NIP, company_name: FIRM.name, data_source: 'vat_whitelist' });
+  const { data } = await admin()
+    .from('billing_details')
+    .select('nip, company_name, company_address, street, postal_code, city, data_source')
+    .eq('user_id', userId)
+    .single();
+  expect(data).toEqual({ nip: NIP, company_name: FIRM.name, company_address: FIRM.address, street: FIRM.street,
+    postal_code: FIRM.postal_code, city: FIRM.city, data_source: 'vat_whitelist' });
 });
 
 test.describe('sprzedaż na miejscu', () => {

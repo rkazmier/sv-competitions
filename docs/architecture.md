@@ -370,13 +370,19 @@
   `mail_outbox_claim` + `withdrawal_on`, `withdrawal_submitted_at`, `withdrawal_comment` (tylko `withdrawal_received`).
 - Faktury (SPEC-004 §5, ADR-0005 — wystawia admin ręcznie w e-mikrofirmie): `billing_details` (jeden wiersz na konto,
   kaskada z `profiles`; RLS: własny wiersz — odczyt i zapis, obsługa — odczyt, admin — zapis cudzych). Wyzwalacz
-  `billing_details_before_write`: `normalize_nip` (spacje, myślniki, prefiks `PL`), trim, `updated_at`.
+  `billing_details_before_write`: `normalize_nip` (spacje, myślniki, prefiks `PL`), trim, `updated_at`; od SPEC-013 wymaga
+  części adresu (`street`, `postal_code` — `normalize_postal_code`: `00000` → `00-000`, `city`) i składa z nich `company_address`
+  (`compose_company_address`: `<ulica>, <kod> <miejscowość>`). Części `null` tylko w wierszach sprzed zmiany, których adresu
+  migracja nie rozdzieliła (`split_company_address` — wyrażenie z SPEC-013 §8; UI prosi o uzupełnienie, AC-9).
   `is_valid_nip(nip)` (10 cyfr, suma kontrolna) i `is_valid_ksef_number` (`NIP-RRRRMMDD-12 hex-2 hex`) — w `check` i funkcjach.
   `orders`: `invoice_requested`, kopia `invoice_nip`, `invoice_company_name`, `invoice_company_address`, `invoice_data_source`
-  (`vat_whitelist` / `regon` / `manual`), `invoice_fetched_at` (null dla `manual`), oraz `invoice_number`, `ksef_number`,
-  `invoice_issued_at`, `invoice_issued_by`; stany pilnują `check` (`orders_invoice_details`, `orders_invoice_issued`),
+  (`vat_whitelist` / `regon` / `manual`), `invoice_fetched_at` (null dla `manual`), części adresu `invoice_street`,
+  `invoice_postal_code`, `invoice_city`, `invoice_country` (`PL`; SPEC-013 §5 — części null tylko w zamówieniach sprzed zmiany),
+  oraz `invoice_number`, `ksef_number`, `invoice_issued_at`, `invoice_issued_by`; stany pilnują `check`
+  (`orders_invoice_details`, `orders_invoice_address`, `orders_invoice_issued`),
   indeks częściowy `orders_invoice_todo_idx` dla listy „Do wystawienia”. Zapis tylko funkcjami `security definer`:
-  - `set_order_invoice_details(order_id, nip, name, address, source, fetched_at, save_billing_details)` — klucz secret
+  - `set_order_invoice_details(order_id, nip, name, street, postal_code, city, source, fetched_at, save_billing_details)`
+    (SPEC-013: części adresu zamiast `address`; zapisuje części, adres złożony i kraj `PL`) — klucz secret
     (`payments-create`, AC-5), admin (AC-14) albo obsługa dla własnej sprzedaży `on_site` (AC-9); tylko przed wystawieniem
     i nie dla zwróconych. `save_billing_details` (nadpisanie `billing_details` właściciela zamówienia) — tylko klucz secret i admin.
   - `mark_invoice_issued(order_id, invoice_number, ksef_number)` — admin (AC-12): opłacone z żądaniem faktury; wpis `invoice_issued`.
@@ -386,8 +392,10 @@
   `order_not_paid`, `order_refunded`.
   Interfejs (AC-1…AC-9): wspólny komponent `InvoiceFields.astro` + wyspa `src/lib/invoice-ui.ts` (logika bez DOM:
   `src/lib/invoice.ts` — normalizacja i suma kontrolna NIP jak w bazie): NIP → `company-lookup` → dane z rejestru
-  (przyjęte bez ręcznego potwierdzenia) albo wpis ręczny (`manual`, „Dane są poprawne”); zapisane `billing_details` →
-  NIP wypełniony i automatyczne pobranie z rejestru (gdy rejestr nie zwróci danych — zapisane dane). Nic nie zapisuje
+  (przyjęte bez ręcznego potwierdzenia) albo wpis ręczny (`manual`, „Dane są poprawne”; adres w trzech polach — SPEC-013 AC-8;
+  adres z rejestru bez części → wpis ręczny wypełniony tym, co się udało, AC-7); zapisane `billing_details` →
+  NIP wypełniony i automatyczne pobranie z rejestru (gdy rejestr nie zwróci danych — zapisane dane; zapisane bez części
+  adresu → od razu wpis ręczny, AC-9). `company-lookup` zwraca `street`, `postal_code`, `city` obok `address`. Nic nie zapisuje
   sama — zapis robi strona: `/oferta/zamowienie/` przekazuje `invoice` do `payments-create` („Zapłać” nieaktywny do potwierdzenia),
   `/konto/dane/` — `upsert`/`delete` własnego `billing_details` (RLS), `/panel/sprzedaz/` — `rpc/set_order_invoice_details`
   po `create_on_site_order` (bez `save_billing_details`; błąd → sprzedaż zostaje, komunikat „poproś admina”).
@@ -401,8 +409,8 @@
   `invoice_requested`; `/panel/zamowienia/` — „Dodaj dane do faktury” przy opłaconych bez faktury (`InvoiceFields` w oknie,
   `set_order_invoice_details` z `save_billing_details = false`, AC-14). Numer zamówienia na fakturze = `orders.order_number` (SPEC-006).
 - Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stała stawka VAT 23% z funkcji
-  `invoice_vat_rate()` (zmiana przez PR, wzorem `range_log_retention()`; bez kolumn stawki); adres w częściach
-  (`billing_details.street`/`postal_code`/`city`, `orders.invoice_street`/`invoice_postal_code`/`invoice_city`/`invoice_country`);
+  `invoice_vat_rate()` (zmiana przez PR, wzorem `range_log_retention()`; bez kolumn stawki); adres w częściach — wdrożony
+  (#195, opis wyżej);
   `invoicing_settings.infakt_enabled_at` (przełącznik admina); kolejka `invoice_jobs` (PK `order_id`, stany SPEC-013 §5,
   znacznik `create_started_at` przed tworzeniem, `infakt_task_ref`, `infakt_invoice_uuid`, próby z odstępem, dzierżawa 15 min),
   wpis w transakcji `fulfil_order` / `set_order_invoice_details`; `invoke_invoice_issue()` (`pg_net`) i `pg_cron` `invoice-issue-retry`;
@@ -523,7 +531,7 @@
   bez FK, więc wpis zostaje. Odpowiedzi: 204, 403, 404, 409 (własne konto), 500.
 - `payments-create` (SPEC-003 AC-8, AC-18): POST `{ product_id | event_id, request_key, invoice? }` z JWT osoby. Konto z `/auth/v1/user`,
   imię i nazwisko z `profiles` (brak → e-mail), `rpc/create_tpay_order` kluczem secret; z `invoice` (SPEC-004 AC-5:
-  `nip`, `company_name`, `company_address`, `data_source`, `fetched_at`) — `rpc/set_order_invoice_details` z
+  `nip`, `company_name`, `street`, `postal_code`, `city` — SPEC-013 §5, `data_source`, `fetched_at`) — `rpc/set_order_invoice_details` z
   `save_billing_details = true` (odrzucone przez bazę → zamówienie usuwane, 400 `invalid_invoice`), potem Tpay: `POST /oauth/auth`
   (client credentials) i `POST /transactions` (kwota, opis `<order_number> — <item_name>` skrócony do 128 znaków
   limitu Tpay — skraca się nazwa z `…`, SPEC-006 AC-14, `hiddenDescription` = id zamówienia,

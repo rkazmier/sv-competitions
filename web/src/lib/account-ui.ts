@@ -16,7 +16,7 @@ import {
   type ProfileData,
   type ProfileErrors,
 } from './profile';
-import { BILLING_COLUMNS, type InvoiceDetails } from './invoice';
+import { BILLING_COLUMNS, hasAddressParts, type InvoiceDetails } from './invoice';
 import { bindInvoiceFields, renderInvoiceSummary } from './invoice-ui';
 import { renderPassesAndPayments } from './offer-ui';
 import { qrSvg } from './qr';
@@ -162,7 +162,8 @@ async function mountBillingDetails(supabase: SupabaseClient, userId: string): Pr
     if (saved) renderInvoiceSummary(current, saved);
     current.hidden = remove.hidden = !saved;
     el(section, '[data-billing-none]').hidden = Boolean(saved);
-    fields.setSaved(null);
+    // SPEC-013 AC-9: zapisane dane bez części adresu — formularz ręczny do uzupełnienia.
+    fields.setSaved(saved && !hasAddressParts(saved) ? saved : null);
   };
   const done = (error: unknown, message: MessageKey) => {
     status.className = error ? 'message-error' : '';

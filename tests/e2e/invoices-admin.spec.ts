@@ -39,8 +39,8 @@ async function seedOrder(withInvoice: boolean): Promise<Seeded> {
   expect((await db.rpc('fulfil_order', { p_order_id: order!.id })).error).toBeNull();
   if (withInvoice) {
     const { error: invoiceError } = await db.rpc('set_order_invoice_details', {
-      p_order_id: order!.id, p_nip: NIP, p_company_name: company, p_company_address: 'ul. Panelowa 1, 00-001 Warszawa',
-      p_data_source: 'manual',
+      p_order_id: order!.id, p_nip: NIP, p_company_name: company, p_street: 'ul. Panelowa 1', p_postal_code: '00-001',
+      p_city: 'Warszawa', p_data_source: 'manual',
     });
     expect(invoiceError).toBeNull();
   }
@@ -137,7 +137,8 @@ test.describe('admin', () => {
   test('AC-14: „Dodaj dane do faktury” do opłaconego zamówienia bez nadpisywania billing_details', async ({ page }) => {
     const seeded = await seedOrder(false);
     await page.route('**/functions/v1/company-lookup', (route) =>
-      route.fulfill({ json: { found: true, name: seeded.company, address: 'ul. Rejestrowa 5, 00-001 Warszawa', source: 'vat_whitelist' } }));
+      route.fulfill({ json: { found: true, name: seeded.company, address: 'ul. Rejestrowa 5, 00-001 Warszawa', street: 'ul. Rejestrowa 5',
+        postal_code: '00-001', city: 'Warszawa', source: 'vat_whitelist' } }));
     await page.goto('/panel/zamowienia/');
     await page.getByLabel('Osoba lub nr zamówienia').fill(seeded.person);
     await page.getByRole('button', { name: 'Pokaż' }).click();

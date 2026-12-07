@@ -1,5 +1,5 @@
-// Testy Deno: `deno test supabase/functions/` (SPEC-004 AC-2, AC-3, AC-4, §7, §8).
-import { type Config, handle, isValidNip, normalizeNip } from './handler.ts';
+// Testy Deno: `deno test supabase/functions/` (SPEC-004 AC-2, AC-3, AC-4, §7, §8; SPEC-013 AC-6, AC-7).
+import { type Config, handle, isValidNip, normalizeNip, splitAddress } from './handler.ts';
 
 const CONFIG: Config = { supabaseUrl: 'https://project.supabase.co', supabaseKey: 'sb_publishable_test' };
 const BIR_KEY = 'gus_bir_SECRET_KEY';
@@ -179,7 +179,15 @@ Deno.test('AC-3: firma na Białej liście — nazwa, adres, źródło vat_whitel
   const body = await res.json();
   assert(
     JSON.stringify(body) ===
-      JSON.stringify({ found: true, name: 'FIRMA SP. Z O.O.', address: 'UL. PROSTA 1, 00-001 WARSZAWA', source: 'vat_whitelist' }),
+      JSON.stringify({
+        found: true,
+        name: 'FIRMA SP. Z O.O.',
+        address: 'UL. PROSTA 1, 00-001 WARSZAWA',
+        street: 'UL. PROSTA 1',
+        postal_code: '00-001',
+        city: 'WARSZAWA',
+        source: 'vat_whitelist',
+      }),
     JSON.stringify(body),
   );
   const registry = registryCalls(calls);
@@ -218,7 +226,15 @@ Deno.test('AC-3, §7: brak na Białej liście (np. wykreślona z VAT), jest w RE
   const body = await (await response).json();
   assert(
     JSON.stringify(body) ===
-      JSON.stringify({ found: true, name: 'FIRMA & SYN S.C.', address: 'ul. Test-Krucza 12/3a, 02-134 Warszawa', source: 'regon' }),
+      JSON.stringify({
+        found: true,
+        name: 'FIRMA & SYN S.C.',
+        address: 'ul. Test-Krucza 12/3a, 02-134 Warszawa',
+        street: 'ul. Test-Krucza 12/3a',
+        postal_code: '02-134',
+        city: 'Warszawa',
+        source: 'regon',
+      }),
     JSON.stringify(body),
   );
   const bir = calls.filter((c) => c.url.startsWith('https://wyszukiwarkaregon'));
@@ -234,7 +250,26 @@ Deno.test('AC-3: adres REGON bez ulicy (miejscowość z numerem)', async () => {
     '<Nazwa>GOSPODARSTWO</Nazwa><NrNieruchomosci>15</NrNieruchomosci><KodPocztowy>34-100</KodPocztowy><Miejscowosc>Wola</Miejscowosc>',
   ]);
   const { response } = run({ whitelist: whitelistSubject(null), search }, { nip: NIP }, { ...CONFIG, gusBirKey: BIR_KEY });
-  assert((await (await response).json()).address === 'Wola 15, 34-100 Wola', 'adres');
+  const body = await (await response).json();
+  assert(body.address === 'Wola 15, 34-100 Wola', 'adres');
+  assert(body.street === 'Wola 15' && body.postal_code === '34-100' && body.city === 'Wola', 'AC-6: części z pól BIR');
+});
+
+Deno.test('AC-6: rozdzielenie adresu z Białej listy (§8)', () => {
+  const parts = (address: string) => JSON.stringify(splitAddress(address));
+  const expected = (street: string | null, postal_code: string | null, city: string | null) =>
+    JSON.stringify({ street, postal_code, city });
+  assert(parts('UL. LĘBORSKA 22E/39, 80-387 GDAŃSK') === expected('UL. LĘBORSKA 22E/39', '80-387', 'GDAŃSK'), 'przykład z §8');
+  assert(parts('KRÓTKA 2 30-001 KRAKÓW') === expected('KRÓTKA 2', '30-001', 'KRAKÓW'), 'bez przecinka');
+  assert(parts('AL. JANA PAWŁA II 1, 00-828 WARSZAWA-WOLA') === expected('AL. JANA PAWŁA II 1', '00-828', 'WARSZAWA-WOLA'), 'miasto z myślnikiem');
+});
+
+Deno.test('AC-7: adresu z Białej listy nie da się rozdzielić — części null, nazwa i adres w odpowiedzi', async () => {
+  assert(JSON.stringify(splitAddress('UL. PROSTA 1 WARSZAWA')) === JSON.stringify({ street: null, postal_code: null, city: null }), 'bez kodu');
+  const { response } = run({ whitelist: whitelistSubject({ name: 'FIRMA', workingAddress: 'UL. PROSTA 1 WARSZAWA', statusVat: 'Czynny' }) });
+  const body = await (await response).json();
+  assert(body.found === true && body.address === 'UL. PROSTA 1 WARSZAWA', JSON.stringify(body));
+  assert(body.street === null && body.postal_code === null && body.city === null, 'części null');
 });
 
 Deno.test('AC-3: Biała lista nie odpowiada — dane z REGON', async () => {
@@ -246,7 +281,7 @@ Deno.test('AC-3: Biała lista nie odpowiada — dane z REGON', async () => {
 
 // ===== AC-4: brak w rejestrach / brak odpowiedzi =====
 
-const NOT_FOUND = JSON.stringify({ found: false, name: null, address: null, source: null });
+const NOT_FOUND = JSON.stringify({ found: false, name: null, address: null, street: null, postal_code: null, city: null, source: null });
 
 Deno.test('AC-4: brak firmy na Białej liście i bez klucza GUS — found: false, REGON pominięty', async () => {
   const { calls, response } = run({ whitelist: whitelistSubject(null) });

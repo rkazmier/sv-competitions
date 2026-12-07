@@ -2,7 +2,7 @@
 -- `set_order_invoice_details`, `mark_invoice_issued`, `unmark_invoice`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(63);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000022a1', 'faktury-admin@example.test'),
@@ -52,23 +52,23 @@ select is(public.is_valid_ksef_number('5260250274-2026111-0100A0B1C2D3-E4'), fal
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local role service_role;
 select lives_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', ' PL 526-025-02-74 ',
-  '  Firma Testowa Sp. z o.o. ', 'ul. Prosta 1, 00-001 Warszawa', 'vat_whitelist', '2026-11-18 10:00+00', true)$$,
+  '  Firma Testowa Sp. z o.o. ', ' ul. Prosta 1 ', '00001', ' Warszawa ', 'vat_whitelist', '2026-11-18 10:00+00', true)$$,
   'AC-5: payments-create zapisuje dane faktury');
 select is(
-  (select row(invoice_requested, invoice_nip, invoice_company_name, invoice_company_address, invoice_data_source,
-              invoice_fetched_at, invoice_number)::text
+  (select row(invoice_requested, invoice_nip, invoice_company_name, invoice_company_address, invoice_street,
+              invoice_postal_code, invoice_city, invoice_country, invoice_data_source, invoice_fetched_at, invoice_number)::text
      from public.orders where id = '00000000-0000-0000-0000-0000000022e1'),
-  row(true, '5260250274', 'Firma Testowa Sp. z o.o.', 'ul. Prosta 1, 00-001 Warszawa', 'vat_whitelist',
-      '2026-11-18 10:00+00'::timestamptz, null::text)::text,
-  'AC-5: zamówienie ma kopię: NIP (znormalizowany), nazwę, adres, źródło, datę pobrania');
+  row(true, '5260250274', 'Firma Testowa Sp. z o.o.', 'ul. Prosta 1, 00-001 Warszawa', 'ul. Prosta 1', '00-001', 'Warszawa',
+      'PL', 'vat_whitelist', '2026-11-18 10:00+00'::timestamptz, null::text)::text,
+  'AC-5, SPEC-013 AC-8: zamówienie ma kopię: NIP (znormalizowany), nazwę, adres złożony i części, kraj PL, źródło, datę');
 select is(
-  (select row(nip, company_name, company_address, data_source, fetched_at)::text
+  (select row(nip, company_name, company_address, street, postal_code, city, data_source, fetched_at)::text
      from public.billing_details where user_id = '00000000-0000-0000-0000-0000000022c1'),
-  row('5260250274', 'Firma Testowa Sp. z o.o.', 'ul. Prosta 1, 00-001 Warszawa', 'vat_whitelist',
-      '2026-11-18 10:00+00'::timestamptz)::text,
-  'AC-5: dane zapisane też w billing_details');
+  row('5260250274', 'Firma Testowa Sp. z o.o.', 'ul. Prosta 1, 00-001 Warszawa', 'ul. Prosta 1', '00-001', 'Warszawa',
+      'vat_whitelist', '2026-11-18 10:00+00'::timestamptz)::text,
+  'AC-5: dane zapisane też w billing_details (z częściami adresu)');
 select lives_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '1234563218',
-  'Inna Firma', 'ul. Krzywa 2, Kraków', 'manual', '2026-11-18 10:00+00', true)$$,
+  'Inna Firma', 'ul. Krzywa 2', '30-001', 'Kraków', 'manual', '2026-11-18 10:00+00', true)$$,
   'AC-5: ponowny zapis przed zapłatą');
 select is(
   (select row(nip, company_name, data_source, fetched_at)::text
@@ -80,15 +80,21 @@ select is((select count(*)::integer from public.orders o
               and o.invoice_data_source = 'manual'), 1,
   'AC-4: zamówienie z danymi ręcznymi — źródło manual');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250275',
-  'Firma', 'ul. Prosta 1', 'manual')$$, '22023', 'invalid_nip', 'AC-5: błędny NIP odrzucony');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, '22023', 'invalid_nip', 'AC-5: błędny NIP odrzucony');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
-  'F', 'ul. Prosta 1', 'manual')$$, '22023', 'invalid_company_name', 'AC-4: nazwa 2–250 znaków');
+  'F', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, '22023', 'invalid_company_name', 'AC-4: nazwa 2–250 znaków');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
-  'Firma', 'ul.', 'manual')$$, '22023', 'invalid_company_address', 'AC-4: adres 5–300 znaków');
+  'Firma', 'u', '00-001', 'Warszawa', 'manual')$$, '22023', 'invalid_company_address', 'SPEC-013 AC-8: ulica 2–200 znaków');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
-  'Firma', 'ul. Prosta 1', 'ceidg')$$, '22023', 'invalid_data_source', '§5: źródło z listy');
+  'Firma', 'ul. Prosta 1', '00-01', 'Warszawa', 'manual')$$, '22023', 'invalid_company_address',
+  'SPEC-013 AC-8: kod pocztowy 00-000');
+select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
+  'Firma', 'ul. Prosta 1', '00-001', repeat('x', 101), 'manual')$$, '22023', 'invalid_company_address',
+  'SPEC-013 AC-8: miejscowość 2–100 znaków');
+select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'ceidg')$$, '22023', 'invalid_data_source', '§5: źródło z listy');
 select throws_ok($$select public.set_order_invoice_details(gen_random_uuid(), '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, 'P0002', 'order_not_found', '§5: nieistniejące zamówienie');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, 'P0002', 'order_not_found', '§5: nieistniejące zamówienie');
 reset role;
 
 -- ===== Uprawnienia set_order_invoice_details (§3) =====
@@ -96,7 +102,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000022c1","role":"authenticated"}', true);
 set local role authenticated;
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e1', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, '42501', 'forbidden', '§5: klient nie zmienia danych faktury w zamówieniu');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, '42501', 'forbidden', '§5: klient nie zmienia danych faktury w zamówieniu');
 select throws_ok($$update public.orders set invoice_number = 'X' where id = '00000000-0000-0000-0000-0000000022e1'$$,
   '42501', null, '§5: klient nie zapisuje kolumn faktury bezpośrednio');
 reset role;
@@ -104,27 +110,27 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000022b1","role":"authenticated"}', true);
 set local role authenticated;
 select lives_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e2', '5260250274',
-  'Firma Testowa', 'ul. Prosta 1, Warszawa', 'vat_whitelist')$$,
+  'Firma Testowa', 'ul. Prosta 1', '00-001', 'Warszawa', 'vat_whitelist')$$,
   'AC-9: obsługa dodaje dane faktury do swojej sprzedaży na miejscu');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e3', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, '42501', 'forbidden', '§3: obsługa — tylko sprzedaż, którą rejestruje');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, '42501', 'forbidden', '§3: obsługa — tylko sprzedaż, którą rejestruje');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e4', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, '42501', 'forbidden', '§3: obsługa nie zmienia zamówień Tpay');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, '42501', 'forbidden', '§3: obsługa nie zmienia zamówień Tpay');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e2', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual', null, true)$$, '42501', 'forbidden',
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual', null, true)$$, '42501', 'forbidden',
   '§5: obsługa nie nadpisuje billing_details klienta');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000022a1","role":"authenticated"}', true);
 set local role authenticated;
 select lives_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e4', '7770001111',
-  'Spółka Po Zakupie', 'ul. Długa 3, Gdańsk', 'regon', now())$$,
+  'Spółka Po Zakupie', 'ul. Długa 3', '80-001', 'Gdańsk', 'regon', now())$$,
   'AC-14: admin dodaje dane faktury do opłaconego zamówienia');
 select is((select count(*)::integer from public.billing_details where user_id = '00000000-0000-0000-0000-0000000022c2'), 0,
   'AC-14: bez nadpisywania billing_details klienta');
 select is(public.cancel_order('00000000-0000-0000-0000-0000000022e5'), 'refunded', 'Przygotowanie: zwrot na miejscu');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e5', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, 'P0001', 'order_refunded', 'AC-16: bez faktury dla zwróconego zamówienia');
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, 'P0001', 'order_refunded', 'AC-16: bez faktury dla zwróconego zamówienia');
 reset role;
 
 -- ===== RLS billing_details (§5) =====
@@ -132,15 +138,23 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000022c2","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::integer from public.billing_details), 0, '§5: klient nie widzi cudzych billing_details');
-select throws_ok($$insert into public.billing_details (user_id, nip, company_name, company_address, data_source)
-  values ('00000000-0000-0000-0000-0000000022c1', '5260250274', 'Obca', 'ul. Obca 1', 'manual')$$,
+select throws_ok($$insert into public.billing_details (user_id, nip, company_name, street, postal_code, city, data_source)
+  values ('00000000-0000-0000-0000-0000000022c1', '5260250274', 'Obca', 'ul. Obca 1', '00-001', 'Obce', 'manual')$$,
   '42501', null, '§5: klient nie zapisuje cudzych billing_details');
 update public.billing_details set company_name = 'Przejęta' where user_id = '00000000-0000-0000-0000-0000000022c1';
-select lives_ok($$insert into public.billing_details (user_id, nip, company_name, company_address, data_source)
-  values ('00000000-0000-0000-0000-0000000022c2', 'PL777-000-11-11', ' Moja Firma ', 'ul. Własna 5, Łódź', 'manual')$$,
+select throws_ok($$insert into public.billing_details (user_id, nip, company_name, company_address, data_source)
+  values ('00000000-0000-0000-0000-0000000022c2', '7770001111', 'Moja Firma', 'ul. Własna 5, 90-001 Łódź', 'manual')$$,
+  '23514', 'invalid_company_address', 'SPEC-013 §5: zapis billing_details wymaga części adresu');
+select lives_ok($$insert into public.billing_details (user_id, nip, company_name, company_address, street, postal_code, city,
+                                                      data_source)
+  values ('00000000-0000-0000-0000-0000000022c2', 'PL777-000-11-11', ' Moja Firma ', 'dowolny', ' ul. Własna 5 ', '90001',
+          ' Łódź ', 'manual')$$,
   'AC-8: klient zapisuje własne billing_details');
-select is((select nip || '|' || company_name from public.billing_details), '7770001111|Moja Firma',
-  'AC-8: NIP znormalizowany, nazwa przycięta');
+select is((select nip || '|' || company_name || '|' || company_address || '|' || postal_code from public.billing_details),
+  '7770001111|Moja Firma|ul. Własna 5, 90-001 Łódź|90-001',
+  'AC-8, SPEC-013 AC-8: NIP znormalizowany, nazwa przycięta, kod 00000 → 00-000, adres złożony wyzwalaczem');
+select throws_ok($$update public.billing_details set postal_code = '9-0001'$$, '23514', null,
+  'SPEC-013 AC-8: billing_details tylko z kodem 00-000');
 select throws_ok($$update public.billing_details set nip = '7770001112'$$, '23514', null,
   '§5: billing_details tylko z poprawnym NIP');
 select is((select count(*)::integer from public.orders where invoice_requested), 1,
@@ -196,7 +210,7 @@ select is(
 select throws_ok($$select public.mark_invoice_issued('00000000-0000-0000-0000-0000000022e2', 'FV 2')$$,
   'P0001', 'invoice_already_issued', 'AC-12: nie oznacza dwa razy');
 select throws_ok($$select public.set_order_invoice_details('00000000-0000-0000-0000-0000000022e2', '5260250274',
-  'Firma', 'ul. Prosta 1', 'manual')$$, 'P0001', 'invoice_already_issued',
+  'Firma', 'ul. Prosta 1', '00-001', 'Warszawa', 'manual')$$, 'P0001', 'invoice_already_issued',
   '§5: dane faktury bez zmian po wystawieniu');
 reset role;
 

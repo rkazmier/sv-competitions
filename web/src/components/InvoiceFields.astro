@@ -2,11 +2,12 @@
 /**
  * Dane do faktury (SPEC-004 AC-1…AC-4, AC-8, AC-9): NIP → „Pobierz dane firmy” → dane z rejestru (bez potwierdzenia)
  * albo wpis ręczny; zapisane `billing_details` — NIP wypełniony i automatyczne pobranie z rejestru.
+ * SPEC-013 AC-7…AC-9: adres w trzech polach (ulica i numer, kod pocztowy, miejscowość).
  * `toggle` — checkbox „Potrzebuję faktury” (zakup, sprzedaż na miejscu); bez niego pola są zawsze widoczne (`/konto/dane/`).
  * Logika: lib/invoice-ui.ts (`bindInvoiceFields`), lib/invoice.ts.
  */
 import { t } from '../i18n';
-import { ADDRESS_LIMITS, NAME_LIMITS } from '../lib/invoice';
+import { CITY_LIMITS, NAME_LIMITS, STREET_LIMITS } from '../lib/invoice';
 
 interface Props {
   id: string;
@@ -40,17 +41,30 @@ const { id, toggle = true } = Astro.props;
     </div>
 
     <div class="invoice-manual" data-invoice-manual hidden>
-      <p>{t('invoice.notFound')}</p>
+      <p role="status" data-manual-message></p>
       <label class="field-label" for={`${id}-name`}>{t('invoice.name')} *</label>
-      <input class="input" id={`${id}-name`} maxlength={NAME_LIMITS.max} aria-describedby={`${id}-name-error`} data-manual-name />
-      <p class="message-error" id={`${id}-name-error`} data-name-error hidden>
+      <input class="input" id={`${id}-name`} maxlength={NAME_LIMITS.max} autocomplete="organization"
+        aria-describedby={`${id}-name-error`} data-manual-name />
+      <p class="message-error" id={`${id}-name-error`} data-manual-error="name" hidden>
         {t('invoice.lengthError', NAME_LIMITS)}
       </p>
-      <label class="field-label" for={`${id}-address`}>{t('invoice.address')} *</label>
-      <textarea class="input" id={`${id}-address`} rows="2" maxlength={ADDRESS_LIMITS.max}
-        aria-describedby={`${id}-address-error`} data-manual-address></textarea>
-      <p class="message-error" id={`${id}-address-error`} data-address-error hidden>
-        {t('invoice.lengthError', ADDRESS_LIMITS)}
+      <label class="field-label" for={`${id}-street`}>{t('invoice.street')} *</label>
+      <input class="input" id={`${id}-street`} maxlength={STREET_LIMITS.max} autocomplete="address-line1"
+        aria-describedby={`${id}-street-error`} data-manual-street />
+      <p class="message-error" id={`${id}-street-error`} data-manual-error="street" hidden>
+        {t('invoice.lengthError', STREET_LIMITS)}
+      </p>
+      <label class="field-label" for={`${id}-postal`}>{t('invoice.postalCode')} *</label>
+      <input class="input invoice-postal" id={`${id}-postal`} maxlength="10" inputmode="numeric" autocomplete="postal-code"
+        placeholder="00-000" aria-describedby={`${id}-postal-error`} data-manual-postal_code />
+      <p class="message-error" id={`${id}-postal-error`} data-manual-error="postal_code" hidden>
+        {t('invoice.postalCodeError')}
+      </p>
+      <label class="field-label" for={`${id}-city`}>{t('invoice.city')} *</label>
+      <input class="input" id={`${id}-city`} maxlength={CITY_LIMITS.max} autocomplete="address-level2"
+        aria-describedby={`${id}-city-error`} data-manual-city />
+      <p class="message-error" id={`${id}-city-error`} data-manual-error="city" hidden>
+        {t('invoice.lengthError', CITY_LIMITS)}
       </p>
     </div>
 
@@ -105,6 +119,10 @@ const { id, toggle = true } = Astro.props;
   .invoice .hint:empty,
   .invoice .button-row:not(:has(:not([hidden]))) {
     display: none;
+  }
+
+  .invoice-postal {
+    max-width: 10rem;
   }
 
   .invoice-done {
