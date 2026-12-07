@@ -1,6 +1,6 @@
 // Testy Deno: `deno test supabase/functions/` (SPEC-012 AC-9…AC-12, §8; ADR-0009). Klient SMTP podstawiony.
 import { BATCH, type Config, handle, type Mail, type Mailer } from './handler.ts';
-import { formatDayRange, type OutboxRow } from './templates.ts';
+import { formatDayRange, invoiceAlertEmail, type OutboxRow } from './templates.ts';
 
 const SECRET = 'sb_secret_SECRET_VALUE';
 const INVOKE = 'mail-invoke-secret';
@@ -337,4 +337,52 @@ Deno.test('AC-48, §9: withdrawal_admin — na MAIL_FROM, numer, termin i link d
   assert(text.includes('Kwota do zwrotu: 66,67 zł. Zleć zwrot w ciągu 14 dni (do 19.01.2027).'), 'kwota i termin');
   assert(text.includes('https://events.steel-valley.pl/panel/zamowienia/?numer=SV-2027-000123'), 'link do panelu');
   assert(!text.includes('klient@example.test') && !text.includes('Karnet'), 'bez danych osoby i produktu');
+});
+
+const INVOICE_ALERT: OutboxRow = {
+  ...ROW,
+  kind: 'invoice_alert',
+  email: null,
+  terms_version: null,
+  invoice_status: 'needs_review',
+  invoice_error_code: 'create_uncertain',
+  admin_emails: ['admin1@steel-valley.pl', 'admin2@steel-valley.pl'],
+};
+
+Deno.test('SPEC-013 AC-30: invoice_alert — do wszystkich adminów, numer, stan, opis błędu i link, bez danych firmy', async () => {
+  const { results, urls, fetch } = mockFetch({ batches: [[INVOICE_ALERT]] });
+  const mailer = mockMailer();
+  const response = await handle(post(), { fetch, config: CONFIG, createMailer: mailer.createMailer, log: () => {} });
+  assert(response.status === 200, `status ${response.status}`);
+  assert(results[0].p_error === null, 'wysłany');
+  assert(!urls.some((url) => url.includes('/regulamin-sprzedazy/')), 'bez pobierania PDF');
+  const mail = mailer.sent[0];
+  assert(mail.to === 'admin1@steel-valley.pl, admin2@steel-valley.pl', 'jeden e-mail do wszystkich adminów');
+  assert(mail.subject === 'Faktura wymaga działania — SV-2027-000123', 'temat');
+  assert(mail.attachments.length === 0, 'bez załącznika');
+  assert(mail.text.includes('Stan: Do sprawdzenia'), 'stan po polsku');
+  assert(mail.text.includes('Opis błędu: Nie wiemy, czy inFakt utworzył fakturę.'), 'opis błędu');
+  assert(
+    mail.text.includes(`https://events.steel-valley.pl/panel/faktury/?order=${INVOICE_ALERT.order_id}`),
+    'link do panelu faktur',
+  );
+  assert(!mail.text.includes('klient@example.test') && !mail.text.includes('Karnet'), 'bez danych osoby i produktu');
+});
+
+Deno.test('SPEC-013 AC-30, §6: invoice_alert — infakt_http_5xx jak create_uncertain, inny kod jako kod, ksef_rejected bez kodu', () => {
+  const http = invoiceAlertEmail({ ...INVOICE_ALERT, invoice_status: 'failed', invoice_error_code: 'infakt_http_503' }, 'https://x.pl');
+  assert(http.text.includes('Stan: Błąd — wyczerpane próby') && http.text.includes('Nie wiemy, czy inFakt'), '5xx');
+  const other = invoiceAlertEmail({ ...INVOICE_ALERT, invoice_error_code: 'infakt_http_404' }, 'https://x.pl');
+  assert(other.text.includes('Kod błędu: infakt_http_404'), 'nieznany kod');
+  const ksef = invoiceAlertEmail({ ...INVOICE_ALERT, invoice_status: 'ksef_rejected', invoice_error_code: 'ksef_rejected' }, 'https://x.pl');
+  assert(ksef.text.includes('Stan: Odrzucona przez KSeF') && !ksef.text.includes('Kod błędu'), 'ksef_rejected');
+  const approval = invoiceAlertEmail({ ...INVOICE_ALERT, invoice_status: 'awaiting_approval', invoice_error_code: null }, 'https://x.pl');
+  assert(approval.text.includes('Do zatwierdzenia — dane niezweryfikowane') && !approval.text.includes('błędu'), 'bez błędu');
+});
+
+Deno.test('SPEC-013 AC-30: invoice_alert bez kont admin → no_recipient', async () => {
+  const { results, fetch } = mockFetch({ batches: [[{ ...INVOICE_ALERT, admin_emails: [] }]] });
+  const mailer = mockMailer();
+  await handle(post(), { fetch, config: CONFIG, createMailer: mailer.createMailer, log: () => {} });
+  assert(results[0].p_error === 'no_recipient' && mailer.sent.length === 0, 'bez wysyłki');
 });

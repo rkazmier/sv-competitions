@@ -2,7 +2,7 @@
  * Szablony e-maili `order_paid` (SPEC-012 AC-10), `event_cancelled` (AC-27), `withdrawal_received` i `withdrawal_admin` (AC-48): HTML + wersja tekstowa, kwoty „120,00 zł”, daty „2.01.2027”,
  * godziny w Europe/Warsaw. Wartości z bazy w HTML zawsze escapowane.
  */
-import { t } from './i18n.ts';
+import { pl, t } from './i18n.ts';
 
 /** Wiersz `mail_outbox_claim` (dane zamówienia i adres konta w chwili wysyłki). */
 export interface OutboxRow {
@@ -30,6 +30,10 @@ export interface OutboxRow {
   withdrawal_on?: string | null;
   withdrawal_submitted_at?: string | null;
   withdrawal_comment?: string | null;
+  /** SPEC-013 AC-30 (`invoice_alert`): stan i kod błędu zadania faktury, adresy kont z rolą admin. */
+  invoice_status?: string | null;
+  invoice_error_code?: string | null;
+  admin_emails?: string[] | null;
 }
 
 export interface Content {
@@ -229,6 +233,36 @@ export function withdrawalReceivedEmail(row: OutboxRow): Content {
   const footer = t('email.withdrawalReceived.footer', { number });
   const text = [heading, '', ...lines.flatMap((line) => [line, '']), '-- ', footer, ''].join('\r\n');
   return { subject: t('email.withdrawalReceived.subject', { number }), text, html: simpleHtml(heading, lines, footer) };
+}
+
+/** SPEC-013 §6: opis kodu błędu; `infakt_http_5xx` jak `create_uncertain`; nieznany kod → null. */
+export function invoiceErrorText(code: string | null | undefined): string | null {
+  if (!code) return null;
+  if (/^infakt_http_5\d\d$/.test(code)) return t('email.invoiceError.create_uncertain');
+  const known = pl.email.invoiceError as Record<string, string>;
+  return Object.hasOwn(known, code) ? known[code] : null;
+}
+
+/** SPEC-013 AC-30: faktura wymaga działania — numer zamówienia, stan po polsku, opis błędu, link do panelu; bez danych firmy. */
+export function invoiceAlertEmail(row: OutboxRow, siteUrl: string): Content {
+  const number = row.order_number;
+  const statuses = pl.email.invoiceStatus as Record<string, string>;
+  const status = row.invoice_status && Object.hasOwn(statuses, row.invoice_status) ? statuses[row.invoice_status] : row.invoice_status ?? '';
+  const url = `${siteUrl}/panel/faktury/?order=${encodeURIComponent(row.order_id)}`;
+  const error = invoiceErrorText(row.invoice_error_code);
+  const lines = [
+    t('email.invoiceAlert.intro', { number }),
+    t('email.invoiceAlert.status', { status }),
+    ...(error
+      ? [t('email.invoiceAlert.error', { error })]
+      : row.invoice_error_code && row.invoice_error_code !== row.invoice_status
+        ? [t('email.invoiceAlert.errorCode', { code: row.invoice_error_code })]
+        : []),
+  ];
+  const subject = t('email.invoiceAlert.subject', { number });
+  const footer = t('email.senderName');
+  const text = [...lines.flatMap((line) => [line, '']), t('email.invoiceAlert.link', { url }), '', '-- ', footer, ''].join('\r\n');
+  return { subject, text, html: simpleHtml(subject, lines, footer, { before: t('email.invoiceAlert.link', { url: '' }), url }) };
 }
 
 /** AC-48, §9: powiadomienie sprzedawcy — numer zamówienia, kwota, termin zwrotu i link do panelu, bez danych osoby. */

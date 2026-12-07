@@ -189,7 +189,8 @@ z `invoice_requested` i bez zadania nie istnieje po migracji.
 
 | Z | Do | Kto | Kiedy |
 | --- | --- | --- | --- |
-| — | `manual_todo` | baza (wyzwalacz) | opłacenie / dane po zakupie, integracja wyłączona (AC-10); migracja: żądanie bez numeru |
+| — | `manual_todo` | baza (wyzwalacz) | opłacenie / dane po zakupie, integracja wyłączona (AC-10); migracja: żądanie bez numeru, zamówienie niezwrócone |
+| — | `cancelled` | migracja | żądanie bez numeru, zamówienie zwrócone (`refunded`) |
 | — | `awaiting_approval` / `queued` | baza (wyzwalacz) | jw., integracja włączona; `manual` / rejestr (AC-11, AC-12) |
 | `awaiting_approval` | `queued` | admin | „Zatwierdź i wystaw” (AC-23) |
 | `queued` | `creating` | `invoice-issue` | przed `POST /async/invoices.json` (AC-13) |
@@ -220,7 +221,8 @@ zamiast `address`. Nowe wpisy `audit_log`: `invoice_approved`, `invoice_retry`, 
 
 **RLS:** `invoice_jobs`, `invoicing_settings` — `enable row level security`, `select` tylko `is_admin()`, bez zapisu poza funkcjami.
 
-**Migracja istniejących danych:** zamówienia z `invoice_requested`: z numerem → `issued_manually`, bez numeru → `manual_todo`;
+**Migracja istniejących danych:** zamówienia z `invoice_requested`: z numerem → `issued_manually`, bez numeru: opłacone / w trakcie zwrotu → `manual_todo`,
+zwrócone → `cancelled` (decyzja właściciela 2026-12-07, PR #207);
 `billing_details` i kolumny faktury w `orders` — rozdzielenie `company_address` wyrażeniem z §8; gdy się nie da — części `null`
 (`billing_details`: AC-9; zamówienia `manual_todo` nie potrzebują części; zadanie inFakt bez części → `needs_review` `address_incomplete`).
 
