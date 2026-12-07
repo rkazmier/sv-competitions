@@ -125,10 +125,16 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
   „Otwórz w inFakt” (gdy jest `infakt_invoice_uuid` i ustawiono `PUBLIC_INFAKT_INVOICE_URL`, §8).
 - **AC-23**: Given `awaiting_approval` When sprawdzę dane (mogę je poprawić — „Zmień dane do faktury”, jak SPEC-004 AC-14)
   i kliknę „Zatwierdź i wystaw” Then zadanie → `queued`, wywołanie `invoice-issue`; `audit_log`: `invoice_approved`.
-- **AC-24**: Given `failed` albo `needs_review` When klikam „Ponów” Then zadanie wraca do kroku, na którym stanęło: bez
-  `infakt_invoice_uuid` → `queued`, z fakturą bez wysyłki do KSeF → `issued`, po wysyłce → `ksef_pending`; licznik prób = 0;
-  `audit_log`: `invoice_retry`. Dla `needs_review` z kodem `create_uncertain` / `infakt_http_5xx` (stan niepewny) przycisk
-  wymaga zaznaczenia „Sprawdziłem w inFakt — nie ma faktury z uwagą „Zamówienie SV-…”.”.
+- **AC-24**: Given `failed` albo `needs_review` When klikam „Ponów” Then zadanie wraca do kroku, na którym stanęło:
+  z fakturą bez wysyłki do KSeF → `issued`, po wysyłce → `ksef_pending`; bez `infakt_invoice_uuid`, z `infakt_task_ref` →
+  `creating` (dalej odpytuje zadanie inFakt, **bez** ponownego `POST /async/invoices.json`); bez `infakt_invoice_uuid`
+  i bez `infakt_task_ref` → `queued`; licznik prób = 0; `audit_log`: `invoice_retry`.
+  Ponowne tworzenie faktury, gdy wysyłka do inFakt już się zaczęła (`create_started_at` ustawione), wymaga zaznaczenia
+  „Sprawdziłem w inFakt — nie ma faktury z uwagą „Zamówienie SV-…”.” — dotyczy każdego kodu poza `infakt_rejected`
+  i `infakt_auth` (faktura na pewno nie powstała), także `failed` z `infakt_task_ref`. Zaznaczenie → `queued` z wyczyszczonymi
+  `infakt_task_ref` i `create_started_at`; bez zaznaczenia zadanie z `infakt_task_ref` idzie do `creating` (odpytywanie),
+  a zadanie bez `infakt_task_ref` (`create_uncertain`, `infakt_http_5xx`) nie może być ponowione. Kody `infakt_rejected`,
+  `infakt_auth` → `queued` bez zaznaczenia, z wyczyszczonymi `infakt_task_ref` i `create_started_at`.
 - **AC-25**: Given `ksef_rejected` When poprawiłem fakturę w inFakt i klikam „Wyślij ponownie do KSeF” Then zadanie → `issued`
   (ponowna wysyłka, AC-14); `audit_log`: `invoice_retry`.
 - **AC-26**: Given `manual_todo` When wpisuję „Numer faktury”* i opcjonalnie „Numer KSeF” i klikam „Oznacz jako wystawioną”
@@ -169,7 +175,7 @@ Klient nie widzi `invoice_jobs` (kody błędów, komunikaty KSeF) — tylko nume
 | `billing_details` (zmiana) | `street`, `postal_code`, `city` | `text` | przy zapisie — tak | tak | `company_address` składany wyzwalaczem; `null` tylko w nierozdzielonych wierszach sprzed zmiany (AC-9) |
 | `invoicing_settings` (nowa) | `id` | `boolean` PK `check (id)` | tak | nie | jeden wiersz |
 | | `infakt_enabled_at` | `timestamptz` | nie | nie | `null` = tryb ręczny; ustawia `enable_infakt_invoicing()` |
-| `invoice_jobs` (nowa) | `order_id` | `uuid` PK, FK → `orders.id` on delete restrict | tak | nie | jedno zadanie na zamówienie |
+| `invoice_jobs` (nowa) | `order_id` | `uuid` PK, FK → `orders.id` on delete cascade | tak | nie | jedno zadanie na zamówienie |
 | | `status` | `text` check (stany niżej) | tak | nie | |
 | | `status_before_manual` | `text` | nie | nie | dla „Cofnij oznaczenie” |
 | | `attempts` | `integer` | tak | nie | domyślnie 0 |
@@ -203,7 +209,9 @@ z `invoice_requested` i bez zadania nie istnieje po migracji.
 | `issued` | `ksef_pending` | `invoice-issue` | 2xx z wysyłki do KSeF (AC-14) |
 | `ksef_pending` | `ksef_accepted` / `ksef_rejected` / `needs_review` | `invoice-issue` | odczyt statusu (AC-15) |
 | `queued`, `issued`, `ksef_pending`, `creating` (z `infakt_task_ref`) | `failed` | `invoice-issue` | 6. nieudana próba (AC-16) |
-| `failed`, `needs_review` | krok, na którym stanęło | admin | „Ponów” (AC-24) |
+| `failed`, `needs_review` (z `infakt_invoice_uuid`) | `issued` / `ksef_pending` | admin | „Ponów” (AC-24) |
+| `failed`, `needs_review` (bez `infakt_invoice_uuid`, z `infakt_task_ref`) | `creating` | admin | „Ponów” bez zaznaczenia — tylko odpytywanie (AC-24) |
+| `failed`, `needs_review` (bez `infakt_invoice_uuid`) | `queued` | admin | „Ponów”: brak `create_started_at`, kod `infakt_rejected` / `infakt_auth` albo zaznaczone „Sprawdziłem w inFakt” (AC-24) |
 | `ksef_rejected` | `issued` | admin | „Wyślij ponownie do KSeF” (AC-25) |
 | `manual_todo`, `awaiting_approval`, `needs_review`, `failed`, `ksef_rejected` | `issued_manually` | admin | „Oznacz jako wystawioną” (AC-26) |
 | `issued_manually` | `status_before_manual` | admin | „Cofnij oznaczenie” (AC-27) |
@@ -215,7 +223,8 @@ Stany końcowe: `ksef_accepted`, `issued_manually`, `cancelled`. Dane faktury w 
 **Funkcje** (`security definer`): `invoice_jobs_claim(limit)` i `invoice_jobs_result(order_id, step, outcome, …)` — tylko klucz secret;
 `invoice_job_mark_ksef_due(invoice_uuid)` — klucz secret (webhook); `invoke_invoice_issue()` — `pg_net`, Vault `invoice_invoke_secret`;
 `pg_cron` `invoice-issue-retry` `*/10 * * * *`; `invoice_retry_delay(attempt)`; admin: `enable_infakt_invoicing()`, `approve_invoice(order_id)`,
-`retry_invoice(order_id, confirmed_absent)`, `mark_invoice_issued(order_id, number, ksef, note)` (rozszerzona), `unmark_invoice(order_id)`,
+`retry_invoice(order_id, confirmed_absent)` (reguły AC-24; ponowne tworzenie po `create_started_at` bez `confirmed_absent`
+→ błąd `invoice_retry_unconfirmed`, z wyjątkiem `infakt_rejected` / `infakt_auth`), `mark_invoice_issued(order_id, number, ksef, note)` (rozszerzona), `unmark_invoice(order_id)`,
 `admin_list_invoices(tab, from, to)` (zakładki `action`, `in_progress`, `done`). `set_order_invoice_details` przyjmuje części adresu
 zamiast `address`. Nowe wpisy `audit_log`: `invoice_approved`, `invoice_retry`, `invoicing_enabled`.
 
@@ -255,6 +264,8 @@ Na telefonie: akcje jako przyciski ≥ 44 px, okna potwierdzeń na pełną szero
 - Dwa równoległe wywołania `invoice-issue` (cron + `pg_net`) → `invoice_jobs_claim` z `for update skip locked` i dzierżawą.
 - Funkcja padła między zapisem `creating` a odpowiedzią inFakt → po dzierżawie `needs_review` `create_uncertain` (AC-17), nie ponowienie.
 - Funkcja padła po zapisie `infakt_task_ref` → kolejne uruchomienie dalej odpytuje zadanie inFakt (odczyt jest bezpieczny).
+- `failed` po 6 nieudanych odczytach zadania inFakt (`creating` z `infakt_task_ref`) → „Ponów” wznawia odpytywanie, nie tworzy
+  faktury drugi raz; nowa faktura tylko po „Sprawdziłem w inFakt” (AC-24).
 - Zamówienie sprzed zmiany bez `orders.vat_rate` → `invoice_jobs_claim` bierze bieżącą stawkę produktu / wydarzenia i zapisuje
   ją w zamówieniu; brak także tam → `needs_review` `vat_rate_missing`.
 - Webhook z błędnym podpisem, powtórzony albo spóźniony → 401 / tylko ponowny odczyt; stan się nie cofa (z `ksef_accepted` brak przejść).
@@ -297,6 +308,10 @@ miasto = `MiejscowoscPoczty` (gdy pusta — `Miejscowosc`). `company-lookup` zwr
 
 **Edge Functions** (`verify_jwt = false`, logika w `handler.ts`, testy Deno z podstawionym `fetch`):
 - `invoice-issue` — POST z `Authorization: Bearer INVOICE_INVOKE_SECRET` (stały czas, inaczej 401); do 10 zadań na wywołanie;
+  limit czasu całego wywołania 120 s (poniżej limitu Supabase 150 s): po 70 s od startu funkcja nie zaczyna kolejnego zadania
+  (jedno zadanie to najwyżej 15 s + 20 s + 15 s) — niezaczęte zwalnia przez `invoice_jobs_result` z wynikiem `released`
+  (zdjęta dzierżawa, bez zwiększania `attempts`, bez zmiany stanu); odpytywanie z AC-13 kończy się wcześniej, gdy do 120 s
+  zostało mniej niż 20 s (zadanie zostaje `creating` z `infakt_task_ref`);
   odpowiedź 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503. Logi: id zamówienia, krok,
   kod HTTP, `error_code` — bez NIP-u, nazwy, adresu, treści odpowiedzi inFakt i klucza.
 - `infakt-webhook` — AC-18; podpis akceptowany w kodowaniu hex lub base64 (format potwierdza smoke test); odpowiedzi 200, 401, 405, 503.
@@ -316,7 +331,10 @@ w logu tylko statusy, numer faktury i numer KSeF. Webhook sprawdzany ręcznie na
   imienia i nazwiska osoby kupującej, numeru telefonu.
 - Faktury trafiają do KSeF (Ministerstwo Finansów) — obowiązek prawny.
 - Cel i podstawa bez zmian: wystawienie faktury (art. 6 ust. 1 lit. c RODO); przechowywanie — 5 lat (SPEC-003 §9).
-- `invoice_jobs.error_message` i `manual_note` mogą zawierać dane z komunikatów — tylko admin, nie do logów; usuwane razem z zamówieniem.
+- `invoice_jobs.error_message` i `manual_note` mogą zawierać dane z komunikatów — tylko admin, nie do logów.
+- Retencja: zadanie żyje tyle co zamówienie — 5 lat od końca roku zakupu (SPEC-003 §9). Aplikacja nie usuwa dziś zamówień;
+  przyszłe usuwanie zamówień po retencji usunie zadanie kaskadą (`on delete cascade`), bez osobnej anonimizacji. Faktura
+  w inFakt i KSeF podlega przepisom podatkowym i nie jest usuwana przez aplikację.
 - Treść polityki i klauzuli — §12; data „Obowiązuje od” = dzień włączenia inFakt na produkcji, podaje właściciel (8A).
 
 ## 10. Decyzje i pytania
@@ -353,7 +371,8 @@ Kolejność realizacji:
 8. #201 Polityka prywatności i klauzula — inFakt jako odbiorca (§12), data od właściciela.
 
 Dla właściciela (`owner-task`): #202 — konto sandbox inFakt i klucz API, integracja KSeF w sandboxie, webhook i sekrety stagingu;
-#203 — później konto produkcyjne z API, certyfikat KSeF w inFakt, umowa powierzenia, włączenie na produkcji.
+#203 — później konto produkcyjne z API, certyfikat KSeF w inFakt, umowa powierzenia, włączenie na produkcji;
+przy umowie powierzenia właściciel potwierdza nazwę spółki i treść z §12 (do tego czasu §12 to projekt analityka).
 
 ## 12. Treść — polityka prywatności i klauzula (8A)
 
