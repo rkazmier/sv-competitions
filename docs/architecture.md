@@ -440,7 +440,7 @@
   - `invoke_invoice_issue()` (`pg_net`, Vault `project_url`, `invoice_invoke_secret`) i `pg_cron` `invoice-issue-retry`
     `*/10 * * * *` (tylko gdy są zadania `queued` / `creating` / `issued` / `ksef_pending`). `mail_outbox_claim` zwraca
     `invoice_status`, `invoice_error_code`, `admin_emails`; `mail-send` wysyła `invoice_alert` jednym e-mailem do kont admin.
-  Planowane: Edge Functions `invoice-issue` (#197), `infakt-webhook` (#198), panel z zakładkami „Do działania” / „W toku” /
+  Planowane: Edge Function `infakt-webhook` (#198), panel z zakładkami „Do działania” / „W toku” /
   „Zakończone” (#199).
 - Numer zamówienia (SPEC-006 §5): `orders.order_number` (`SV-RRRR-NNNNNN`, `unique`, `not null`) z sekwencji
   `order_number_seq` (ciągła, rok utworzenia w Europe/Warsaw); nadaje wyzwalacz `orders_before_insert_number`, zmianę blokuje
@@ -612,9 +612,17 @@
   `{ found, name, address, source }` (`vat_whitelist` / `regon`; brak lub brak odpowiedzi → `found: false`, wpis ręczny).
   Nic nie zapisuje w bazie; do rejestrów trafia tylko NIP; w logach tylko nazwa rejestru i status (bez NIP-u i klucza).
   Odpowiedzi: 200, 400, 401, 405, 429, 500.
-- `invoice-issue`, `infakt-webhook` (SPEC-013 §8, ADR-0010 — planowane): `verify_jwt = false`; `invoice-issue` z `Bearer INVOICE_INVOKE_SECRET`,
-  inFakt `X-inFakt-ApiKey` (`INFAKT_API_URL`, `INFAKT_API_KEY`), bez konfiguracji 503 `invoicing_not_configured`; `infakt-webhook` —
-  podpis `X-Infakt-Signature` (HMAC-SHA256 body, `INFAKT_WEBHOOK_SECRET`), stan ustala wyłącznie odczyt z API.
+- `invoice-issue` (SPEC-013 AC-13…AC-17, AC-19, §8; ADR-0010; `verify_jwt = false`): POST z `Bearer INVOICE_INVOKE_SECRET` (stały czas,
+  inaczej 401); bez `INFAKT_API_URL` / `INFAKT_API_KEY` → 503 `invoicing_not_configured` (kolejka nietknięta). Kluczem secret
+  `rpc/invoice_jobs_claim` (do 10 zadań na wywołanie, kolejne partie — zadanie wystawione w tym wywołaniu wraca od razu do wysyłki
+  do KSeF), każdy krok zapisuje `rpc/invoice_jobs_result`. inFakt (`X-inFakt-ApiKey`, limit 15 s na wywołanie): `queued` →
+  `create/started` przed `POST /async/invoices.json` → `task_created`; odpytywanie `GET /async/invoices/status/{ref}.json` do 20 s →
+  `GET /invoices/{uuid}.json` → `poll/issued`; `issued` → odczyt `GET /ksef2/documents/{uuid}/status.json` (wysyłka trwa / zakończona —
+  bez drugiej) → `POST …/send.json`; `ksef_pending` → odczyt statusu. Po 70 s niezaczęte zadania `released`. Mapowanie pól (§8)
+  i odczyt odpowiedzi — `infakt.ts` (potwierdza smoke test #200). Logi: id zamówienia, krok, kod HTTP, `error_code`.
+  Odpowiedzi: 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503.
+- `infakt-webhook` (SPEC-013 §8, ADR-0010 — planowane, #198): `verify_jwt = false`; podpis `X-Infakt-Signature` (HMAC-SHA256 body,
+  `INFAKT_WEBHOOK_SECRET`), stan ustala wyłącznie odczyt z API.
 - Workflow `rebuild-site.yml`: staging z `main` (repo `sv-competitions-staging`), produkcja z kodu ostatniego udanego wdrożenia
   environment `production` (Pages; niezatwierdzony Release jest pomijany);
   osobne `concurrency` z `cancel-in-progress` dla każdego środowiska; nocny harmonogram przebudowuje oba.

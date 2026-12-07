@@ -451,6 +451,10 @@ verify_jwt = false
 [functions.event-cancel]
 verify_jwt = false
 
+# SPEC-013 §8: wywołanie z pg_net / pg_cron (`invoke_invoice_issue()`) z sekretem INVOICE_INVOKE_SECRET, nie JWT (ADR-0010).
+[functions.invoice-issue]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
