@@ -6,6 +6,7 @@ import {
   deleteResultKey,
   describeChanges,
   formatDateTime,
+  formatDay,
   isDeleteConfirmed,
   pageCount,
   passGiftText,
@@ -86,6 +87,8 @@ describe('historia zmian', () => {
 
   it('AC-21: data i godzina w strefie Europe/Warsaw', () => {
     expect(formatDateTime('2027-01-15T11:05:00Z')).toBe('15.01.2027, 12:05');
+    expect(formatDateTime('2026-12-07T08:05:00Z')).toBe('07.12.2026, 09:05');
+    expect(formatDay('2026-12-07T08:05:00Z')).toBe('07.12.2026');
   });
 });
 

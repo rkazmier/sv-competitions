@@ -54,8 +54,9 @@ export function roleErrorKey(error: { message?: string } | null): MessageKey {
   return error?.message === 'last_admin' ? 'users.lastAdmin' : 'panel.saveError';
 }
 
-const timeFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Warsaw' });
-const dayFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeZone: 'Europe/Warsaw' });
+const dayOptions = { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+const timeFormat = new Intl.DateTimeFormat('pl-PL', { ...dayOptions, hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('pl-PL', dayOptions);
 /** `timestamptz` → data i godzina w Europe/Warsaw (historia zmian). */
 export const formatDateTime = (value: string) => timeFormat.format(new Date(value));
 /** `timestamptz` → data w Europe/Warsaw (data założenia konta). */
