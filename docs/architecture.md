@@ -403,9 +403,13 @@
   Panel faktur (AC-10…AC-16, admin): `admin_list_invoices(tab, from, to)` — `todo` (opłacone z żądaniem faktury bez numeru,
   od najstarszej płatności; zwrócone znikają) albo `issued` (z numerem, także zwrócone, od najnowszego oznaczenia; `issued_by_name`
   — imię i nazwisko albo e-mail oznaczającego); zakres dat zapłaty w Europe/Warsaw; błąd `invalid_tab`. `/panel/faktury/`
-  (`src/lib/invoices-admin-ui.ts`, logika bez DOM `src/lib/invoices-admin.ts`): zakładki, rozwijane pozycje z „Kopiuj”
-  (Clipboard API), `mark_invoice_issued` / `unmark_invoice`, eksport CSV bieżącej zakładki (BOM, `;`), ostrzeżenie o korekcie
-  przy zwrocie. Menu admina: „Faktury (n)” — liczba „Do wystawienia” (`count` z `orders`, RLS). `admin_list_orders` zwraca też
+  (SPEC-013 AC-21…AC-29; `src/lib/invoices-admin-ui.ts`, logika bez DOM `src/lib/invoices-admin.ts`): tryb z `invoicing_settings`
+  i „Włącz automatyczne wystawianie w inFakt” (`enable_infakt_invoicing`), zakładki `action` / `in_progress` / `done`
+  (`?order=<id>` — zakładka z pozycją, pozycja rozwinięta), rozwijane pozycje z „Kopiuj” (Clipboard API), stanem, błędem
+  i linkiem „Otwórz w inFakt” (`PUBLIC_INFAKT_INVOICE_URL` z `{uuid}`, zmienna `INFAKT_INVOICE_URL` w workflowach budowania;
+  pusta — bez linku); akcje `approve_invoice`, `retry_invoice`, `mark_invoice_issued` (z notatką w trybie awaryjnym),
+  `unmark_invoice`, `set_order_invoice_details` („Zmień dane do faktury”); eksport CSV bieżącej zakładki (BOM, `;`), ostrzeżenie
+  o korekcie przy zwrocie. Menu admina: „Faktury (n)” — liczba „Do działania” (`count` z `invoice_jobs`, RLS). `admin_list_orders` zwraca też
   `invoice_requested`; `/panel/zamowienia/` — „Dodaj dane do faktury” przy opłaconych bez faktury (`InvoiceFields` w oknie,
   `set_order_invoice_details` z `save_billing_details = false`, AC-14). Numer zamówienia na fakturze = `orders.order_number` (SPEC-006).
 - Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stała stawka VAT 23% z funkcji

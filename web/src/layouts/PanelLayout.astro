@@ -123,17 +123,16 @@ const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : unde
 
 <script>
   import { t } from '../i18n';
+  import { ACTION_STATES } from '../lib/invoices-admin';
   import { requireAdmin, requireStaff } from '../lib/panel';
   import { PENDING_COUNT_EVENT, pendingMenuLabel } from '../lib/range-officer-review';
 
-  // SPEC-004 §6: „Faktury” w menu admina z liczbą pozycji „Do wystawienia” (AC-10).
+  // SPEC-013 AC-21: „Faktury (n)” w menu admina — n = liczba pozycji „Do działania” (RLS `invoice_jobs`: tylko admin).
   void requireAdmin().then(async (supabase) => {
     const { count } = await supabase
-      .from('orders')
-      .select('id', { count: 'exact', head: true })
-      .eq('invoice_requested', true)
-      .is('invoice_number', null)
-      .eq('status', 'paid');
+      .from('invoice_jobs')
+      .select('order_id', { count: 'exact', head: true })
+      .in('status', [...ACTION_STATES]);
     const badge = document.querySelector<HTMLElement>('[data-invoice-count]');
     if (!badge || !count) return;
     badge.textContent = ` (${count})`;

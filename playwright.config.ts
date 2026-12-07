@@ -39,7 +39,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(range-duty(-schedule)?|duty-officer-(range-log|header-link))\.spec\.ts$/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(range-duty(-schedule)?|duty-officer-(range-log|header-link)|invoices-enable)\.spec\.ts$/ },
+    // SPEC-013 AC-29: włączenie inFakt zmienia tryb faktur dla całej bazy — po testach, które zakładają tryb ręczny.
+    {
+      name: 'invoicing-enable',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /invoices-enable\.spec\.ts$/,
+      dependencies: ['duty-officer-header-link'],
+    },
     // SPEC-007 US-4: dyżurny Prowadzący jest jeden dla całej bazy — testy, które go zmieniają, po pozostałych
     // (testy wpisów używają wspólnego dyżurnego `ensureRangeDuty()`).
     {

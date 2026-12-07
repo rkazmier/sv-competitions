@@ -164,7 +164,7 @@ describe('SPEC-004: zapis i status', () => {
     });
   });
 
-  it('AC-7: „Faktura: w przygotowaniu” albo „Faktura: <numer>”', () => {
+  it('AC-7, SPEC-013 AC-31: „Faktura: w przygotowaniu” albo „Faktura: <numer>” (bez stanów błędów)', () => {
     expect(invoiceStatus({ invoice_requested: false, invoice_number: null })).toBeNull();
     expect(invoiceStatus({ invoice_requested: true, invoice_number: null })).toEqual({ key: 'invoice.statusPending' });
     expect(t('invoice.statusPending')).toBe('Faktura: w przygotowaniu');

@@ -1,9 +1,10 @@
 ---
 /**
- * Panel: faktury (SPEC-004 US-3, AC-10…AC-16; ADR-0005). Tylko admin.
- * Zakładki „Do wystawienia” / „Wystawione”, rozwijane pozycje z danymi do skopiowania do e-mikrofirmy,
- * oznaczanie i cofanie, eksport CSV (zakres dat zapłaty). Dane obsługuje lib/invoices-admin-ui.ts.
+ * Panel: faktury (SPEC-013 US-4, AC-21…AC-29; ADR-0010). Tylko admin.
+ * Tryb i „Włącz automatyczne wystawianie w inFakt”, zakładki „Do działania” / „W toku” / „Zakończone”, rozwijane pozycje
+ * (`?order=<id>` rozwija), akcje, eksport CSV (zakres dat zapłaty). Dane obsługuje lib/invoices-admin-ui.ts.
  */
+import InvoiceFields from '../../../components/InvoiceFields.astro';
 import PanelLayout from '../../../layouts/PanelLayout.astro';
 import { t } from '../../../i18n';
 ---
@@ -12,9 +13,15 @@ import { t } from '../../../i18n';
     <h1>{t('invoices.title')}</h1>
     <p>{t('invoices.intro')}</p>
 
+    <div class="card mode">
+      <p class="mode-text" data-mode></p>
+      <button type="button" class="button" data-enable hidden>{t('invoices.enable')}</button>
+    </div>
+
     <div class="tabs" data-tabs>
-      <button type="button" class="button" data-tab="todo" aria-pressed="true">{t('invoices.tabTodo')}</button>
-      <button type="button" class="button" data-tab="issued" aria-pressed="false">{t('invoices.tabIssued')}</button>
+      <button type="button" class="button" data-tab="action" aria-pressed="true">{t('invoices.tabAction')}</button>
+      <button type="button" class="button" data-tab="in_progress" aria-pressed="false">{t('invoices.tabInProgress')}</button>
+      <button type="button" class="button" data-tab="done" aria-pressed="false">{t('invoices.tabDone')}</button>
     </div>
 
     <form class="card filters" data-filters novalidate>
@@ -42,6 +49,30 @@ import { t } from '../../../i18n';
       <p class="hint" data-empty hidden></p>
       <ul class="list" data-list></ul>
     </section>
+
+    <dialog class="card confirm" aria-labelledby="enable-heading" data-enable-dialog>
+      <form method="dialog" class="stack">
+        <h2 id="enable-heading">{t('invoices.enable')}</h2>
+        <p>{t('invoices.enableConfirm')}</p>
+        <div class="actions">
+          <button type="submit" class="button button-primary" value="confirm">{t('invoices.enableOk')}</button>
+          <button type="submit" class="button" value="cancel">{t('invoices.cancel')}</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="card confirm" aria-labelledby="edit-heading" data-edit-dialog>
+      <div class="stack">
+        <h2 id="edit-heading">{t('invoices.editDetails')}</h2>
+        <p data-edit-item></p>
+        <InvoiceFields id="f-invoice" toggle={false} />
+        <p class="message-error" role="alert" data-edit-error hidden></p>
+        <div class="actions">
+          <button type="button" class="button button-primary" data-edit-save disabled>{t('invoices.save')}</button>
+          <button type="button" class="button" data-edit-close>{t('invoices.cancel')}</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 </PanelLayout>
 
@@ -133,7 +164,47 @@ import { t } from '../../../i18n';
     border-bottom: 1px solid var(--color-border);
   }
 
-  .invoices .copy-row dd {
+  .invoices .copy-row dd,
+  .invoices .info-row dd {
     overflow-wrap: anywhere;
+  }
+
+  .invoices .mode,
+  .invoices .check {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .invoices .mode-text {
+    font-weight: var(--font-weight-strong);
+  }
+
+  .invoices .info,
+  .invoices .stack {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .invoices .check {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .invoices .emergency {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* §6: na telefonie okna potwierdzeń na pełną szerokość. */
+  .invoices .confirm {
+    width: min(32rem, 100%);
+    max-width: 100%;
+  }
+
+  .invoices .confirm::backdrop {
+    background: rgb(0 0 0 / 50%);
   }
 </style>
