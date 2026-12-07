@@ -5,7 +5,8 @@
  * 1. konto z `GET /auth/v1/user` (JWT wywołującego), imię i nazwisko z `profiles` (RLS: własny wiersz);
  * 2. `rpc/create_tpay_order` kluczem secret — zamówienie `pending` z ceną z bazy (nie z przeglądarki),
  *    limit miejsc wejściówki z blokadą wiersza wydarzenia, ten sam `request_key` → 409 `duplicate_request`;
- *    z `invoice` (SPEC-004 AC-5) — `rpc/set_order_invoice_details`: kopia danych faktury w zamówieniu i nadpisanie
+ *    z `invoice` (SPEC-004 AC-5; adres w częściach `street`, `postal_code`, `city` — SPEC-013 §5) —
+ *    `rpc/set_order_invoice_details`: kopia danych faktury w zamówieniu i nadpisanie
  *    `billing_details`; dane odrzucone przez bazę → zamówienie usunięte, 400 `invalid_invoice`;
  * 3. Tpay Open API: token OAuth (client credentials), transakcja z kwotą, opisem „<numer zamówienia> — <nazwa>”
  *    (SPEC-006 AC-14), `hiddenDescription` = id zamówienia (wraca jako `tr_crc`), e-mailem i imieniem płatnika, powiadomieniem
@@ -70,11 +71,16 @@ function json(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
 
-/** SPEC-004 AC-5: dane do faktury potwierdzone w przeglądarce; NIP, długości i źródło sprawdza `set_order_invoice_details`. */
+/**
+ * SPEC-004 AC-5: dane do faktury potwierdzone w przeglądarce; NIP, długości, kod pocztowy i źródło sprawdza
+ * `set_order_invoice_details`. SPEC-013 §5: adres w częściach (ulica z numerem, kod pocztowy, miejscowość).
+ */
 interface Invoice {
   nip: string;
   company_name: string;
-  company_address: string;
+  street: string;
+  postal_code: string;
+  city: string;
   data_source: string;
   fetched_at: string | null;
 }
@@ -94,7 +100,10 @@ function readInvoice(value: unknown): Invoice | null | undefined {
   if (value === undefined || value === null) return null;
   const v = value as Record<string, unknown>;
   const text = (field: unknown, max: number) => typeof field === 'string' && field.length <= max;
-  if (!text(v.nip, 32) || !text(v.company_name, 400) || !text(v.company_address, 400) || !text(v.data_source, 20)) {
+  if (
+    !text(v.nip, 32) || !text(v.company_name, 400) || !text(v.street, 400) || !text(v.postal_code, 20) ||
+    !text(v.city, 200) || !text(v.data_source, 20)
+  ) {
     return undefined;
   }
   const fetched = v.fetched_at ?? null;
@@ -102,7 +111,9 @@ function readInvoice(value: unknown): Invoice | null | undefined {
   return {
     nip: v.nip as string,
     company_name: v.company_name as string,
-    company_address: v.company_address as string,
+    street: v.street as string,
+    postal_code: v.postal_code as string,
+    city: v.city as string,
     data_source: v.data_source as string,
     fetched_at: fetched,
   };
@@ -140,7 +151,9 @@ async function saveInvoice(orderId: string, invoice: Invoice, deps: Deps): Promi
     p_order_id: orderId,
     p_nip: invoice.nip,
     p_company_name: invoice.company_name,
-    p_company_address: invoice.company_address,
+    p_street: invoice.street,
+    p_postal_code: invoice.postal_code,
+    p_city: invoice.city,
     p_data_source: invoice.data_source,
     p_fetched_at: invoice.fetched_at,
     p_save_billing_details: true,

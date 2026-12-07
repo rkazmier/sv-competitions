@@ -6,7 +6,9 @@
  * 2. `rpc/company_lookup_take_quota` z JWT wywołującego — limit 20 zapytań na konto na godzinę (429 `rate_limited`);
  * 3. Biała lista MF (`wl-api.mf.gov.pl`), a gdy brak podmiotu lub rejestr nie odpowiada — GUS REGON BIR1.1,
  *    jeśli ustawiono `GUS_BIR_KEY` (AC-3); każde zapytanie z limitem 5 s;
- * 4. odpowiedź `{ found, name, address, source }`; brak w rejestrach / brak odpowiedzi → `found: false` (AC-4).
+ * 4. odpowiedź `{ found, name, address, street, postal_code, city, source }` (SPEC-013 AC-6, §8): adres złożony
+ *    i jego części; adres z Białej listy, którego nie da się rozdzielić — części `null` (AC-7);
+ *    brak w rejestrach / brak odpowiedzi → `found: false` (AC-4).
  * Nic nie jest zapisywane w bazie. Do rejestrów trafia wyłącznie NIP; NIP nie trafia do logów ani komunikatów błędów.
  */
 
@@ -31,9 +33,27 @@ export interface Deps {
 
 export type Source = 'vat_whitelist' | 'regon';
 
-export interface Company {
+export interface AddressParts {
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+}
+
+export interface Company extends AddressParts {
   name: string;
   address: string;
+}
+
+const NO_PARTS: AddressParts = { street: null, postal_code: null, city: null };
+
+/**
+ * SPEC-013 §8: rozdzielenie tekstu adresu z Białej listy — „UL. LĘBORSKA 22E/39, 80-387 GDAŃSK” →
+ * „UL. LĘBORSKA 22E/39”, „80-387”, „GDAŃSK”. Brak dopasowania → części `null` (AC-7). Jak `split_company_address` w bazie.
+ */
+export function splitAddress(address: string): AddressParts {
+  const match = address.trim().match(/^(.+?),?\s+(\d{2}-\d{3})\s+(.+)$/);
+  if (!match) return NO_PARTS;
+  return { street: match[1].trim().replace(/,$/, ''), postal_code: match[2], city: match[3].trim() };
 }
 
 export const WHITELIST_URL = 'https://wl-api.mf.gov.pl';
@@ -112,7 +132,7 @@ export async function lookupWhitelist(nip: string, deps: Deps): Promise<Company 
   if (!subject) return null;
   const name = clean(subject.name);
   const address = clean(subject.workingAddress) || clean(subject.residenceAddress);
-  return name && address ? { name, address } : null;
+  return name && address ? { name, address, ...splitAddress(address) } : null;
 }
 
 const BIR_NS = 'http://CIS/BIR/PUBL/2014/07';
@@ -159,14 +179,19 @@ async function birCall(action: string, body: string, sid: string | null, deps: D
   return text;
 }
 
-/** Adres z pól BIR: „ul. Ulica 1/2, 00-001 Miejscowość”. */
-function birAddress(dane: string): string {
+/**
+ * SPEC-013 §8: części adresu z pól BIR — ulica = `Ulica` (gdy pusta — `Miejscowosc`) + `NrNieruchomosci` + `/NrLokalu`,
+ * kod = `KodPocztowy` (`00000` → `00-000`), miasto = `MiejscowoscPoczty` (gdy pusta — `Miejscowosc`); puste pole → `null`.
+ * `address` — złożony: „ul. Ulica 1/2, 00-001 Miejscowość”.
+ */
+function birAddress(dane: string): AddressParts & { address: string } {
   const field = (tag: string) => clean(element(dane, tag));
   const number = [field('NrNieruchomosci'), field('NrLokalu')].filter(Boolean).join('/');
   const street = [field('Ulica') || field('Miejscowosc'), number].filter(Boolean).join(' ');
   const postal = field('KodPocztowy').replace(/^(\d{2})(\d{3})$/, '$1-$2');
   const city = field('MiejscowoscPoczty') || field('Miejscowosc');
-  return [street, [postal, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const address = [street, [postal, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return { address, street: street || null, postal_code: postal || null, city: city || null };
 }
 
 /** GUS REGON BIR1.1: logowanie kluczem, `DaneSzukajPodmioty` po NIP, wylogowanie. `null` — brak podmiotu. */
@@ -188,8 +213,8 @@ export async function lookupRegon(nip: string, deps: Deps): Promise<Company | nu
     const dane = rows.find((d) => !clean(element(d, 'DataZakonczeniaDzialalnosci'))) ?? rows[0];
     if (!dane) return null;
     const name = clean(element(dane, 'Nazwa'));
-    const address = birAddress(dane);
-    return name && address ? { name, address } : null;
+    const parts = birAddress(dane);
+    return name && parts.address ? { name, ...parts } : null;
   } finally {
     try {
       await birCall('Wyloguj', `<ns:Wyloguj><ns:pIdentyfikatorSesji>${sid}</ns:pIdentyfikatorSesji></ns:Wyloguj>`, sid, deps);
@@ -267,7 +292,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   for (const [source, lookup] of registries) {
     try {
       const company = await lookup(nip, deps);
-      if (company) return json(200, { found: true, name: company.name, address: company.address, source });
+      if (company) return json(200, { found: true, ...company, source });
     } catch (error) {
       // Tylko własne komunikaty — błędy `fetch` zawierają adres z NIP-em.
       const reason = error instanceof RegistryError
@@ -278,5 +303,5 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
       log(`company-lookup: rejestr ${source} niedostępny (${reason})`);
     }
   }
-  return json(200, { found: false, name: null, address: null, source: null });
+  return json(200, { found: false, name: null, address: null, ...NO_PARTS, source: null });
 }

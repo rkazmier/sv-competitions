@@ -1,6 +1,8 @@
 /**
  * Wyspa danych do faktury (components/InvoiceFields.astro; SPEC-004 AC-1…AC-4, AC-8, AC-9).
  * Stany: wpis NIP → dane z rejestru przyjęte od razu (AC-3) albo wpis ręczny do potwierdzenia (AC-4) → gotowe.
+ * SPEC-013 AC-7…AC-9: adres w trzech polach; adres z rejestru albo zapisany, którego nie da się rozdzielić — wpis ręczny
+ * wypełniony tym, co się udało.
  * Zapisane `billing_details` (AC-1, AC-9): po zaznaczeniu faktury NIP wypełnia się sam i rejestr jest odpytywany
  * automatycznie; gdy nie zwróci danych — zapisane dane. Rejestr odpytuje `company-lookup`;
  * nic nie jest tu zapisywane — zapis robi strona (zamówienie, profil, sprzedaż). Teksty z rejestru tylko przez `textContent`.
@@ -10,10 +12,15 @@ import { t } from '../i18n';
 import {
   SOURCE_TEXT,
   checkNip,
+  detailsFrom,
+  hasAddressParts,
   lookupView,
+  manualPrefill,
+  normalizePostalCode,
   validateManual,
   type InvoiceDetails,
   type LookupResult,
+  type ManualInput,
 } from './invoice';
 import { functionErrorCode } from './supabase';
 
@@ -65,10 +72,16 @@ export function bindInvoiceFields(
   const nipError = el(box, '[data-nip-error]');
   const lookup = el<HTMLButtonElement>(box, '[data-lookup]');
   const status = el(box, '[data-lookup-status]');
-  const nameInput = el<HTMLInputElement>(box, '[data-manual-name]');
-  const addressInput = el<HTMLTextAreaElement>(box, '[data-manual-address]');
-  const nameError = el(box, '[data-name-error]');
-  const addressError = el(box, '[data-address-error]');
+  const manualMessage = el(box, '[data-manual-message]');
+  const FIELDS = ['name', 'street', 'postal_code', 'city'] as const;
+  const inputs = Object.fromEntries(FIELDS.map((f) => [f, el<HTMLInputElement>(box, `[data-manual-${f}]`)])) as Record<
+    keyof ManualInput,
+    HTMLInputElement
+  >;
+  const errors = Object.fromEntries(FIELDS.map((f) => [f, el(box, `[data-manual-error="${f}"]`)])) as Record<
+    keyof ManualInput,
+    HTMLElement
+  >;
 
   let state: State = 'nip';
   let saved: InvoiceDetails | null = null;
@@ -93,6 +106,30 @@ export function bindInvoiceFields(
     nipError.textContent = message ?? '';
     nipError.hidden = !message;
     nipInput.setAttribute('aria-invalid', String(Boolean(message)));
+  }
+
+  function manualValue(): ManualInput {
+    return { name: inputs.name.value, street: inputs.street.value, postal_code: inputs.postal_code.value, city: inputs.city.value };
+  }
+
+  function showFieldErrors(valid: Record<keyof ManualInput, boolean> | null): void {
+    for (const f of FIELDS) {
+      errors[f].hidden = valid ? valid[f] : true;
+      inputs[f].setAttribute('aria-invalid', String(valid ? !valid[f] : false));
+    }
+  }
+
+  /**
+   * AC-4: wpis ręczny (pusty, „Nie znaleźliśmy firmy…”); SPEC-013 AC-7, AC-9: wypełniony tym, co się udało,
+   * z komunikatem „Uzupełnij adres firmy…”.
+   */
+  function showManual(prefill: ManualInput | null): void {
+    manualMessage.textContent = t(prefill ? 'invoice.addressIncomplete' : 'invoice.notFound');
+    for (const f of FIELDS) inputs[f].value = prefill?.[f] ?? '';
+    showFieldErrors(null);
+    render('manual');
+    const empty = FIELDS.find((f) => !inputs[f].value.trim());
+    inputs[empty ?? 'street'].focus();
   }
 
   function cancelLookup(): void {
@@ -127,11 +164,13 @@ export function bindInvoiceFields(
       showNipError(t(view.message));
       return render('nip');
     }
-    render('manual');
-    nameInput.focus();
+    showManual(view.prefill);
   }
 
-  /** AC-1: zapisany NIP wypełnia się sam i dane pobierają się bez klikania — gdy faktura jest zaznaczona. */
+  /**
+   * AC-1: zapisany NIP wypełnia się sam i dane pobierają się bez klikania — gdy faktura jest zaznaczona.
+   * SPEC-013 AC-9: zapisane dane bez części adresu — od razu formularz ręczny ze starym adresem w „Ulica i numer”.
+   */
   function autoFill(): void {
     if (!saved || autoDone || state === 'confirmed' || !control.wanted()) return;
     autoDone = true;
@@ -139,6 +178,7 @@ export function bindInvoiceFields(
     const check = checkNip(saved.nip);
     if (!check.ok) return;
     nip = check.nip;
+    if (!hasAddressParts(saved)) return showManual(manualPrefill(saved.company_name, saved, saved.company_address));
     void fetchCompany(saved);
   }
 
@@ -148,9 +188,8 @@ export function bindInvoiceFields(
     confirmed = null;
     autoDone = false;
     nipInput.value = saved?.nip ?? '';
-    nameInput.value = '';
-    addressInput.value = '';
-    nameError.hidden = addressError.hidden = true;
+    for (const f of FIELDS) inputs[f].value = '';
+    showFieldErrors(null);
     showNipError(null);
     render('nip');
     autoFill();
@@ -180,21 +219,19 @@ export function bindInvoiceFields(
     if (state === 'manual') render('nip');
   });
 
-  // AC-4: tylko dane wpisane ręcznie wymagają „Dane są poprawne”.
+  // SPEC-013 AC-8: wpisane `00000` → `00-000` po wyjściu z pola.
+  inputs.postal_code.addEventListener('change', () => {
+    inputs.postal_code.value = normalizePostalCode(inputs.postal_code.value);
+  });
+
+  // AC-4: tylko dane wpisane ręcznie wymagają „Dane są poprawne”; zapis zawsze ze źródłem `manual` (SPEC-013 AC-7).
   el(box, '[data-confirm]').addEventListener('click', () => {
-    const valid = validateManual(nameInput.value, addressInput.value);
-    nameError.hidden = valid.name;
-    addressError.hidden = valid.address;
-    nameInput.setAttribute('aria-invalid', String(!valid.name));
-    addressInput.setAttribute('aria-invalid', String(!valid.address));
-    if (!valid.name || !valid.address) return (valid.name ? addressInput : nameInput).focus();
-    confirmed = {
-      nip,
-      company_name: nameInput.value.trim(),
-      company_address: addressInput.value.trim(),
-      data_source: 'manual',
-      fetched_at: null,
-    };
+    const input = manualValue();
+    const valid = validateManual(input);
+    showFieldErrors(valid);
+    const invalid = FIELDS.find((f) => !valid[f]);
+    if (invalid) return inputs[invalid].focus();
+    confirmed = detailsFrom(nip, input);
     render('confirmed');
   });
   // „Zmień dane do faktury” — wpis innego NIP (bez ponownego automatycznego pobrania).

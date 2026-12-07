@@ -156,7 +156,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 select throws_ok(format($$select public.cancel_order(%L)$$, (select r ->> 'order_id' from g1)), 'P0001', 'order_is_gift',
   'AC-17: cancel_order odrzuca prezent');
-select throws_ok(format($$select public.set_order_invoice_details(%L, '5260250995', 'Firma SA', 'ul. Długa 1, Warszawa', 'manual')$$,
+select throws_ok(format($$select public.set_order_invoice_details(%L, '5260250995', 'Firma SA', 'ul. Długa 1', '00-001', 'Warszawa', 'manual')$$,
   (select r ->> 'order_id' from g1)), 'P0001', 'invoice_not_available', 'AC-17: set_order_invoice_details odrzuca prezent');
 reset role;
 select throws_ok(format($$update public.orders set invoice_requested = true, invoice_nip = '5260250995',
