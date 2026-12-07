@@ -30,7 +30,7 @@ export interface Deps {
 }
 
 export const JOB_LIMIT = 10;
-export const CALL_TIMEOUT_MS = 15_000;
+export const CALL_TIMEOUT_MS = infakt.CALL_TIMEOUT_MS;
 export const POLL_MAX_MS = 20_000;
 export const POLL_INTERVAL_MS = 2_000;
 /** §8: po 70 s nie zaczynamy kolejnego zadania; odpytywanie kończy się, gdy do 120 s zostaje mniej niż 20 s. */
@@ -50,11 +50,7 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Wynik wywołania inFakt: `status` 0 = błąd sieci / przekroczony czas. */
-interface Reply {
-  status: number;
-  body: Record<string, unknown> | null;
-}
+type Reply = infakt.Reply;
 
 const ok = (r: Reply) => r.status >= 200 && r.status < 300;
 /** AC-16: błąd przejściowy odczytu / wysyłki do KSeF. */
@@ -90,8 +86,6 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     log('invoice-issue: brak INFAKT_API_URL / INFAKT_API_KEY — zadania czekają w kolejce');
     return json(503, { error: 'invoicing_not_configured' });
   }
-  const apiUrl = c.infaktApiUrl.replace(/\/+$/, '');
-  const apiKey = c.infaktApiKey;
   const dbHeaders = { apikey: c.secretKey, Authorization: `Bearer ${c.secretKey}`, 'Content-Type': 'application/json' };
 
   async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -107,27 +101,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     return (await response.json()) as T;
   }
 
-  async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Reply> {
-    try {
-      const response = await deps.fetch(`${apiUrl}${path}`, {
-        method,
-        headers: { 'X-inFakt-ApiKey': apiKey, Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-      });
-      const raw = await response.text();
-      let parsed: unknown = null;
-      try {
-        parsed = raw ? JSON.parse(raw) : null;
-      } catch {
-        parsed = null;
-      }
-      const record = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
-      return { status: response.status, body: record };
-    } catch {
-      return { status: 0, body: null };
-    }
-  }
+  const call = infakt.client(deps.fetch, c.infaktApiUrl, c.infaktApiKey);
 
   const counts = { processed: 0, issued: 0, ksef_accepted: 0, retry: 0, needs_review: 0, failed: 0 };
 

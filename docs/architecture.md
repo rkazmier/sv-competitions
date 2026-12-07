@@ -623,8 +623,12 @@
   `create/started` przed `POST /async/invoices.json` → `task_created`; odpytywanie `GET /async/invoices/status/{ref}.json` do 20 s →
   `GET /invoices/{uuid}.json` → `poll/issued`; `issued` → odczyt `GET /ksef2/documents/{uuid}/status.json` (wysyłka trwa / zakończona —
   bez drugiej) → `POST …/send.json`; `ksef_pending` → odczyt statusu. Po 70 s niezaczęte zadania `released`. Mapowanie pól (§8)
-  i odczyt odpowiedzi — `infakt.ts` (potwierdza smoke test #200). Logi: id zamówienia, krok, kod HTTP, `error_code`.
+  i odczyt odpowiedzi oraz klient HTTP inFakt — `infakt.ts`. Logi: id zamówienia, krok, kod HTTP, `error_code`.
   Odpowiedzi: 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503.
+  Smoke test sandboxu (§8, #200): `invoice-issue/smoke.ts` (ten sam klient i mapowanie z `infakt.ts`, nie jest częścią funkcji),
+  uruchamiany ręcznie workflowem `infakt-sandbox-smoke.yml` (environment staging, sekrety `INFAKT_API_URL`, `INFAKT_API_KEY`,
+  NIP nabywcy z pola `nip`); działa tylko na sandboxie (`api.sandbox-infakt.pl`): faktura 1,00 zł → odczyt → KSeF → numer KSeF
+  do 5 min. Log: kroki, kody HTTP, stany, numer faktury i KSeF; przy nieoczekiwanej odpowiedzi — tylko nazwy pól.
 - `infakt-webhook` (SPEC-013 AC-18, AC-19, §8; ADR-0010; `verify_jwt = false`): tylko POST (inaczej 405); bez
   `INFAKT_WEBHOOK_SECRET` → 503. Podpis `X-Infakt-Signature` = HMAC-SHA256 surowego body w hex (dowolna wielkość liter) albo base64,
   porównanie w stałym czasie; zły / brak → 401 bez zmian w bazie. Kluczem secret `rpc/invoice_job_mark_ksef_due` z `invoice_uuid`

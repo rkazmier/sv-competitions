@@ -1,0 +1,38 @@
+# Smoke test sandboxu inFakt (SPEC-013 §8, ADR-0010, #200) — uruchamiany ręcznie.
+# Wystawia fakturę testową 1,00 zł w sandboxie inFakt, odczytuje ją, wysyła do testowego KSeF i czeka na numer KSeF do 5 min.
+# Sekrety environment "staging": INFAKT_API_URL (https://api.sandbox-infakt.pl/api/v3), INFAKT_API_KEY.
+# Skrypt odmawia działania, gdy INFAKT_API_URL nie wskazuje sandboxu. W logu tylko statusy, numer faktury i numer KSeF.
+name: inFakt sandbox — smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      nip:
+        description: NIP nabywcy faktury testowej (NIP testowy z sandboxu inFakt / KSeF)
+        required: true
+        type: string
+
+concurrency:
+  group: infakt-sandbox-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Testy skryptu (bez sieci)
+        run: deno test supabase/functions/invoice-issue/
+      - name: Smoke test sandboxu inFakt
+        env:
+          INFAKT_API_URL: ${{ secrets.INFAKT_API_URL }}
+          INFAKT_API_KEY: ${{ secrets.INFAKT_API_KEY }}
+          SMOKE_NIP: ${{ inputs.nip }}
+        run: deno run --allow-net=api.sandbox-infakt.pl --allow-env=INFAKT_API_URL,INFAKT_API_KEY,SMOKE_NIP supabase/functions/invoice-issue/smoke.ts
