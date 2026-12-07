@@ -72,8 +72,8 @@ export const pl = {
       'Przetwarzamy Twoje dane w następujących celach: (1) prowadzenie konta w serwisie events.steel-valley.pl i sprzedaż wejść, karnetów i wejściówek — na podstawie umowy (art. 6 ust. 1 lit. b RODO); (2) prowadzenie książki rejestru pobytu na strzelnicy — w wykonaniu obowiązku prawnego ciążącego na strzelnicy (art. 6 ust. 1 lit. c RODO); (3) wystawianie faktur i przechowywanie dokumentacji księgowej — obowiązek prawny (art. 6 ust. 1 lit. c RODO); (4) zapewnienie bezpieczeństwa serwisu i rozliczalności zmian danych oraz ustalenie, dochodzenie lub obrona roszczeń — nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).\n\n' +
       'Przetwarzamy: imię i nazwisko, adres e-mail, numer telefonu (dobrowolnie), numer decyzji o pozwoleniu na broń wraz z organem wydającym albo adres zamieszkania, podpis złożony przy wpisie do książki, a jeśli prosisz o fakturę — NIP, nazwę i adres firmy. Nie zbieramy numeru PESEL ani daty urodzenia. Osoba wpisywana do książki bez konta podaje wyłącznie dane potrzebne do wpisu i podpis — nie zapisujemy ich nigdzie poza książką.\n\n' +
       'Podanie imienia i nazwiska oraz numeru decyzji z organem albo adresu zamieszkania jest warunkiem wpisu do książki, a więc wejścia na strzelnicę. Podanie adresu e-mail jest warunkiem założenia konta. Pozostałe dane są dobrowolne.\n\n' +
-      // Akapit „Odbiorcy danych” — SPEC-011 §12.2 (decyzja 4A w #153: klauzula mówi to samo co polityka).
-      'Odbiorcy danych: dostawcy usług, z których korzystamy w naszym imieniu — hosting bazy danych, logowania i plików oraz wysyłka wiadomości e-mail (Supabase, serwery w Unii Europejskiej, Frankfurt) i hosting stron serwisu (GitHub — otrzymuje adres IP i informacje o przeglądarce przy wyświetlaniu stron). Odrębnymi administratorami danych są: Tpay (Krajowy Integrator Płatności S.A.) w zakresie obsługi płatności — otrzymuje imię i nazwisko oraz e-mail płatnika, oraz Google w zakresie konta Google, jeśli logujesz się przez Google. Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Dostawcy mogą mieć dostęp do danych z państw spoza Europejskiego Obszaru Gospodarczego (EOG); odbywa się to na podstawie standardowych klauzul umownych lub decyzji Komisji Europejskiej o adekwatności (EU–US Data Privacy Framework). Szczegóły: polityka prywatności na events.steel-valley.pl/polityka-prywatnosci/.\n\n' +
+      // Akapit „Odbiorcy danych” — SPEC-011 §12.2 z inFakt wg SPEC-013 §12.2 (decyzja 4A w #153: klauzula mówi to samo co polityka).
+      'Odbiorcy danych: dostawcy usług, z których korzystamy w naszym imieniu — hosting bazy danych, logowania i plików oraz wysyłka wiadomości e-mail (Supabase, serwery w Unii Europejskiej, Frankfurt) hosting stron serwisu (GitHub — otrzymuje adres IP i informacje o przeglądarce przy wyświetlaniu stron) oraz wystawianie faktur i ich wysyłka do KSeF (inFakt — otrzymuje dane do faktury i dane zamówienia, jeśli prosisz o fakturę). Odrębnymi administratorami danych są: Tpay (Krajowy Integrator Płatności S.A.) w zakresie obsługi płatności — otrzymuje imię i nazwisko oraz e-mail płatnika, oraz Google w zakresie konta Google, jeśli logujesz się przez Google. Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Dostawcy mogą mieć dostęp do danych z państw spoza Europejskiego Obszaru Gospodarczego (EOG); odbywa się to na podstawie standardowych klauzul umownych lub decyzji Komisji Europejskiej o adekwatności (EU–US Data Privacy Framework). Szczegóły: polityka prywatności na events.steel-valley.pl/polityka-prywatnosci/.\n\n' +
       'Okres przechowywania: dane konta — do czasu usunięcia konta; wpisy w książce rejestru pobytu wraz z podpisem — 1 rok od dnia wpisu, potem są automatycznie usuwane; historia zmian danych — 1 rok; zamówienia i dane do faktur — 5 lat od końca roku, w którym dokonano zakupu (przepisy podatkowe).\n\n' +
       'Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia lub ograniczenia przetwarzania, przenoszenia danych oraz wniesienia sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie. Usunięcie danych nie obejmuje danych, które musimy przechowywać z mocy prawa (książka, faktury) — do końca okresu ich przechowywania. Masz prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).\n\n' +
       'Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, w tym profilowaniu.',
@@ -84,7 +84,8 @@ export const pl = {
   privacyPolicy: {
     title: 'Polityka prywatności',
     // Data otwarcia PR-a publikującego stronę (SPEC-011 AC-4, decyzja 5A w #153). Zmiana polityki = nowa data.
-    effectiveDate: '23 listopada 2026',
+    // 1 stycznia 2027 — włączenie inFakt na produkcji (SPEC-013 §12, decyzja 8A, podana przez właściciela w #201).
+    effectiveDate: '1 stycznia 2027',
     effectiveFrom: 'Obowiązuje od: {date}',
     link: 'Polityka prywatności',
     // Punkty 1–11 polityki (SPEC-011 §12.1) 1:1. Format jak `salesTerms.body` (`## ` = nagłówek punktu,
@@ -125,13 +126,14 @@ Dostawcy usług, z których korzystamy w naszym imieniu:
 
 - Supabase — hosting bazy danych, logowania i plików (serwery w Unii Europejskiej, Frankfurt) oraz wysyłka wiadomości e-mail z serwisu;
 - GitHub — hosting stron serwisu; przy każdym wyświetleniu strony otrzymuje adres IP i informacje o przeglądarce. [Polityka prywatności GitHub](https://docs.github.com/pl/site-policy/privacy-policies/github-general-privacy-statement).
+- inFakt (Infakt sp. z o.o.) — wystawianie faktur i wysyłanie ich do Krajowego Systemu e-Faktur (KSeF), jeśli prosisz o fakturę; otrzymuje dane do faktury (NIP, nazwę i adres firmy) oraz dane zamówienia (nazwę i cenę produktu, datę i sposób zapłaty, numer zamówienia).
 
 Odrębni administratorzy, którzy przetwarzają dane na podstawie własnych zasad:
 
 - Tpay (Krajowy Integrator Płatności S.A.) — w zakresie obsługi płatności i zwrotów; otrzymuje imię i nazwisko oraz e-mail płatnika. [Polityka prywatności Tpay](https://tpay.com/polityka-prywatnosci);
 - Google — w zakresie konta Google, jeśli logujesz się przez Google. [Polityka prywatności Google](https://policies.google.com/privacy?hl=pl).
 
-Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów.
+Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Faktury trafiają do Krajowego Systemu e-Faktur prowadzonego przez Ministra Finansów — to obowiązek prawny.
 
 ## 6. Przekazywanie danych poza EOG
 

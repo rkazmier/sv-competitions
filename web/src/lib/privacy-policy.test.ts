@@ -83,6 +83,25 @@ describe('polityka prywatności (SPEC-011)', () => {
     expect(html).not.toMatch(/\[[^\]]+\]\(/); // znaczniki linków zamienione na <a>
   });
 
+  it('SPEC-013 §12.1: pkt 5 — inFakt po GitHub wśród dostawców, zdanie o KSeF po organach państwowych', () => {
+    const text = t('privacyPolicy.sections');
+    const infakt =
+      '- inFakt (Infakt sp. z o.o.) — wystawianie faktur i wysyłanie ich do Krajowego Systemu e-Faktur (KSeF), jeśli prosisz o fakturę; otrzymuje dane do faktury (NIP, nazwę i adres firmy) oraz dane zamówienia (nazwę i cenę produktu, datę i sposób zapłaty, numer zamówienia).';
+    expect(text).toContain(infakt);
+    expect(text.indexOf(infakt)).toBeGreaterThan(text.indexOf('- GitHub — hosting stron serwisu'));
+    expect(text.indexOf(infakt)).toBeLessThan(text.indexOf('Odrębni administratorzy'));
+    expect(text).toContain(
+      'Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Faktury trafiają do Krajowego Systemu e-Faktur prowadzonego przez Ministra Finansów — to obowiązek prawny.',
+    );
+  });
+
+  it('SPEC-013 §9, §12: „Obowiązuje od” = dzień włączenia inFakt (1 stycznia 2027, #201)', async () => {
+    expect(t('privacyPolicy.effectiveDate')).toBe('1 stycznia 2027');
+    const html = await container.renderToString(PrivacyPolicyPage);
+    expect(html).toContain('Obowiązuje od: 1 stycznia 2027');
+    expect(html).toContain('inFakt (Infakt sp. z o.o.)');
+  });
+
   it('AC-2: polityki Tpay, Google, GitHub w nowej karcie, e-mail jako mailto:', async () => {
     const html = await container.renderToString(PrivacyPolicyPage);
     for (const [name, href] of [
