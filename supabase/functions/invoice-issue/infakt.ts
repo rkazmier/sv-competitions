@@ -81,6 +81,43 @@ export function invoicePayload(job: Job, now: Date): Record<string, unknown> {
 
 type Body = Record<string, unknown> | null;
 
+/** Limit czasu każdego wywołania inFakt (§8). */
+export const CALL_TIMEOUT_MS = 15_000;
+
+/** Wynik wywołania inFakt: `status` 0 = błąd sieci / przekroczony czas; `body` — obiekt JSON albo null. */
+export interface Reply {
+  status: number;
+  body: Body;
+}
+
+export type Call = (method: 'GET' | 'POST', path: string, body?: unknown) => Promise<Reply>;
+
+/** Klient inFakt API v3 (`X-inFakt-ApiKey`, 15 s) — wspólny dla `invoice-issue` i smoke testu sandboxu (#200). */
+export function client(fetchFn: typeof fetch, apiUrl: string, apiKey: string): Call {
+  const base = apiUrl.replace(/\/+$/, '');
+  return async (method, path, body) => {
+    try {
+      const response = await fetchFn(`${base}${path}`, {
+        method,
+        headers: { 'X-inFakt-ApiKey': apiKey, Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      });
+      const raw = await response.text();
+      let parsed: unknown = null;
+      try {
+        parsed = raw ? JSON.parse(raw) : null;
+      } catch {
+        parsed = null;
+      }
+      const record = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+      return { status: response.status, body: record };
+    } catch {
+      return { status: 0, body: null };
+    }
+  };
+}
+
 function text(value: unknown): string | null {
   if (typeof value === 'string' && value.trim()) return value.trim();
   if (typeof value === 'number') return String(value);
