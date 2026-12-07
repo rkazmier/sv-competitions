@@ -45,7 +45,14 @@ export function permitOrAddress(person: EntryPerson): string {
   return person.permit_number ? `${person.permit_number}, ${person.permit_authority ?? ''}` : (person.address ?? '');
 }
 
-const dateTimeFormat = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' });
+const dateTimeFormat = new Intl.DateTimeFormat('pl-PL', {
+  timeZone: 'Europe/Warsaw',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 /** Data i godzina wpisu w Europe/Warsaw, np. „18.11.2026, 10:32”. */
 export function entryDateTime(timestamp: Date | string): string {
