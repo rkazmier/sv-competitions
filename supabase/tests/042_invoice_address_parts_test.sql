@@ -2,7 +2,7 @@
 -- `check` części w `billing_details` i `orders`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 -- ===== §8: rozdzielenie tekstu adresu (migracja istniejących danych) =====
 
@@ -41,6 +41,9 @@ select lives_ok($$insert into public.billing_details (user_id, nip, company_name
 select throws_ok($$update public.billing_details set street = 'ul. Prosta 1'
   where user_id = '00000000-0000-0000-0000-0000000042c1'$$, '23514', null, '§5: części adresu wszystkie albo żadna');
 alter table public.billing_details enable trigger billing_details_before_write;
+select throws_ok($$update public.billing_details set nip = '7770001111'
+  where user_id = '00000000-0000-0000-0000-0000000042c1'$$, '23514', 'invalid_company_address',
+  '§5: zmiana samego NIP-u w wierszu bez części adresu wymaga uzupełnienia adresu');
 
 select lives_ok($$update public.orders set invoice_requested = true, invoice_nip = '5260250274', invoice_company_name = 'Stara',
   invoice_company_address = 'ul. Prosta 1, Warszawa', invoice_data_source = 'manual', invoice_country = 'PL'

@@ -107,7 +107,15 @@ alter table public.orders
     else
       num_nonnulls(invoice_nip, invoice_company_name, invoice_company_address, invoice_data_source, invoice_fetched_at) = 0
     end
-  ),
+  );
+
+-- Backfill przed `orders_invoice_address`: istniejące zamówienia z fakturą nie mają jeszcze `invoice_country`.
+update public.orders o
+  set invoice_country = 'PL', invoice_street = s.street, invoice_postal_code = s.postal_code, invoice_city = s.city
+  from public.orders x cross join lateral public.split_company_address(x.invoice_company_address) s
+  where o.id = x.id and x.invoice_requested;
+
+alter table public.orders
   -- §5: kraj `PL` przy żądaniu faktury; części wszystkie albo żadna (żadna — zamówienia sprzed zmiany bez rozdzielenia).
   add constraint orders_invoice_address check (coalesce(
     case when invoice_requested then
@@ -122,11 +130,6 @@ alter table public.orders
     end,
     false
   ));
-
-update public.orders o
-  set invoice_country = 'PL', invoice_street = s.street, invoice_postal_code = s.postal_code, invoice_city = s.city
-  from public.orders x cross join lateral public.split_company_address(x.invoice_company_address) s
-  where o.id = x.id and x.invoice_requested;
 
 comment on column public.orders.invoice_street is 'SPEC-013 §5: ulica z numerem nabywcy; null tylko w zamówieniach sprzed zmiany';
 comment on column public.orders.invoice_company_address is 'SPEC-013 §5: adres złożony `<ulica>, <kod> <miejscowość>`';
