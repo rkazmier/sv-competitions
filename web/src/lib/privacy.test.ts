@@ -23,11 +23,11 @@ describe('klauzula informacyjna RODO (#39)', () => {
     expect(text).not.toContain('patrz pytanie w #39');
   });
 
-  it('SPEC-011 AC-8: akapit „Odbiorcy danych” ma treść §12.2, pozostałe akapity bez zmian', () => {
+  it('SPEC-011 AC-8, SPEC-013 §12.2: akapit „Odbiorcy danych” z inFakt, pozostałe akapity bez zmian', () => {
     const paragraphs = privacyParagraphs(t('privacy.body'));
     const recipients = paragraphs.filter((p) => p.startsWith('Odbiorcy danych:'));
     expect(recipients).toEqual([
-      'Odbiorcy danych: dostawcy usług, z których korzystamy w naszym imieniu — hosting bazy danych, logowania i plików oraz wysyłka wiadomości e-mail (Supabase, serwery w Unii Europejskiej, Frankfurt) i hosting stron serwisu (GitHub — otrzymuje adres IP i informacje o przeglądarce przy wyświetlaniu stron). Odrębnymi administratorami danych są: Tpay (Krajowy Integrator Płatności S.A.) w zakresie obsługi płatności — otrzymuje imię i nazwisko oraz e-mail płatnika, oraz Google w zakresie konta Google, jeśli logujesz się przez Google. Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Dostawcy mogą mieć dostęp do danych z państw spoza Europejskiego Obszaru Gospodarczego (EOG); odbywa się to na podstawie standardowych klauzul umownych lub decyzji Komisji Europejskiej o adekwatności (EU–US Data Privacy Framework). Szczegóły: polityka prywatności na events.steel-valley.pl/polityka-prywatnosci/.',
+      'Odbiorcy danych: dostawcy usług, z których korzystamy w naszym imieniu — hosting bazy danych, logowania i plików oraz wysyłka wiadomości e-mail (Supabase, serwery w Unii Europejskiej, Frankfurt) hosting stron serwisu (GitHub — otrzymuje adres IP i informacje o przeglądarce przy wyświetlaniu stron) oraz wystawianie faktur i ich wysyłka do KSeF (inFakt — otrzymuje dane do faktury i dane zamówienia, jeśli prosisz o fakturę). Odrębnymi administratorami danych są: Tpay (Krajowy Integrator Płatności S.A.) w zakresie obsługi płatności — otrzymuje imię i nazwisko oraz e-mail płatnika, oraz Google w zakresie konta Google, jeśli logujesz się przez Google. Dane mogą też otrzymać uprawnione organy państwowe, gdy wynika to z przepisów. Dostawcy mogą mieć dostęp do danych z państw spoza Europejskiego Obszaru Gospodarczego (EOG); odbywa się to na podstawie standardowych klauzul umownych lub decyzji Komisji Europejskiej o adekwatności (EU–US Data Privacy Framework). Szczegóły: polityka prywatności na events.steel-valley.pl/polityka-prywatnosci/.',
     ]);
     // Akapit przed i po odbiorcach — bez zmian (kolejność i liczba akapitów jak w #39).
     expect(paragraphs).toHaveLength(8);

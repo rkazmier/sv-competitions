@@ -12,6 +12,14 @@ test.describe('polityka prywatności', () => {
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   });
 
+  test('SPEC-013 §12: inFakt jako odbiorca, zdanie o KSeF, „Obowiązuje od: 1 stycznia 2027”', async ({ page }) => {
+    await page.goto('/polityka-prywatnosci/');
+    const main = page.getByRole('main');
+    await expect(main.getByText('Obowiązuje od: 1 stycznia 2027')).toBeVisible();
+    await expect(main.getByRole('listitem').filter({ hasText: /^inFakt \(Infakt sp\. z o\.o\.\) — wystawianie faktur/ })).toBeVisible();
+    await expect(main).toContainText('Faktury trafiają do Krajowego Systemu e-Faktur prowadzonego przez Ministra Finansów — to obowiązek prawny.');
+  });
+
   test('AC-2: polityki Tpay, Google, GitHub w nowej karcie, e-mail jako mailto:', async ({ page }) => {
     await page.goto('/polityka-prywatnosci/');
     const main = page.getByRole('main');
@@ -53,6 +61,7 @@ test.describe('polityka prywatności', () => {
     await page.getByRole('link', { name: 'Informacja o przetwarzaniu danych' }).click();
     const dialog = page.getByRole('dialog', { name: 'Informacja o przetwarzaniu danych osobowych' });
     await expect(dialog).toContainText('hosting stron serwisu (GitHub');
+    await expect(dialog).toContainText('wysyłka do KSeF (inFakt — otrzymuje dane do faktury i dane zamówienia');
     const link = dialog.getByRole('link', { name: 'Polityka prywatności' });
     await expect(link).toHaveAttribute('target', '_blank');
     const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
