@@ -621,8 +621,14 @@
   bez drugiej) → `POST …/send.json`; `ksef_pending` → odczyt statusu. Po 70 s niezaczęte zadania `released`. Mapowanie pól (§8)
   i odczyt odpowiedzi — `infakt.ts` (potwierdza smoke test #200). Logi: id zamówienia, krok, kod HTTP, `error_code`.
   Odpowiedzi: 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503.
-- `infakt-webhook` (SPEC-013 §8, ADR-0010 — planowane, #198): `verify_jwt = false`; podpis `X-Infakt-Signature` (HMAC-SHA256 body,
-  `INFAKT_WEBHOOK_SECRET`), stan ustala wyłącznie odczyt z API.
+- `infakt-webhook` (SPEC-013 AC-18, AC-19, §8; ADR-0010; `verify_jwt = false`): tylko POST (inaczej 405); bez
+  `INFAKT_WEBHOOK_SECRET` → 503. Podpis `X-Infakt-Signature` = HMAC-SHA256 surowego body w hex (dowolna wielkość liter) albo base64,
+  porównanie w stałym czasie; zły / brak → 401 bez zmian w bazie. Kluczem secret `rpc/invoice_job_mark_ksef_due` z `invoice_uuid`
+  z body (górny poziom, `data` albo `invoice`; brak / niepoprawny → `null` = wszystkie `ksef_pending`), odpowiedź 200; gdy oznaczono
+  ≥ 1 zadanie — `invoice-issue` z `Bearer INVOICE_INVOKE_SECRET` po odpowiedzi (`EdgeRuntime.waitUntil`; bez sekretu odczyt zrobi
+  `pg_cron`). Nieznany `invoice_uuid` → 200. Treść (`status`, `ksef_number`) nie zmienia stanu — stan ustala wyłącznie odczyt z API.
+  Błąd bazy → 500 (inFakt ponowi). Logi: kod odpowiedzi i liczba zadań — bez treści webhooka i sekretów.
+  URL do panelu inFakt: `<SUPABASE_URL>/functions/v1/infakt-webhook`.
 - Workflow `rebuild-site.yml`: staging z `main` (repo `sv-competitions-staging`), produkcja z kodu ostatniego udanego wdrożenia
   environment `production` (Pages; niezatwierdzony Release jest pomijany);
   osobne `concurrency` z `cancel-in-progress` dla każdego środowiska; nocny harmonogram przebudowuje oba.

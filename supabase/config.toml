@@ -455,6 +455,10 @@ verify_jwt = false
 [functions.invoice-issue]
 verify_jwt = false
 
+# SPEC-013 AC-18: webhook inFakt — podpis HMAC `X-Infakt-Signature` (INFAKT_WEBHOOK_SECRET), nie JWT (ADR-0010).
+[functions.infakt-webhook]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
