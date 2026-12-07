@@ -1,7 +1,7 @@
 # ADR-0005: Faktury wystawiane ręcznie w e-mikrofirmie
 
 - Data: 2026-11-17
-- Status: przyjęta (decyzja 4-A w #38, SPEC-004)
+- Status: zastąpiona przez ADR-0010 (2026-12-07, #193); wcześniej przyjęta (decyzja 4-A w #38, SPEC-004)
 
 ## Kontekst
 Faktury muszą trafiać do KSeF. Właściciel wybrał serwis, którego używa firma: **e-mikrofirma** (aplikacja Ministerstwa Finansów

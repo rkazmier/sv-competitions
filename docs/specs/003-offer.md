@@ -4,7 +4,7 @@
 - Issue z pomysłem: #38 (etap 2 z 4; wymaga SPEC-002)
 - Zadania: #47, #48, #49, #50, #51, #52, #53 (kolejność w sekcji 11); dla właściciela: #39 (regulamin sprzedaży) (`owner-task`)
 - Decyzje: ADR-0002 (Tpay), ADR-0006 (zadania cykliczne)
-- Zmiany: SPEC-012 (#152) — regulamin sprzedaży: e-maile, zgoda 14 dni, odstąpienie i zwrot częściowy, odwołanie wydarzenia, przedłużenie ważności, blokada karnetów w dniach wydarzeń; 2026-11-24 — karnety czasowe usunięte z Oferty, bazy i kodu (SPEC-012 US-10)
+- Zmiany: SPEC-012 (#152) — regulamin sprzedaży: e-maile, zgoda 14 dni, odstąpienie i zwrot częściowy, odwołanie wydarzenia, przedłużenie ważności, blokada karnetów w dniach wydarzeń; 2026-11-24 — karnety czasowe usunięte z Oferty, bazy i kodu (SPEC-012 US-10); SPEC-013 (#193) — obowiązkowa stawka VAT produktu i wejściówki, kopia w zamówieniu
 
 ## 1. Cel
 
@@ -52,6 +52,8 @@ Status zamówienia Tpay zmienia wyłącznie `payments-notify` (CLAUDE.md, ADR-00
 - **AC-3**: Given produkt z zamówieniami When zmieniam cenę lub nazwę Then istniejące zamówienia i uprawnienia zachowują swoje wartości (kopie w zamówieniu); rodzaju, liczby wejść i dnia nie da się zmienić, gdy istnieje zamówienie („Utwórz nowy produkt i ukryj ten.”).
 - **AC-4**: Given lista produktów When ustawiam kolejność (strzałki góra/dół) Then w tej kolejności produkty są wyświetlane w swojej grupie w `/oferta/`.
 
+> Od SPEC-013: obowiązkowe pole „Stawka VAT” (i „Podstawa zwolnienia” dla `zw`) przy produkcie, bez wartości domyślnej (SPEC-013 AC-1, AC-2, AC-4, AC-5).
+
 ### US-2: Jako klient chcę kupić karnet lub wejście online
 - **AC-5**: Given `/oferta/` When otwieram stronę Then widzę grupy „Karnety ilościowe”, „Wejścia jednorazowe” z nazwą, ceną (`120,00 zł`), opisem i informacją „Ważny 1 rok od zakupu.”; wejście jednorazowe dodatkowo „Tylko w soboty i niedziele.” / „Tylko od poniedziałku do piątku.”.
 - **AC-6**: Given jestem niezalogowany When klikam „Kup” Then trafiam do `/logowanie/?next=/oferta/zamowienie/?product=<id>`.
@@ -71,6 +73,8 @@ Status zamówienia Tpay zmienia wyłącznie `payments-notify` (CLAUDE.md, ADR-00
 
 ### US-4: Jako admin chcę sprzedawać wejściówki na własne wydarzenia (decyzja 7-A)
 - **AC-16**: Given formularz wydarzenia (SPEC-001 AC-48) When wybieram Tryb: „Zewnętrzne — organizator rozlicza u siebie” / „Otwarte, bezpłatne” / „Płatne przez Ofertę” Then: zewnętrzne — link wymagany do publikacji (jak dziś); bezpłatne i płatne — link opcjonalny; płatne — Cena* i Limit miejsc (opcjonalny, 1–1000).
+> Od SPEC-013: tryb płatny wymaga też „Stawka VAT wejściówki” (SPEC-013 AC-3).
+
 - **AC-17**: Given opublikowane płatne wydarzenie When gość ogląda kalendarz Then karta pokazuje „Wejściówka: 50,00 zł” i przycisk „Kup wejściówkę” (→ `/oferta/zamowienie/?event=<id>`, zakup jak AC-6…AC-10); przy limicie także „Wolne miejsca: 12” (pobierane w przeglądarce, nie przy budowaniu).
 - **AC-18**: Given limit miejsc When liczba zamówień `paid` + `pending` młodszych niż 30 min osiągnie limit Then przycisk zmienia się na „Wyprzedane”, a `payments-create` odrzuca nowe zamówienie (sprawdzenie z blokadą wiersza wydarzenia).
 - **AC-19**: Given wydarzenie płatne When minął jego ostatni dzień (Europe/Warsaw) Then sprzedaż jest zamknięta („Sprzedaż zakończona.”); wejściówka ważna tylko w dniach wydarzenia.

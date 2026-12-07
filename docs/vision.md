@@ -28,7 +28,7 @@ a strona główna https://steel-valley.pl prowadzi do niej linkiem.
 | Ranking zbiorczy dla wybranych dyscyplin | Etap 4 |
 | Konta, role i panel użytkownika (SPEC-002) | Klient strzelnicy, etap 1 |
 | Oferta: karnety, wejścia, wejściówki (SPEC-003) | Klient strzelnicy, etap 2 |
-| Faktury (SPEC-004) | Klient strzelnicy, etap 3 |
+| Faktury (SPEC-004; od SPEC-013 — automatycznie w inFakt i KSeF, ADR-0010) | Klient strzelnicy, etap 3 |
 | Książka rejestru pobytu na strzelnicy (SPEC-005) | Klient strzelnicy, etap 4 |
 
 ## Poza zakresem (na teraz)
