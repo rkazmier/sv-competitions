@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { admin, hasLocalSupabase, signIn, unique } from './support/supabase';
 
-// SPEC-004 US-3 (AC-10…AC-16): panel faktur `/panel/faktury/` i „Dodaj dane do faktury” w `/panel/zamowienia/`.
-// Reguły bazy (zakładki, zakres dat, uprawnienia) sprawdza też pgTAP: supabase/tests/024_invoices_admin_test.sql.
+// SPEC-013 US-4 (AC-21…AC-28): panel faktur `/panel/faktury/`; SPEC-004 AC-14: „Dodaj dane do faktury” w `/panel/zamowienia/`.
+// Stany zadań ustawiamy kluczem secret (jak `invoice-issue`) — reguły przejść sprawdza pgTAP: supabase/tests/043_invoice_jobs_test.sql.
+// Przełącznik inFakt (AC-29, stan globalny) — osobny plik invoices-enable.spec.ts po pozostałych testach.
 // `company-lookup` jest podmieniony (`page.route`) — jego logikę sprawdzają testy Deno.
 test.skip(!hasLocalSupabase && !process.env.CI, 'Brak lokalnego Supabase (supabase start + zmienne środowiskowe)');
 
@@ -17,8 +18,8 @@ interface Seeded {
   company: string;
 }
 
-/** Opłacone zamówienie na miejscu (gotówka, 120,00 zł), opcjonalnie z danymi faktury wpisanymi ręcznie. */
-async function seedOrder(withInvoice: boolean): Promise<Seeded> {
+/** Opłacone zamówienie na miejscu (gotówka, 120,00 zł), opcjonalnie z danymi faktury wpisanymi ręcznie (→ `manual_todo`). */
+async function seedOrder(withInvoice: boolean, job: Record<string, unknown> = {}): Promise<Seeded> {
   const db = admin();
   const person = unique('Faktura Panel');
   const company = unique('Firma Panel');
@@ -44,10 +45,18 @@ async function seedOrder(withInvoice: boolean): Promise<Seeded> {
     });
     expect(invoiceError).toBeNull();
   }
+  if (Object.keys(job).length) {
+    expect((await db.from('invoice_jobs').update(job).eq('order_id', order!.id)).error).toBeNull();
+  }
   return { orderId: order!.id, orderNumber: order!.order_number, userId, person, company };
 }
 
 const itemOf = (page: Page, company: string) => page.getByRole('listitem').filter({ hasText: company });
+
+async function auditOf(orderId: string): Promise<string[]> {
+  const { data } = await admin().from('audit_log').select('action').eq('changes->>order_id', orderId).order('created_at');
+  return (data ?? []).map((row) => row.action as string);
+}
 
 test.describe('admin', () => {
   test.beforeEach(async ({ page, context }) => {
@@ -55,41 +64,40 @@ test.describe('admin', () => {
     await signIn(page, 'admin');
   });
 
-  test('AC-10, AC-11, AC-12, AC-13, AC-15, SPEC-006 AC-7, AC-8: lista, kopiowanie, eksport, oznaczenie i cofnięcie', async ({ page }) => {
+  test('AC-21, AC-22, AC-26, AC-27, AC-28, SPEC-006 AC-7: „Do działania”, eksport, oznaczenie i cofnięcie', async ({ page }) => {
     const seeded = await seedOrder(true);
     await page.goto('/panel/faktury/');
 
-    // AC-10: pozycja „Do wystawienia” z oznaczeniem danych wpisanych ręcznie; licznik w menu.
+    // AC-21: tryb, zakładka „Do działania”, licznik w menu.
+    await expect(page.getByText('Wystawianie faktur: ręczne')).toBeVisible();
     const item = itemOf(page, seeded.company);
-    await expect(item).toContainText(NIP);
-    await expect(item).toContainText('120,00');
+    await expect(item).toContainText('Do wystawienia ręcznie');
     await expect(item).toContainText('Dane niezweryfikowane');
-    // SPEC-006 AC-7: numer zamówienia w nagłówku pozycji, obok daty zapłaty.
     await expect(item.locator('summary')).toContainText(seeded.orderNumber);
     await expect(page.getByRole('link', { name: /Faktury/ })).toContainText(/\(\d+\)/);
 
-    // AC-11: rozwinięcie, dane do skopiowania, „Kopiuj” → schowek i „Skopiowano”.
+    // AC-22: dane z adresem w częściach i stawką VAT; kopiowanie.
     await item.locator('summary').click();
     await expect(item).toContainText('gotówka');
+    await expect(item).toContainText('ul. Panelowa 1');
+    await expect(item).toContainText('23%');
+    await expect(item).toContainText('Liczba prób');
     await expect(item).not.toContainText(seeded.orderId);
     await item.getByRole('button', { name: 'Kopiuj: Numer zamówienia' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(seeded.orderNumber);
-    await item.getByRole('button', { name: 'Kopiuj: NIP' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Skopiowano' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NIP);
 
-    // AC-15: eksport CSV (BOM, średnik, kolumny z AC-11 + numery).
+    // AC-28: eksport CSV z nowymi kolumnami.
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Eksport CSV' }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('faktury-do-wystawienia.csv');
+    expect(download.suggestedFilename()).toBe('faktury-do-dzialania.csv');
     const csv = readFileSync((await download.path())!, 'utf8');
     expect(csv.startsWith('﻿"NIP";"Nazwa nabywcy";"Adres"')).toBe(true);
-    expect(csv).toContain('"Numer faktury";"Numer KSeF"');
-    expect(csv).toContain(`"${NIP}";"${seeded.company}"`);
-    expect(csv).toContain(`"${seeded.orderNumber}";""`);
+    expect(csv).toContain('"Ulica i numer";"Kod pocztowy";"Miejscowość";"Stawka VAT";"Stan";"Numer faktury";"Numer KSeF"');
+    expect(csv).toContain(`"${seeded.orderNumber}";"ul. Panelowa 1";"00-001";"Warszawa";"23%";"Do wystawienia ręcznie";"";""`);
 
-    // AC-12: walidacja i oznaczenie jako wystawionej.
+    // AC-26 (`manual_todo`): bez notatki, walidacja numerów.
+    await expect(item.getByLabel('Notatka *')).toHaveCount(0);
     await item.getByLabel('Numer KSeF').fill('zly-numer');
     await item.getByRole('button', { name: 'Oznacz jako wystawioną' }).click();
     await expect(item).toContainText('Wpisz numer faktury');
@@ -99,42 +107,105 @@ test.describe('admin', () => {
     await expect(page.getByText('Oznaczono fakturę jako wystawioną.')).toBeVisible();
     await expect(itemOf(page, seeded.company)).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Wystawione' }).click();
-    const issued = itemOf(page, seeded.company);
-    await expect(issued).toContainText('FV 7/11/2026');
-    await issued.locator('summary').click();
-    await expect(issued).toContainText('oznaczył(a)');
+    await page.getByRole('button', { name: 'Zakończone' }).click();
+    const done = itemOf(page, seeded.company);
+    await expect(done).toContainText('Oznaczona ręcznie');
+    await done.locator('summary').click();
+    await expect(done).toContainText('oznaczył(a)');
 
-    // AC-13: cofnięcie oznaczenia.
+    // AC-27: cofnięcie oznaczenia → z powrotem w „Do działania”.
     page.once('dialog', (dialog) => dialog.accept());
-    await issued.getByRole('button', { name: 'Cofnij oznaczenie' }).click();
+    await done.getByRole('button', { name: 'Cofnij oznaczenie' }).click();
     await expect(page.getByText('Cofnięto oznaczenie.')).toBeVisible();
+    await page.getByRole('button', { name: 'Do działania' }).click();
+    await expect(itemOf(page, seeded.company)).toContainText('Do wystawienia ręcznie');
+    expect(await auditOf(seeded.orderId)).toEqual(['invoice_issued', 'invoice_unmarked']);
+  });
+
+  test('AC-23, §6 ?order=: „Zmień dane do faktury” i „Zatwierdź i wystaw”', async ({ page }) => {
+    const seeded = await seedOrder(true, { status: 'awaiting_approval' });
+    await page.route('**/functions/v1/company-lookup', (route) =>
+      route.fulfill({ json: { found: true, name: `${seeded.company} Rejestr`, address: 'ul. Rejestrowa 5, 00-001 Warszawa',
+        street: 'ul. Rejestrowa 5', postal_code: '00-001', city: 'Warszawa', source: 'vat_whitelist' } }));
+    await page.goto(`/panel/faktury/?order=${seeded.orderId}`);
+
+    const item = itemOf(page, seeded.company);
+    await expect(item).toContainText('Do zatwierdzenia — dane niezweryfikowane');
+    await expect(item.getByRole('button', { name: 'Zatwierdź i wystaw' })).toBeVisible(); // rozwinięta z linku
+
+    await item.getByRole('button', { name: 'Zmień dane do faktury' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(seeded.orderNumber);
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(page.getByText('Zapisano dane do faktury.')).toBeVisible();
+    await expect(item).toContainText('ul. Rejestrowa 5');
+
+    await item.getByRole('button', { name: 'Zatwierdź i wystaw' }).click();
+    await expect(page.getByText('Zatwierdzono. Faktura trafiła do kolejki.')).toBeVisible();
     await expect(itemOf(page, seeded.company)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Do wystawienia' }).click();
-    await expect(itemOf(page, seeded.company)).toHaveCount(1);
-
-    const { data: audit } = await admin().from('audit_log').select('action').eq('changes->>order_id', seeded.orderId)
-      .order('created_at');
-    expect(audit?.map((row) => row.action)).toEqual(['invoice_issued', 'invoice_unmarked']);
+    await page.getByRole('button', { name: 'W toku' }).click();
+    await expect(itemOf(page, seeded.company)).toContainText('W kolejce');
+    expect(await auditOf(seeded.orderId)).toEqual(['invoice_approved']);
   });
 
-  test('AC-16: zwrot — ostrzeżenie przy wystawionej, niewystawiona znika z „Do wystawienia”', async ({ page }) => {
-    const issued = await seedOrder(true);
-    const pending = await seedOrder(true);
-    const db = admin();
-    await db.from('orders').update({ invoice_number: 'FV 8/11/2026', invoice_issued_at: new Date().toISOString() })
-      .eq('id', issued.orderId);
-    await db.from('orders').update({ status: 'refunded', refunded_at: new Date().toISOString() })
-      .in('id', [issued.orderId, pending.orderId]);
-
-    await page.goto('/panel/faktury/');
-    await expect(page.getByText('Pozycji:')).toBeVisible();
-    await expect(itemOf(page, pending.company)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Wystawione' }).click();
-    await expect(itemOf(page, issued.company)).toContainText('Zwrot — sprawdź, czy potrzebna jest korekta w e-mikrofirmie.');
+  test('AC-24: „Ponów” przy niepewnym tworzeniu wymaga „Sprawdziłem w inFakt”', async ({ page }) => {
+    const seeded = await seedOrder(true, {
+      status: 'needs_review', error_code: 'create_uncertain', create_started_at: new Date().toISOString(), attempts: 1,
+    });
+    await page.goto(`/panel/faktury/?order=${seeded.orderId}`);
+    const item = itemOf(page, seeded.company);
+    await expect(item).toContainText('Nie wiemy, czy inFakt utworzył fakturę.');
+    const retry = item.getByRole('button', { name: 'Ponów' });
+    await expect(retry).toBeDisabled();
+    await item.getByLabel(`Sprawdziłem w inFakt — nie ma faktury z uwagą „Zamówienie ${seeded.orderNumber}”.`).check();
+    await retry.click();
+    await expect(page.getByText('Ponowiono.')).toBeVisible();
+    await page.getByRole('button', { name: 'W toku' }).click();
+    await expect(itemOf(page, seeded.company)).toContainText('W kolejce');
+    expect(await auditOf(seeded.orderId)).toEqual(['invoice_retry']);
   });
 
-  test('AC-14: „Dodaj dane do faktury” do opłaconego zamówienia bez nadpisywania billing_details', async ({ page }) => {
+  test('AC-25: „Wyślij ponownie do KSeF” z komunikatem KSeF', async ({ page }) => {
+    const seeded = await seedOrder(true, {
+      status: 'ksef_rejected', infakt_invoice_uuid: unique('uuid').replace(/\s/g, '-'), error_message: 'Błąd schematu FA(3)',
+      ksef_sent_at: new Date().toISOString(),
+    });
+    await page.goto(`/panel/faktury/?order=${seeded.orderId}`);
+    const item = itemOf(page, seeded.company);
+    await expect(item).toContainText('Odrzucona przez KSeF');
+    await expect(item).toContainText('Błąd schematu FA(3)');
+    await expect(item.getByRole('button', { name: 'Zmień dane do faktury' })).toHaveCount(0);
+    await item.getByRole('button', { name: 'Wyślij ponownie do KSeF' }).click();
+    await expect(page.getByText('Ponowiono.')).toBeVisible();
+    await page.getByRole('button', { name: 'W toku' }).click();
+    await expect(itemOf(page, seeded.company)).toContainText('Wystawiona — wysyłka do KSeF');
+  });
+
+  test('AC-26, AC-27: tryb awaryjny — „Notatka” wymagana, cofnięcie wraca do stanu błędu', async ({ page }) => {
+    const seeded = await seedOrder(true, { status: 'failed', error_code: 'transient', attempts: 6 });
+    await page.goto(`/panel/faktury/?order=${seeded.orderId}`);
+    const item = itemOf(page, seeded.company);
+    await expect(item).toContainText('Błąd — wyczerpane próby');
+    await item.locator('details.emergency > summary').click();
+    await item.getByLabel('Numer faktury *').fill('FV 9/12/2026');
+    await item.getByRole('button', { name: 'Oznacz jako wystawioną' }).click();
+    await expect(item).toContainText('Wpisz notatkę');
+    await item.getByLabel('Notatka *').fill('Wystawiona ręcznie w inFakt — awaria API');
+    await item.getByRole('button', { name: 'Oznacz jako wystawioną' }).click();
+    await expect(page.getByText('Oznaczono fakturę jako wystawioną.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Zakończone' }).click();
+    const done = itemOf(page, seeded.company);
+    await done.locator('summary').click();
+    await expect(done).toContainText('Wystawiona ręcznie w inFakt — awaria API');
+    page.once('dialog', (dialog) => dialog.accept());
+    await done.getByRole('button', { name: 'Cofnij oznaczenie' }).click();
+    await expect(page.getByText('Cofnięto oznaczenie.')).toBeVisible();
+    const { data: job } = await admin().from('invoice_jobs').select('status').eq('order_id', seeded.orderId).single();
+    expect(job?.status).toBe('failed');
+  });
+
+  test('SPEC-004 AC-14: „Dodaj dane do faktury” do opłaconego zamówienia bez nadpisywania billing_details', async ({ page }) => {
     const seeded = await seedOrder(false);
     await page.route('**/functions/v1/company-lookup', (route) =>
       route.fulfill({ json: { found: true, name: seeded.company, address: 'ul. Rejestrowa 5, 00-001 Warszawa', street: 'ul. Rejestrowa 5',
@@ -153,7 +224,7 @@ test.describe('admin', () => {
     await dialog.getByLabel('NIP *').fill(NIP);
     await dialog.getByRole('button', { name: 'Pobierz dane firmy' }).click();
     await expect(dialog.getByRole('button', { name: 'Dane są poprawne' })).toBeHidden(); // dane z rejestru — bez potwierdzenia
-    await dialog.getByRole('button', { name: 'Zapisz i dodaj do „Do wystawienia”' }).click();
+    await dialog.getByRole('button', { name: 'Zapisz dane do faktury' }).click();
     await expect(page.getByText('Dodano dane do faktury.')).toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: seeded.person })).toContainText('Faktura zamówiona');
 

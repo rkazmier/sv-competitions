@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_ANON_KEY?: string;
   /** `staging` / `production` w workflowach wdrożenia; puste lokalnie i w CI */
   readonly PUBLIC_APP_ENV?: string;
+  /** SPEC-013 §8: wzorzec linku do faktury w aplikacji inFakt z `{uuid}` (opcjonalny, https) */
+  readonly PUBLIC_INFAKT_INVOICE_URL?: string;
 }
 
 interface ImportMeta {

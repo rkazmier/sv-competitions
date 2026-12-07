@@ -92,6 +92,7 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           PUBLIC_APP_ENV: production
           PUBLIC_SITE_URL: ${{ vars.APP_URL }}
+          PUBLIC_INFAKT_INVOICE_URL: ${{ vars.INFAKT_INVOICE_URL }}
         run: |
           npm ci
           npm run build
