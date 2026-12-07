@@ -7,11 +7,13 @@
  * 3. `order_paid`: PDF regulaminu (`terms_version`) z `SITE_URL` — bez załącznika e-mail nie wychodzi (AC-11);
  *    `event_cancelled` (AC-27), `withdrawal_received` (AC-48): bez załącznika;
  *    `withdrawal_admin` (AC-48): na `MAIL_FROM`, bez danych osoby;
+ *    `invoice_alert` (SPEC-013 AC-30): do wszystkich kont z rolą admin (`admin_emails`), bez danych firmy;
  * 4. SMTP (TLS, port 465), potem `rpc/mail_outbox_result` — `sent` albo kod błędu (ponowienia z odstępem liczy baza).
  * Logi i `last_error`: tylko rodzaj, id wpisu i kod błędu — bez adresu i treści (§8, §9).
  */
 import {
   eventCancelledEmail,
+  invoiceAlertEmail,
   type OutboxRow,
   orderPaidEmail,
   termsPdfName,
@@ -154,6 +156,12 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     // SPEC-012 AC-48: powiadomienie sprzedawcy — na skrzynkę sprzedawcy, bez adresu klienta.
     if (row.kind === 'withdrawal_admin') {
       return { from, replyTo: mailFrom, to: mailFrom, ...withdrawalAdminEmail(row, siteUrl), attachments: [] };
+    }
+    // SPEC-013 AC-30: jeden e-mail do wszystkich kont z rolą admin.
+    if (row.kind === 'invoice_alert') {
+      const admins = (row.admin_emails ?? []).filter((email) => email);
+      if (admins.length === 0) throw new MailError('no_recipient');
+      return { from, replyTo: mailFrom, to: admins.join(', '), ...invoiceAlertEmail(row, siteUrl), attachments: [] };
     }
     if (!['order_paid', 'event_cancelled', 'withdrawal_received'].includes(row.kind)) throw new MailError('unsupported_kind');
     if (!row.email) throw new MailError('no_recipient');

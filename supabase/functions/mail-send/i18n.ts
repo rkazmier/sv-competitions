@@ -51,6 +51,40 @@ export const pl = {
       refund: 'Kwota do zwrotu: {amount}. Zleć zwrot w ciągu 14 dni (do {date}).',
       link: 'Zamówienie w panelu: {url}',
     },
+    // SPEC-013 AC-30, §6: faktura wymaga działania (do adminów) — bez NIP-u, nazwy i adresu firmy.
+    invoiceAlert: {
+      subject: 'Faktura wymaga działania — {number}',
+      intro: 'Faktura do zamówienia {number} wymaga działania w panelu.',
+      status: 'Stan: {status}',
+      error: 'Opis błędu: {error}',
+      errorCode: 'Kod błędu: {code}',
+      link: 'Faktura w panelu: {url}',
+    },
+    // SPEC-013 §6: stany zadania faktury.
+    invoiceStatus: {
+      manual_todo: 'Do wystawienia ręcznie',
+      awaiting_approval: 'Do zatwierdzenia — dane niezweryfikowane',
+      queued: 'W kolejce',
+      creating: 'Wystawianie w inFakt…',
+      issued: 'Wystawiona — wysyłka do KSeF',
+      ksef_pending: 'Wysłana do KSeF — czeka na numer',
+      ksef_accepted: 'Przyjęta w KSeF',
+      ksef_rejected: 'Odrzucona przez KSeF',
+      needs_review: 'Do sprawdzenia',
+      failed: 'Błąd — wyczerpane próby',
+      issued_manually: 'Oznaczona ręcznie',
+      cancelled: 'Anulowana — zwrot przed wystawieniem',
+    },
+    // SPEC-013 §6: opisy kodów błędów.
+    invoiceError: {
+      create_uncertain: 'Nie wiemy, czy inFakt utworzył fakturę. Sprawdź w inFakt (uwaga „Zamówienie SV-…”).',
+      infakt_rejected: 'inFakt odrzucił dane faktury — popraw dane i ponów.',
+      infakt_auth: 'Klucz API inFakt jest nieprawidłowy albo nie ma uprawnień.',
+      address_incomplete: 'Niepełny adres nabywcy — popraw dane i ponów.',
+      ksef_timeout: 'KSeF nie odpowiedział od 7 dni — sprawdź fakturę w inFakt.',
+      partial_refund: 'Zwrot częściowy przed wystawieniem — wystaw fakturę ręcznie w inFakt i oznacz ją.',
+      transient: 'Chwilowy błąd inFakt — kolejna próba automatycznie.',
+    },
   },
 } as const;
 

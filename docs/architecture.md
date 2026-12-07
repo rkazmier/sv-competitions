@@ -411,10 +411,37 @@
 - Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stała stawka VAT 23% z funkcji
   `invoice_vat_rate()` (zmiana przez PR, wzorem `range_log_retention()`; bez kolumn stawki); adres w częściach — wdrożony
   (#195, opis wyżej);
-  `invoicing_settings.infakt_enabled_at` (przełącznik admina); kolejka `invoice_jobs` (PK `order_id`, stany SPEC-013 §5,
-  znacznik `create_started_at` przed tworzeniem, `infakt_task_ref`, `infakt_invoice_uuid`, próby z odstępem, dzierżawa 15 min),
-  wpis w transakcji `fulfil_order` / `set_order_invoice_details`; `invoke_invoice_issue()` (`pg_net`) i `pg_cron` `invoice-issue-retry`;
-  alert `email_outbox` `invoice_alert` do adminów. Zakładki panelu: „Do działania” / „W toku” / „Zakończone”.
+  kolejka w bazie — wdrożona (#196, migracja `20261207110000_invoice_jobs.sql`):
+  - `invoicing_settings` (jeden wiersz, `infakt_enabled_at`; `null` = tryb ręczny) i `invoice_jobs` (PK `order_id` → `orders`
+    `on delete cascade`, `status` — 12 stanów SPEC-013 §5, `status_before_manual`, `attempts`, `next_attempt_at`, `locked_until`,
+    `create_started_at`, `infakt_task_ref`, `infakt_invoice_uuid` unikalny, `ksef_sent_at`, `ksef_checked_at`, `error_code`,
+    `error_message` ≤ 500, `manual_note` 3–300). RLS: `select` tylko admin, zapis wyłącznie funkcjami. Migracja: żądania z numerem →
+    `issued_manually`, opłacone / `refund_pending` bez numeru → `manual_todo`, zwrócone bez numeru → `cancelled`.
+  - Wyzwalacze `orders`: `orders_after_invoice_job` — opłacenie (`fulfil_order`) albo dane faktury po opłaceniu
+    (`set_order_invoice_details`) → zadanie `manual_todo` / `awaiting_approval` (`manual`) / `queued` (rejestr, wywołanie
+    `invoke_invoice_issue()`); `refunded` → `cancelled` albo `needs_review` `partial_refund` (AC-20).
+    `orders_before_invoice_change` — zmiana danych faktury poza `manual_todo`, `awaiting_approval`, `queued`, `needs_review`,
+    `failed` (albo z `infakt_invoice_uuid` / w dzierżawie) → `invoice_locked`. Wyzwalacz `invoice_jobs_after_status` — wejście
+    w `awaiting_approval`, `needs_review`, `failed`, `ksef_rejected` → `email_outbox` `invoice_alert` (nowy albo znów `pending`).
+  - Klucz secret: `invoice_jobs_claim(limit)` (porządki: `creating` bez `infakt_task_ref` po dzierżawie → `create_uncertain`,
+    `ksef_pending` > 7 dni → `ksef_timeout`, `queued` bez części adresu → `address_incomplete`; potem `for update skip locked`,
+    dzierżawa `invoice_claim_lease()` = 15 min, pomija `refund_pending`; zwraca dane faktury i `vat_rate`),
+    `invoice_jobs_result(order_id, step, outcome, error_code, error_message, task_ref, invoice_uuid, invoice_number, ksef_number)`
+    — kroki `create` / `poll` / `ksef_send` / `ksef_status`, wyniki `started`, `task_created`, `waiting`, `issued`, `ksef_sent`,
+    `ksef_accepted`, `ksef_rejected`, `retry` (`invoice_retry_delay`: 10 min…6 h, 6. próba → `failed`), `needs_review`,
+    `released`; `invoice_job_mark_ksef_due(invoice_uuid)` (webhook).
+  - Admin: `enable_infakt_invoicing()` (`invoicing_enabled`), `approve_invoice(order_id)` (`invoice_approved`),
+    `retry_invoice(order_id, confirmed_absent)` (AC-24, AC-25; `invoice_retry`; błąd `invoice_retry_unconfirmed`),
+    `mark_invoice_issued(order_id, number, ksef, note)` (tryb awaryjny z notatką, `mode: emergency`), `unmark_invoice` (powrót do
+    `status_before_manual`), `admin_list_invoices(tab, from, to)` — `action` / `in_progress` / `done` (oraz dotychczasowe `todo` /
+    `issued` do czasu nowego panelu, #199), wynik z częściami adresu, stanem, próbami, błędem i `vat_rate`. Nowe błędy:
+    `invoice_job_not_found`, `invoice_invalid_state`, `invoice_locked`, `invoice_retry_unconfirmed`, `invoicing_already_enabled`,
+    `invalid_note`.
+  - `invoke_invoice_issue()` (`pg_net`, Vault `project_url`, `invoice_invoke_secret`) i `pg_cron` `invoice-issue-retry`
+    `*/10 * * * *` (tylko gdy są zadania `queued` / `creating` / `issued` / `ksef_pending`). `mail_outbox_claim` zwraca
+    `invoice_status`, `invoice_error_code`, `admin_emails`; `mail-send` wysyła `invoice_alert` jednym e-mailem do kont admin.
+  Planowane: Edge Functions `invoice-issue` (#197), `infakt-webhook` (#198), panel z zakładkami „Do działania” / „W toku” /
+  „Zakończone” (#199).
 - Numer zamówienia (SPEC-006 §5): `orders.order_number` (`SV-RRRR-NNNNNN`, `unique`, `not null`) z sekwencji
   `order_number_seq` (ciągła, rok utworzenia w Europe/Warsaw); nadaje wyzwalacz `orders_before_insert_number`, zmianę blokuje
   `orders_before_update_number` (`order_number_immutable`, także `service_role`); `normalize_order_number(text)` — forma
