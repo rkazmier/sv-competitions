@@ -3,7 +3,8 @@
 - Status: szkic (merge = zatwierdzenie)
 - Issue z pomysłem: #38 (etap 3 z 4; wymaga SPEC-003)
 - Zadania: #54, #55, #56, #57 (kolejność w sekcji 11); dla właściciela: #41 (klucz GUS, opcjonalnie) (`owner-task`)
-- Decyzje: ADR-0005 (faktury w e-mikrofirmie)
+- Decyzje: ADR-0005 (faktury w e-mikrofirmie) — **zastąpiona przez ADR-0010**
+- Zmiany: **częściowo zastąpiona przez SPEC-013** (#193, 2026-12-07) — faktury wystawia automatycznie inFakt; panel faktur (AC-10…AC-13, AC-15, AC-16) zastępuje SPEC-013 US-4…US-6; adres firmy w częściach (SPEC-013 US-2); tryb ręczny z tej specyfikacji zostaje dla zamówień `manual_todo`
 
 ## 1. Cel
 

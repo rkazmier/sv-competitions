@@ -81,13 +81,22 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Zamknięcie strzelnicy | `range_closure` | Okres ponad 7 dni zamknięcia z przyczyn sprzedawcy; przedłuża ważność uprawnień o liczbę dni |
 | Godziny otwarcia | `opening_hours` | Godziny strzelnicy na dni tygodnia i wyjątki (`opening_hours_exceptions`); informacja publiczna |
 
-## Faktury (SPEC-004)
+## Faktury (SPEC-004, SPEC-013)
 
 | PL (UI) | EN (kod) | Definicja |
 | --- | --- | --- |
-| Dane do faktury | `billing_details` | NIP, nazwa i adres firmy zapisane w profilu |
-| Faktura | `invoice` | Wystawiana przez admina w e-mikrofirmie (KSeF); w aplikacji numer faktury i numer KSeF |
-| Do wystawienia | `invoice requested` | Opłacone zamówienie z żądaniem faktury bez numeru faktury |
+| Dane do faktury | `billing_details` | NIP, nazwa i adres firmy (ulica i numer, kod pocztowy, miejscowość) zapisane w profilu |
+| Faktura | `invoice` | Od SPEC-013 wystawiana automatycznie w inFakt i wysyłana do KSeF; w aplikacji numer faktury i numer KSeF |
+| Do wystawienia ręcznie | `manual_todo` | Faktura do zamówienia opłaconego przed włączeniem inFakt — admin wystawia i oznacza ręcznie (SPEC-004) |
+| inFakt | `infakt` | Serwis księgowy z API, w którym aplikacja wystawia faktury i wysyła je do KSeF (ADR-0010) |
+| KSeF | `ksef` | Krajowy System e-Faktur Ministerstwa Finansów; numer KSeF potwierdza przyjęcie faktury |
+| Zadanie faktury | `invoice_job` | Wpis kolejki wystawiania faktury dla zamówienia, ze stanem (`invoice_jobs.status`) |
+| Stan faktury | `invoice_jobs.status` | `manual_todo`, `awaiting_approval`, `queued`, `creating`, `issued`, `ksef_pending`, `ksef_accepted`, `ksef_rejected`, `needs_review`, `failed`, `issued_manually`, `cancelled` (SPEC-013 §5) |
+| Do zatwierdzenia | `awaiting_approval` | Faktura z danymi niezweryfikowanymi; czeka na „Zatwierdź i wystaw” admina |
+| Do sprawdzenia | `needs_review` | Stan niepewny lub błąd danych; ponowienie tylko przez admina |
+| Do działania | `action` (zakładka) | Faktury wymagające działania admina; liczba w menu „Faktury (n)” |
+| Oznaczona ręcznie | `issued_manually` | Faktura oznaczona przez admina jako wystawiona poza automatem (tryb ręczny albo awaryjny z notatką) |
+| Stawka VAT | `invoice_vat_rate()` | Stała stawka 23% dla każdej pozycji faktury; jedno miejsce w kodzie (funkcja SQL), zmiana przez PR |
 | Dane niezweryfikowane | `manual` | Dane firmy wpisane ręcznie, bez potwierdzenia w rejestrze |
 
 ## Książka rejestru pobytu (SPEC-005)

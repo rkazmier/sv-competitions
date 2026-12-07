@@ -15,8 +15,11 @@
                  ├── admin-delete-user ─► Supabase Auth Admin API
                  ├── retention        ◄── pg_cron + pg_net (usuwanie starych wpisów i podpisów, ADR-0006)
                  ├── mail-send        ◄── payments-notify, pg_cron + pg_net ──► SMTP skrzynki sprzedawcy (TLS 465, ADR-0009)
-                 └── event-cancel     ◄── panel (JWT admina), pg_cron + pg_net ──► Tpay Open API (zwroty po odwołaniu)
- Faktury: admin wystawia ręcznie w e-mikrofirmie (KSeF) — bez integracji (ADR-0005)
+                 ├── event-cancel     ◄── panel (JWT admina), pg_cron + pg_net ──► Tpay Open API (zwroty po odwołaniu)
+                 ├── invoice-issue    ◄── pg_net (po opłaceniu), pg_cron, infakt-webhook ──► inFakt API v3 (faktura, wysyłka do KSeF, status)
+                 └── infakt-webhook   ◄── inFakt (webhook KSeF, HMAC-SHA256) → tylko wyzwala odczyt statusu
+ Faktury: automatycznie w inFakt → KSeF, kolejka `invoice_jobs` (ADR-0010, SPEC-013 — planowane); do włączenia
+          w panelu i dla zamówień sprzed włączenia — ręcznie (SPEC-004, ADR-0005 zastąpiona)
 ```
 
 ## Środowiska
@@ -397,6 +400,13 @@
   przy zwrocie. Menu admina: „Faktury (n)” — liczba „Do wystawienia” (`count` z `orders`, RLS). `admin_list_orders` zwraca też
   `invoice_requested`; `/panel/zamowienia/` — „Dodaj dane do faktury” przy opłaconych bez faktury (`InvoiceFields` w oknie,
   `set_order_invoice_details` z `save_billing_details = false`, AC-14). Numer zamówienia na fakturze = `orders.order_number` (SPEC-006).
+- Faktury w inFakt (SPEC-013, ADR-0010 — planowane, zadania w SPEC-013 §11): stała stawka VAT 23% z funkcji
+  `invoice_vat_rate()` (zmiana przez PR, wzorem `range_log_retention()`; bez kolumn stawki); adres w częściach
+  (`billing_details.street`/`postal_code`/`city`, `orders.invoice_street`/`invoice_postal_code`/`invoice_city`/`invoice_country`);
+  `invoicing_settings.infakt_enabled_at` (przełącznik admina); kolejka `invoice_jobs` (PK `order_id`, stany SPEC-013 §5,
+  znacznik `create_started_at` przed tworzeniem, `infakt_task_ref`, `infakt_invoice_uuid`, próby z odstępem, dzierżawa 15 min),
+  wpis w transakcji `fulfil_order` / `set_order_invoice_details`; `invoke_invoice_issue()` (`pg_net`) i `pg_cron` `invoice-issue-retry`;
+  alert `email_outbox` `invoice_alert` do adminów. Zakładki panelu: „Do działania” / „W toku” / „Zakończone”.
 - Numer zamówienia (SPEC-006 §5): `orders.order_number` (`SV-RRRR-NNNNNN`, `unique`, `not null`) z sekwencji
   `order_number_seq` (ciągła, rok utworzenia w Europe/Warsaw); nadaje wyzwalacz `orders_before_insert_number`, zmianę blokuje
   `orders_before_update_number` (`order_number_immutable`, także `service_role`); `normalize_order_number(text)` — forma
@@ -567,6 +577,9 @@
   `{ found, name, address, source }` (`vat_whitelist` / `regon`; brak lub brak odpowiedzi → `found: false`, wpis ręczny).
   Nic nie zapisuje w bazie; do rejestrów trafia tylko NIP; w logach tylko nazwa rejestru i status (bez NIP-u i klucza).
   Odpowiedzi: 200, 400, 401, 405, 429, 500.
+- `invoice-issue`, `infakt-webhook` (SPEC-013 §8, ADR-0010 — planowane): `verify_jwt = false`; `invoice-issue` z `Bearer INVOICE_INVOKE_SECRET`,
+  inFakt `X-inFakt-ApiKey` (`INFAKT_API_URL`, `INFAKT_API_KEY`), bez konfiguracji 503 `invoicing_not_configured`; `infakt-webhook` —
+  podpis `X-Infakt-Signature` (HMAC-SHA256 body, `INFAKT_WEBHOOK_SECRET`), stan ustala wyłącznie odczyt z API.
 - Workflow `rebuild-site.yml`: staging z `main` (repo `sv-competitions-staging`), produkcja z kodu ostatniego udanego wdrożenia
   environment `production` (Pages; niezatwierdzony Release jest pomijany);
   osobne `concurrency` z `cancel-in-progress` dla każdego środowiska; nocny harmonogram przebudowuje oba.
@@ -591,6 +604,7 @@ disciplines 1──* competitions *──0..1 rulebooks
 competitions 1──* schedule_items
 event_categories 1──* calendar_events
 orders *──0..1 sales_terms_versions; orders 1──* email_outbox; orders 1──0..1 withdrawal_requests — SPEC-012
+orders 1──0..1 invoice_jobs; invoicing_settings (jeden wiersz)                    — SPEC-013
 range_closures 1──* range_closure_passes *──1 user_passes                         — SPEC-012
 opening_hours (dni tygodnia), opening_hours_exceptions (dni)                      — SPEC-012
 Storage bucket documents: rulebooks/<uuid>.pdf, matchbooks/<competition_id>/<uuid>.pdf
@@ -618,6 +632,8 @@ Storage bucket documents: rulebooks/<uuid>.pdf, matchbooks/<competition_id>/<uui
 | `calendar_events` | wydarzenia w kalendarzu (`draft` / `published`; tryb `external` / `free` / `paid` — SPEC-003; odwołanie, `blocks_passes` — SPEC-012) | `created_by`, `cancelled_by` | tylko opublikowane, bez `created_by`, `cancelled_by` |
 | `sales_terms_versions` | wersje regulaminu sprzedaży (SPEC-012) | nie | tak |
 | `email_outbox` | kolejka e-maili aplikacji, bez adresu i treści (SPEC-012) | nie | nie (funkcje) |
+| `invoice_jobs` | kolejka i stan faktur w inFakt (SPEC-013) | możliwe (komunikat KSeF, notatka) | nie (admin; zapis — funkcje) |
+| `invoicing_settings` | włączenie wystawiania w inFakt (SPEC-013) | nie | nie (admin) |
 | `range_closures`, `range_closure_passes` | zamknięcia strzelnicy i przedłużenia ważności (SPEC-012) | `created_by`, przyczyna (tekst) | nie (`range_closures` — admin; `range_closure_passes` — funkcje, własne przez `my_pass_extensions`) |
 | `opening_hours`, `opening_hours_exceptions` | godziny otwarcia (SPEC-012) | nie | tak |
 | `withdrawal_requests` | oświadczenia o odstąpieniu z `/konto/` (SPEC-012) | tak | nie (funkcje) |
