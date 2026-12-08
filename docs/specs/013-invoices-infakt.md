@@ -99,6 +99,9 @@ stawkę 23% (`invoice_vat_rate()`, §5, §8). Numeracja pozostałych AC bez zmia
   `next_attempt_at = now()` dla zadania z tym `invoice_uuid` w stanie `issued` / `ksef_pending` (a gdy body nie ma `invoice_uuid` —
   dla wszystkich `ksef_pending`), wywołuje `invoice-issue` i odpowiada 200. Treść (`status`, `ksef_number`) nie zmienia stanu —
   stan ustala wyłącznie odczyt z API. Zły podpis → 401; nieznany `invoice_uuid` → 200 (inFakt nie ponawia).
+  Weryfikacja endpointa przy aktywacji webhooka w inFakt (#217): request z tekstowym `verification_code` (body JSON albo query
+  string) → 200 `{ "verification_code": "<ten sam string>" }`, bez zmian w bazie i bez `invoice-issue`; gdy jest nagłówek
+  `X-Infakt-Signature` (i sekret) — najpierw podpis, zły → 401; bez nagłówka kod też odsyłamy (odpowiedź bez skutków ubocznych).
 - **AC-19**: Given brak `INFAKT_API_URL` / `INFAKT_API_KEY` When wywołano `invoice-issue` Then odpowiedź 503 `invoicing_not_configured`,
   zadania nietknięte (bez zwiększania prób); brak `INFAKT_WEBHOOK_SECRET` → `infakt-webhook` odpowiada 503.
 - **AC-20**: Given zamówienie przechodzi w `refunded` (także odwołanie wydarzenia) When zadanie nie ma jeszcze `infakt_invoice_uuid`
@@ -303,7 +306,8 @@ miasto = `MiejscowoscPoczty` (gdy pusta — `Miejscowosc`). `company-lookup` zwr
   zostało mniej niż 20 s (zadanie zostaje `creating` z `infakt_task_ref`);
   odpowiedź 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503. Logi: id zamówienia, krok,
   kod HTTP, `error_code` — bez NIP-u, nazwy, adresu, treści odpowiedzi inFakt i klucza.
-- `infakt-webhook` — AC-18; podpis akceptowany w kodowaniu hex lub base64 (format potwierdza smoke test); odpowiedzi 200, 401, 405, 503.
+- `infakt-webhook` — AC-18; podpis akceptowany w kodowaniu hex lub base64 (format potwierdza smoke test); odpowiedzi 200, 401, 405, 503;
+  weryfikacja endpointa: 200 z tym samym `verification_code` (#217).
   URL do rejestracji w panelu inFakt: `<SUPABASE_URL>/functions/v1/infakt-webhook`.
 - `mail-send` — szablon `invoice_alert` (AC-30), adresaci: e-maile kont z rolą admin (`mail_outbox_claim`).
 

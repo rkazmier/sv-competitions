@@ -4,6 +4,7 @@
  * (HMAC-SHA256 surowego body, sekret `INFAKT_WEBHOOK_SECRET`, hex lub base64, porównanie w stałym czasie)
  * ustawia `next_attempt_at = now()` (`rpc/invoice_job_mark_ksef_due`) i po odpowiedzi wywołuje `invoice-issue`.
  * Treść webhooka (`status`, `ksef_number`) nie zmienia stanu — stan ustala wyłącznie odczyt z API inFakt.
+ * Weryfikacja endpointa przy aktywacji webhooka (#217): `verification_code` → 200 z tym samym kodem, bez zmian w bazie.
  * Logi: kod odpowiedzi i liczba zadań — bez treści webhooka i sekretów.
  */
 
@@ -82,6 +83,32 @@ export function invoiceUuid(raw: Uint8Array): string | null {
   return null;
 }
 
+const VERIFICATION_CODE_MAX = 500;
+
+/**
+ * `verification_code` z weryfikacji endpointa przy aktywacji webhooka w inFakt (#217): z body JSON (górny poziom)
+ * albo z query stringu. Brak / nie tekst / za długi → `null` (zwykłe zdarzenie).
+ */
+export function verificationCode(raw: Uint8Array, url: string): string | null {
+  const valid = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= VERIFICATION_CODE_MAX;
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(raw));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const value = (parsed as Record<string, unknown>).verification_code;
+      if (valid(value)) return value;
+    }
+  } catch {
+    // body nie jest JSON-em — sprawdzamy query string
+  }
+  try {
+    const value = new URL(url).searchParams.get('verification_code');
+    if (valid(value)) return value;
+  } catch {
+    // niepoprawny URL — brak kodu
+  }
+  return null;
+}
+
 /** Wywołanie `invoice-issue` z sekretem wywołania (bez JWT); błąd nie zmienia odpowiedzi — odczyt zrobi `pg_cron`. */
 async function invokeInvoiceIssue(deps: Deps, supabaseUrl: string, log: (m: string) => void): Promise<void> {
   const secret = deps.config.invokeSecret;
@@ -107,6 +134,21 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
 
   const c = deps.config;
+  const body = new Uint8Array(await request.arrayBuffer());
+
+  // #217: weryfikacja endpointa przy aktywacji webhooka — odsyłamy ten sam `verification_code`, bez zmian w bazie.
+  // Podpis sprawdzamy, gdy inFakt go przysłał (i znamy sekret); bez podpisu też odsyłamy — odpowiedź nie ma skutków.
+  const code = verificationCode(body, request.url);
+  if (code !== null) {
+    const signature = request.headers.get('X-Infakt-Signature');
+    if (signature !== null && c.webhookSecret && !(await verifySignature(c.webhookSecret, body, signature))) {
+      log('infakt-webhook: weryfikacja endpointa — zły podpis — 401');
+      return json(401, { error: 'invalid_signature' });
+    }
+    log(`infakt-webhook: weryfikacja endpointa (${signature !== null ? 'z podpisem' : 'bez podpisu'}) — 200`);
+    return json(200, { verification_code: code });
+  }
+
   // AC-19: bez sekretu webhooka nie przyjmujemy powiadomień (inFakt ponowi; odczyt i tak robi `pg_cron`).
   if (!c.webhookSecret) {
     log('infakt-webhook: brak INFAKT_WEBHOOK_SECRET');
@@ -117,7 +159,6 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     return json(503, { error: 'webhook_not_configured' });
   }
 
-  const body = new Uint8Array(await request.arrayBuffer());
   if (!(await verifySignature(c.webhookSecret, body, request.headers.get('X-Infakt-Signature')))) {
     log('infakt-webhook: zły podpis — 401');
     return json(401, { error: 'invalid_signature' });
