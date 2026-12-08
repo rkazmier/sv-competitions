@@ -1,5 +1,5 @@
 // Testy Deno: `deno test supabase/functions/` (SPEC-013 AC-18, AC-19; ADR-0010).
-import { type Config, handle, hmac, invoiceUuid } from './handler.ts';
+import { type Config, handle, hmac, invoiceUuid, verificationCode } from './handler.ts';
 
 const WEBHOOK_SECRET = 'whsec_WEBHOOK_SECRET_VALUE';
 const SECRET = 'sb_secret_SECRET_VALUE';
@@ -179,4 +179,55 @@ Deno.test('invoiceUuid: górny poziom, `data`, `invoice`; odrzuca wartości spoz
   equal(invoiceUuid(enc({ invoice: { invoice_uuid: ` ${UUID} ` } })), UUID, '`invoice`, przycięte');
   equal(invoiceUuid(enc({ invoice_uuid: 42 })), null, 'liczba');
   equal(invoiceUuid(enc([UUID])), null, 'tablica');
+});
+
+const VERIFY = JSON.stringify({ verification_code: 'r4nd0m-VERIFY-string' });
+
+Deno.test('#217: weryfikacja endpointa z poprawnym podpisem (hex) → 200 z tym samym verification_code, bez zmian w bazie', async () => {
+  const h = harness();
+  const response = await handle(webhook(VERIFY, await sign(VERIFY)), h.deps);
+  equal(response.status, 200, 'status');
+  equal(await response.json(), { verification_code: 'r4nd0m-VERIFY-string' }, 'odpowiedź');
+  equal(h.calls.length, 0, 'brak wywołań RPC i invoice-issue');
+});
+
+Deno.test('#217: weryfikacja bez podpisu, także bez INFAKT_WEBHOOK_SECRET → 200 z kodem', async () => {
+  for (const config of [CONFIG, { ...CONFIG, webhookSecret: undefined }]) {
+    const h = harness({ config });
+    const response = await handle(webhook(VERIFY), h.deps);
+    equal(response.status, 200, 'status');
+    equal(await response.json(), { verification_code: 'r4nd0m-VERIFY-string' }, 'odpowiedź');
+    equal(h.calls.length, 0, 'brak wywołań');
+  }
+});
+
+Deno.test('#217: weryfikacja ze złym podpisem → 401, bez kodu w odpowiedzi', async () => {
+  const h = harness();
+  const response = await handle(webhook(VERIFY, await sign(VERIFY, 'hex', 'inny-sekret')), h.deps);
+  equal(response.status, 401, 'status');
+  assert(!(await response.text()).includes('r4nd0m'), 'kod nie odesłany');
+  equal(h.calls.length, 0, 'brak wywołań');
+});
+
+Deno.test('#217: verification_code w query stringu; zwykłe zdarzenie bez kodu dalej wymaga podpisu', async () => {
+  const h = harness();
+  const request = new Request(`${URL_BASE}/functions/v1/infakt-webhook?verification_code=q-123`, { method: 'POST', body: '' });
+  const response = await handle(request, h.deps);
+  equal(response.status, 200, 'status');
+  equal(await response.json(), { verification_code: 'q-123' }, 'odpowiedź');
+
+  const unsigned = harness();
+  equal((await handle(webhook(SUCCESS), unsigned.deps)).status, 401, 'zdarzenie bez podpisu');
+  equal(unsigned.calls.length, 0, 'bez zmian w bazie');
+});
+
+Deno.test('#217: verificationCode — tylko niepusty tekst do 500 znaków', () => {
+  const enc = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+  const url = `${URL_BASE}/functions/v1/infakt-webhook`;
+  equal(verificationCode(enc({ verification_code: 'abc' }), url), 'abc', 'tekst');
+  equal(verificationCode(enc({ verification_code: '' }), url), null, 'pusty');
+  equal(verificationCode(enc({ verification_code: 42 }), url), null, 'liczba');
+  equal(verificationCode(enc({ verification_code: 'x'.repeat(501) }), url), null, 'za długi');
+  equal(verificationCode(enc({ data: { verification_code: 'abc' } }), url), null, 'tylko górny poziom');
+  equal(verificationCode(new TextEncoder().encode('nie-json'), `${url}?verification_code=z`), 'z', 'query string');
 });

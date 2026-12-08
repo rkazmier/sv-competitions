@@ -636,6 +636,8 @@
   ≥ 1 zadanie — `invoice-issue` z `Bearer INVOICE_INVOKE_SECRET` po odpowiedzi (`EdgeRuntime.waitUntil`; bez sekretu odczyt zrobi
   `pg_cron`). Nieznany `invoice_uuid` → 200. Treść (`status`, `ksef_number`) nie zmienia stanu — stan ustala wyłącznie odczyt z API.
   Błąd bazy → 500 (inFakt ponowi). Logi: kod odpowiedzi i liczba zadań — bez treści webhooka i sekretów.
+  Weryfikacja endpointa (#217): tekstowe `verification_code` w body JSON albo query stringu → 200 z tym samym kodem, bez bazy;
+  nagłówek podpisu (gdy jest i znany sekret) sprawdzany, zły → 401; bez nagłówka kod też odsyłany (także bez sekretu).
   URL do panelu inFakt: `<SUPABASE_URL>/functions/v1/infakt-webhook`.
 - Workflow `rebuild-site.yml`: staging z `main` (repo `sv-competitions-staging`), produkcja z kodu ostatniego udanego wdrożenia
   environment `production` (Pages; niezatwierdzony Release jest pomijany);
