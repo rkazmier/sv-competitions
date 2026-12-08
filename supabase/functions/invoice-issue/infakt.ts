@@ -155,6 +155,16 @@ export function invoiceNumber(body: Body): string | null {
   return text(body?.number);
 }
 
+const KSEF_NOT_REQUESTED = /nie zlecono wysyłki do ksef/i;
+
+/**
+ * `GET /ksef2/documents/{uuid}/status.json` dla dokumentu, którego nikt jeszcze nie wysłał: inFakt odpowiada 422
+ * „Dla wybranego dokumentu nie zlecono wysyłki do KSeF.” (sandbox, 12.2026) — to stan `none`, nie błąd.
+ */
+export function ksefNotSent(reply: Reply): boolean {
+  return reply.status === 422 && KSEF_NOT_REQUESTED.test(JSON.stringify(reply.body ?? ''));
+}
+
 const KSEF_NUMBER = /^[0-9]{10}-[0-9]{8}-[0-9A-F]{12}-[0-9A-F]{2}$/;
 
 export type KsefState = 'accepted' | 'rejected' | 'pending' | 'none';

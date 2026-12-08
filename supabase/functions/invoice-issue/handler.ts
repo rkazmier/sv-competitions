@@ -201,7 +201,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   async function ksefSend(job: infakt.Job, uuid: string): Promise<void> {
     const path = `/ksef2/documents/${encodeURIComponent(uuid)}`;
     const status = await call('GET', `${path}/status.json`);
-    if (!ok(status) && status.status !== 404) {
+    if (!ok(status) && status.status !== 404 && !infakt.ksefNotSent(status)) {
       await result(job, 'ksef_send', readError(status), status.status);
       return;
     }
