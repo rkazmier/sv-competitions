@@ -171,6 +171,20 @@ Deno.test('AC-14: przed wysyłką odczyt statusu — wysyłka trwa → ksef_pend
   assert(!m.calls.some((c) => c.key === SEND), 'bez drugiej wysyłki');
 });
 
+Deno.test('AC-14: odczyt statusu 422 „nie zlecono wysyłki do KSeF” → wysyłka; inny 422 → needs_review', async () => {
+  const issued = { ...JOB, status: 'issued', infakt_invoice_uuid: UUID };
+  const notRequested = reply(422, { error: 'Dla wybranego dokumentu nie zlecono wysyłki do KSeF.' });
+  const m = setup([[issued]], { [STATUS]: notRequested, [SEND]: reply(202, {}) });
+  await m.run();
+  eq(m.outcomes(), ['ksef_send/ksef_sent'], 'kroki');
+  assert(m.calls.some((c) => c.key === SEND), 'wysyłka do KSeF');
+
+  const other = setup([[issued]], { [STATUS]: reply(422, { error: 'Niepoprawny dokument.' }), [SEND]: reply(202, {}) });
+  await other.run();
+  eq(other.outcomes(), ['ksef_send/needs_review:infakt_http_422'], 'inny błąd 422');
+  assert(!other.calls.some((c) => c.key === SEND), 'bez wysyłki');
+});
+
 Deno.test('AC-15: odczyt statusu KSeF — przyjęta, odrzucona (komunikat), w toku', async () => {
   const pending = { ...JOB, status: 'ksef_pending', infakt_invoice_uuid: UUID, ksef_sent_at: '2027-01-03T00:00:00Z' };
   const m = setup([[pending, { ...pending, order_id: 'o2' }, { ...pending, order_id: 'o3' }]], {

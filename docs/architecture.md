@@ -622,7 +622,7 @@
   do KSeF), każdy krok zapisuje `rpc/invoice_jobs_result`. inFakt (`X-inFakt-ApiKey`, limit 15 s na wywołanie): `queued` →
   `create/started` przed `POST /async/invoices.json` → `task_created`; odpytywanie `GET /async/invoices/status/{ref}.json` do 20 s →
   `GET /invoices/{uuid}.json` → `poll/issued`; `issued` → odczyt `GET /ksef2/documents/{uuid}/status.json` (wysyłka trwa / zakończona —
-  bez drugiej) → `POST …/send.json`; `ksef_pending` → odczyt statusu. Po 70 s niezaczęte zadania `released`. Mapowanie pól (§8)
+  bez drugiej; 404 albo 422 „nie zlecono wysyłki do KSeF” = jeszcze nie wysłano) → `POST …/send.json`; `ksef_pending` → odczyt statusu. Po 70 s niezaczęte zadania `released`. Mapowanie pól (§8)
   i odczyt odpowiedzi oraz klient HTTP inFakt — `infakt.ts`. Logi: id zamówienia, krok, kod HTTP, `error_code`.
   Odpowiedzi: 200 `{ processed, issued, ksef_accepted, retry, needs_review, failed }`, 401, 405, 500, 503.
   Smoke test sandboxu (§8, #200): `invoice-issue/smoke.ts` (ten sam klient i mapowanie z `infakt.ts`, nie jest częścią funkcji),
