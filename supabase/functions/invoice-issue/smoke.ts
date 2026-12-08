@@ -9,7 +9,8 @@
  *   4. `POST /ksef2/documents/{uuid}/send.json` → wysyłka do testowego KSeF;
  *   5. `GET /ksef2/documents/{uuid}/status.json` do 5 min → numer KSeF.
  * Log: tylko kroki, kody HTTP, stany, numer faktury i numer KSeF. Gdy odpowiedź nie ma oczekiwanego pola — nazwy pól
- * odpowiedzi (bez wartości), żeby poprawić mapowanie w `infakt.ts`. Bez klucza API, NIP-u i treści odpowiedzi.
+ * odpowiedzi (bez wartości), żeby poprawić mapowanie w `infakt.ts`. Przy odrzuceniu faktury — komunikaty walidacji
+ * inFakt (`pole: komunikat`) z zamaskowanymi ciągami cyfr (NIP, kody pocztowe). Bez klucza API i NIP-u.
  * Kod wyjścia: 0 — numer KSeF otrzymany, 1 — błąd.
  */
 import * as infakt from './infakt.ts';
@@ -80,6 +81,38 @@ export function keys(body: Record<string, unknown> | null): string {
   return body ? Object.keys(body).sort().join(', ') || '(pusty obiekt)' : '(brak JSON)';
 }
 
+export const ERROR_LINES_MAX = 20;
+const ERROR_LINE_MAX = 200;
+
+/** Ciągi 4+ cyfr (NIP, numery) → `…`, żeby komunikat walidacji nie ujawnił danych z faktury. */
+function mask(value: string): string {
+  return value.replace(/\d[\d\s-]{2,}\d/g, (m) => (m.replace(/\D/g, '').length >= 4 ? '…' : m));
+}
+
+/**
+ * Komunikaty walidacji inFakt (`invoice_errors`, `errors`, `processing_description`) jako `pole: komunikat`.
+ * Nazwy pól wprost (to nazwy z `infakt.ts`), komunikaty zamaskowane `mask()`, maks. 20 linii po 200 znaków.
+ */
+export function errorDetails(body: Record<string, unknown> | null): string[] {
+  const lines: string[] = [];
+  const walk = (value: unknown, path: string) => {
+    if (lines.length >= ERROR_LINES_MAX || value === null || value === undefined) return;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      const text = mask(String(value)).slice(0, ERROR_LINE_MAX);
+      lines.push(path ? `${path}: ${text}` : text);
+    } else if (Array.isArray(value)) {
+      for (const item of value) walk(item, path);
+    } else if (typeof value === 'object') {
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) walk(v, path ? `${path}.${k}` : k);
+    }
+  };
+  if (!body) return lines;
+  walk(body.processing_description, 'processing_description');
+  walk(body.invoice_errors, '');
+  walk(body.errors, '');
+  return lines;
+}
+
 /** Porównanie wysłanych pól faktury z odczytem: nazwa pola → zgodne / różne / brak w odpowiedzi (bez wartości). */
 export function compareFields(sent: Record<string, unknown>, read: Record<string, unknown> | null): string[] {
   const source = read && typeof read.invoice === 'object' && read.invoice ? read.invoice as Record<string, unknown> : read;
@@ -116,6 +149,7 @@ export async function smoke(deps: SmokeDeps): Promise<boolean> {
   log(`1/5 tworzenie faktury: HTTP ${created.status}${ref ? ' — zadanie przyjęte' : ''}`);
   if (!ref) {
     log(`BŁĄD: brak identyfikatora zadania; pola odpowiedzi: ${keys(created.body)}`);
+    for (const line of errorDetails(created.body)) log(`    ${line}`);
     if (created.status === 401 || created.status === 403) log('Sprawdź klucz API i zakresy (api:invoices:write).');
     return false;
   }
@@ -130,6 +164,7 @@ export async function smoke(deps: SmokeDeps): Promise<boolean> {
     log(`2/5 zadanie inFakt: HTTP ${r.status} — ${task?.state ?? 'błąd'}${typeof code === 'number' ? ` (kod ${code})` : ''}`);
     if (!task || task.state === 'error') {
       log(`BŁĄD: zadanie nie utworzyło faktury; pola odpowiedzi: ${keys(r.body)}`);
+      for (const line of errorDetails(r.body)) log(`    ${line}`);
       return false;
     }
     if (task.state === 'done') uuid = task.uuid;

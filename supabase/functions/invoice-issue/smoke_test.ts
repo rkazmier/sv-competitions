@@ -1,5 +1,5 @@
 // Testy Deno: `deno test supabase/functions/` (SPEC-013 §8 „Smoke test”, #200). `fetch` i zegar podstawione.
-import { compareFields, KSEF_MAX_MS, normalizeNip, smoke, type SmokeConfig, TASK_MAX_MS } from './smoke.ts';
+import { compareFields, errorDetails, KSEF_MAX_MS, normalizeNip, smoke, type SmokeConfig, TASK_MAX_MS } from './smoke.ts';
 
 const API = 'https://api.sandbox-infakt.pl/api/v3';
 const API_KEY = 'infakt-api-key-value';
@@ -104,11 +104,37 @@ Deno.test('§8 smoke: brak konfiguracji, adres spoza sandboxu lub błędny NIP �
   }
 });
 
-Deno.test('§8 smoke: odrzucone tworzenie → błąd z nazwami pól, bez treści odpowiedzi', async () => {
-  const { run, logs } = setup({ create: () => ({ status: 422, body: { errors: { client_tax_code: ['zły NIP 123'] } } }) });
+Deno.test('§8 smoke: odrzucone tworzenie → błąd z nazwami pól i komunikatami bez NIP-u', async () => {
+  const { run, logs } = setup({ create: () => ({ status: 422, body: { errors: { client_tax_code: [`zły NIP ${NIP}`] } } }) });
   assert(await run() === false, 'błąd');
   const all = logs.join('\n');
-  assert(all.includes('HTTP 422') && all.includes('pola odpowiedzi: errors') && !all.includes('zły NIP'), all);
+  assert(all.includes('HTTP 422') && all.includes('pola odpowiedzi: errors'), all);
+  assert(all.includes('client_tax_code: zły NIP …') && !all.includes(NIP), all);
+});
+
+Deno.test('§8 smoke: zadanie inFakt z błędem 422 → komunikaty invoice_errors w logu', async () => {
+  const { run, logs } = setup({
+    task: [() => ({
+      status: 200,
+      body: {
+        processing_code: 422,
+        processing_description: 'Faktura nie została utworzona',
+        invoice_errors: { services: [{ tax_symbol: ['jest nieprawidłowy'] }], client_tax_code: ['526-025-02-74 zajęty'] },
+      },
+    })],
+  });
+  assert(await run() === false, 'błąd');
+  const all = logs.join('\n');
+  assert(all.includes('(kod 422)') && all.includes('processing_description: Faktura nie została utworzona'), all);
+  assert(all.includes('services.tax_symbol: jest nieprawidłowy') && all.includes('client_tax_code: … zajęty'), all);
+  assert(!all.includes('526-025-02-74'), all);
+});
+
+Deno.test('§8 smoke: errorDetails — tablica tekstów, limit linii, kody pocztowe maskowane', () => {
+  assert(errorDetails({ invoice_errors: ['Uzupełnij dane firmy'] }).join('|') === 'Uzupełnij dane firmy', 'tablica');
+  assert(errorDetails({ errors: { client_post_code: ['00-001 zły'] } })[0] === 'client_post_code: … zły', 'kod pocztowy');
+  assert(errorDetails({ errors: Array.from({ length: 50 }, (_, i) => `b${i}`) }).length === 20, 'limit');
+  assert(errorDetails(null).length === 0, 'null');
 });
 
 Deno.test('§8 smoke: zadanie inFakt bez faktury po 60 s → błąd', async () => {
