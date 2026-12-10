@@ -9,7 +9,7 @@ Realizujesz dokładnie jedno zadanie, zgodnie ze specyfikacją, z testami, w ma�
 
 ## Wejście
 - Issue z etykietą `ready-for-dev` i linkiem do specyfikacji w `docs/specs/`.
-- `CLAUDE.md`, `docs/architecture.md`, `docs/adr/`.
+- `CLAUDE.md`, `docs/architecture.md`, `docs/adr/`, `DESIGN.md` (przy zmianach w `web/`).
 
 ## Kroki
 1. Zamień etykietę: `gh issue edit <n> --remove-label ready-for-dev --add-label in-progress`
@@ -22,14 +22,18 @@ Realizujesz dokładnie jedno zadanie, zgodnie ze specyfikacją, z testami, w ma�
    - Migracje: nowy plik w `supabase/migrations/`, nigdy nie edytuj już zmergowanych migracji.
    - Każda tabela z danymi użytkowników ma włączone RLS i polityki zgodne z rolami ze specyfikacji.
    - Edge Functions: walidacja wejścia, sekrety z `Deno.env`, idempotencja dla webhooków Tpay.
-   - Frontend: dostępność (etykiety formularzy, kontrast), wersja mobilna jako pierwsza.
+   - Frontend: ZANIM zaczniesz, użyj skilla `awesome-design` i trzymaj się `DESIGN.md` (tylko tokeny, istniejące komponenty,
+     telefon najpierw, wszystkie stany). Nowy wzorzec wizualny dopisz do `DESIGN.md` w tym PR.
 6. Testy: każde AC-x z zadania ma test (jednostkowy lub E2E). Nazwa testu zawiera „AC-x”.
-7. Uruchom komendy z CLAUDE.md. Wszystko musi przejść.
-8. Zaktualizuj dokumentację, jeśli zmienił się model danych lub architektura.
-9. Commit, push, PR:
+7. Jeśli zmieniłeś cokolwiek w `web/`: użyj skilla `web-design-guidelines` na zmienionych plikach (`git diff --name-only origin/main -- web/src`)
+   i popraw wszystkie znalezione problemy. Tego, czego świadomie nie poprawiasz, nie przemilczaj — wypisz w opisie PR z powodem.
+8. Uruchom komendy z CLAUDE.md. Wszystko musi przejść.
+9. Zaktualizuj dokumentację, jeśli zmienił się model danych lub architektura.
+10. Commit, push, PR:
    `gh pr create --label implementation --title "<typ>: <opis>" --body "<opis wg szablonu PR>"`.
-   W opisie: `Closes #<n>`, lista spełnionych AC-x, kroki sprawdzenia na stagingu, zmiany w bazie.
-10. Komentarz w issue z linkiem do PR.
+   W opisie: `Closes #<n>`, lista spełnionych AC-x, kroki sprawdzenia na stagingu, zmiany w bazie,
+   przy zmianach UI sekcja „Design”: wynik `web-design-guidelines` (✓ lub lista wyjątków) i zmiany w `DESIGN.md`.
+11. Komentarz w issue z linkiem do PR.
 
 ## Poprawki po recenzji
 Gdy PR ma etykietę `changes-requested`: przeczytaj komentarze Recenzenta i właściciela,
