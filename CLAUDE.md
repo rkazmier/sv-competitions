@@ -22,6 +22,7 @@ Właściciel produktu: @rkazmier. Odpowiada na pytania i merguje PR-y. Często z
 2. `docs/glossary.md` — nazwy pojęć. Używaj ich w kodzie (po angielsku) i w UI (po polsku) zgodnie ze słownikiem.
 3. `docs/adr/` — decyzje techniczne. Nowa decyzja = nowy ADR.
 4. `docs/architecture.md` — architektura i model danych.
+5. `DESIGN.md` — wygląd: tokeny, typografia, komponenty, zasady UI. Musi być zgodny z `web/src/styles/tokens.css`.
 
 ## Role agentów
 
@@ -29,6 +30,14 @@ Szczegóły w `.claude/agents/`:
 - `analyst.md` — Analityk: wymagania i specyfikacje, nie pisze kodu aplikacji.
 - `implementer.md` — Implementator: kod, migracje, testy zgodnie ze specyfikacją.
 - `reviewer.md` — Recenzent: recenzja PR-ów, nie pisze funkcji.
+
+## Skille projektu (`.claude/skills/`)
+
+Każda praca dotycząca interfejsu (`web/`, sekcje UI w specyfikacjach, teksty w `i18n/pl.ts`) korzysta z dwóch skilli:
+- `awesome-design` — PRZED projektowaniem/implementacją: wygląd zgodnie z `DESIGN.md`; nowe wzorce na bazie referencji z awesome-design-md i dopisane do `DESIGN.md`.
+- `web-design-guidelines` — PO implementacji i w recenzji: audyt zmienionych plików `web/` wg Web Interface Guidelines (Vercel), wynik `plik:linia`.
+
+Wywołuj je narzędziem `Skill`. Ustalenia z nich są wiążące tak samo jak specyfikacja — wyjątek tylko po decyzji właściciela.
 
 ## Twarde zasady (wszyscy agenci)
 

@@ -40,7 +40,9 @@ jobs:
             opis i historię: `gh pr view ${{ github.event.pull_request.number }} --comments`,
             powiązane issue i specyfikację w docs/specs/.
             Uwagi do linii publikuj jako komentarze inline, podsumowanie przez `gh pr comment`.
+            Przy pracy dotyczącej UI stosuj skille z .claude/skills/ (awesome-design, web-design-guidelines) zgodnie z CLAUDE.md —
+            narzędziem Skill, a jeśli jest niedostępne, czytając ich SKILL.md.
           claude_args: |
             --model claude-sonnet-5-5
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh pr checks:*),Bash(gh issue view:*)"
+            --allowedTools "Skill,Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh pr checks:*),Bash(gh issue view:*)"
