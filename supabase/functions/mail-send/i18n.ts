@@ -15,10 +15,10 @@ export const pl = {
       paidAt: 'Data zakupu: {date}',
       validUntil: 'Ważny do {date}',
       ticketDays: 'Ważna w dniach wydarzenia: {dates}',
-      consentHeading: 'Zgoda na korzystanie przed upływem 14 dni (złożona {date}):',
-      // Treść zgody z SPEC-012 AC-6 — ta sama co w web/src/i18n/pl.ts.
+      consentHeading: 'Zgoda na korzystanie przed upływem 14 dni, wyrażona przy akceptacji regulaminu sprzedaży (złożona {date}):',
+      // Treść checkboxa z SPEC-012 AC-6 (bez daty wersji regulaminu) — ta sama co w web/src/i18n/pl.ts.
       consent:
-        'Chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
+        'Akceptuję regulamin sprzedaży i chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
       terms: 'W załączniku regulamin sprzedaży obowiązujący od {date}, zaakceptowany przy zakupie.',
       account: 'Twoje karnety i historia płatności: {url}',
       footer: 'Steel Valley',
