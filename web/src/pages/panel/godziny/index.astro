@@ -20,12 +20,12 @@ const weekFields = WEEKDAYS.map((weekday) => ({ suffix: `-${weekday}`, label: we
         weekFields.map((field) => (
           <div class="hours-row">
             <label class="field-label" for={`oh-state${field.suffix}`}>{field.label}</label>
-            <select class="input" id={`oh-state${field.suffix}`} name={`state${field.suffix}`}>
+            <select autocomplete="off" class="input" id={`oh-state${field.suffix}`} name={`state${field.suffix}`}>
               <option value="open">{t('openingHours.open')}</option>
               <option value="closed">{t('openingHours.closed')}</option>
             </select>
-            <input class="input" type="time" name={`opens${field.suffix}`} aria-label={`${field.label} — ${t('openingHours.from')}`} />
-            <input class="input" type="time" name={`closes${field.suffix}`} aria-label={`${field.label} — ${t('openingHours.to')}`} />
+            <input autocomplete="off" class="input" type="time" name={`opens${field.suffix}`} aria-label={`${field.label} — ${t('openingHours.from')}`} />
+            <input autocomplete="off" class="input" type="time" name={`closes${field.suffix}`} aria-label={`${field.label} — ${t('openingHours.to')}`} />
           </div>
         ))
       }
@@ -38,18 +38,18 @@ const weekFields = WEEKDAYS.map((weekday) => ({ suffix: `-${weekday}`, label: we
       <h2 id="oh-exception-heading">{t('openingHours.exceptionHeading')}</h2>
       <p class="hint">{t('openingHours.exceptionHint')}</p>
       <label class="field-label" for="oh-day">{t('openingHours.day')}</label>
-      <input class="input" id="oh-day" name="day" type="date" required />
+      <input autocomplete="off" class="input" id="oh-day" name="day" type="date" required />
       <div class="hours-row">
         <label class="field-label" for="oh-state">{t('openingHours.state')}</label>
-        <select class="input" id="oh-state" name="state">
+        <select autocomplete="off" class="input" id="oh-state" name="state">
           <option value="open">{t('openingHours.open')}</option>
           <option value="closed">{t('openingHours.closed')}</option>
         </select>
-        <input class="input" type="time" name="opens" aria-label={t('openingHours.from')} />
-        <input class="input" type="time" name="closes" aria-label={t('openingHours.to')} />
+        <input autocomplete="off" class="input" type="time" name="opens" aria-label={t('openingHours.from')} />
+        <input autocomplete="off" class="input" type="time" name="closes" aria-label={t('openingHours.to')} />
       </div>
       <label class="field-label" for="oh-note">{t('openingHours.note')}</label>
-      <input class="input" id="oh-note" name="note" type="text" maxlength="100" aria-describedby="oh-note-hint" />
+      <input autocomplete="off" class="input" id="oh-note" name="note" type="text" maxlength="100" aria-describedby="oh-note-hint" />
       <p class="hint" id="oh-note-hint">{t('openingHours.noteHint')}</p>
       <div class="actions">
         <button type="submit" class="button button-primary">{t('openingHours.addException')}</button>

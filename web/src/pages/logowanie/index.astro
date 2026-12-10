@@ -11,7 +11,7 @@ import { t } from '../../i18n';
       <h1>{t('auth.loginTitle')}</h1>
       <form class="card auth-form" data-login novalidate>
         <label class="field-label" for="l-email">{t('auth.emailLabel')}</label>
-        <input class="input" id="l-email" name="email" type="email" autocomplete="email" required aria-describedby="l-email-error" />
+        <input class="input" id="l-email" name="email" type="email" spellcheck="false" autocomplete="email" required aria-describedby="l-email-error" />
         <p class="message-error" id="l-email-error" data-error-for="email" hidden></p>
 
         <label class="field-label" for="l-password">{t('auth.passwordLabel')}</label>
@@ -24,7 +24,7 @@ import { t } from '../../i18n';
       </form>
 
       <p class="or">{t('auth.or')}</p>
-      <button type="button" class="button" data-google>{t('auth.google')}</button>
+      <button type="button" class="button button-block" data-google>{t('auth.google')}</button>
       <div class="button-row">
         <button type="button" class="button" data-forgot aria-expanded="false" aria-controls="reset">{t('auth.forgotPassword')}</button>
         <a class="button" href="/rejestracja/" data-keep-next>{t('auth.noAccount')}</a>
@@ -33,7 +33,7 @@ import { t } from '../../i18n';
       <form class="card auth-form" id="reset" data-reset novalidate hidden>
         <p>{t('auth.resetIntro')}</p>
         <label class="field-label" for="p-email">{t('auth.emailLabel')}</label>
-        <input class="input" id="p-email" name="email" type="email" autocomplete="email" required aria-describedby="p-email-error" />
+        <input class="input" id="p-email" name="email" type="email" spellcheck="false" autocomplete="email" required aria-describedby="p-email-error" />
         <p class="message-error" id="p-email-error" data-error-for="email" hidden></p>
         <p class="message-error" role="alert" data-form-error hidden></p>
         <button type="submit" class="button button-primary" data-submit>{t('auth.sendResetLink')}</button>

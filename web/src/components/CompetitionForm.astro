@@ -31,7 +31,7 @@ const { mode } = Astro.props;
     <p class="message-error field-error" id="c-name-error" data-error-for="name" hidden></p>
 
     <label class="field-label" for="c-discipline">{t('competition.disciplineLabel')}</label>
-    <select class="input" id="c-discipline" name="discipline_id" required aria-describedby="c-discipline-error">
+    <select autocomplete="off" class="input" id="c-discipline" name="discipline_id" required aria-describedby="c-discipline-error">
       <option value="">{t('competition.choose')}</option>
     </select>
     <p class="message-error field-error" id="c-discipline-error" data-error-for="discipline_id" hidden></p>
@@ -39,24 +39,24 @@ const { mode } = Astro.props;
     <div class="dates">
       <div>
         <label class="field-label" for="c-starts">{t('competition.startsOnLabel')}</label>
-        <input class="input" id="c-starts" name="starts_on" type="date" required aria-describedby="c-starts-error" />
+        <input autocomplete="off" class="input" id="c-starts" name="starts_on" type="date" required aria-describedby="c-starts-error" />
         <p class="message-error field-error" id="c-starts-error" data-error-for="starts_on" hidden></p>
       </div>
       <div>
         <label class="field-label" for="c-ends">{t('competition.endsOnLabel')}</label>
-        <input class="input" id="c-ends" name="ends_on" type="date" aria-describedby="c-ends-hint c-ends-error" />
+        <input autocomplete="off" class="input" id="c-ends" name="ends_on" type="date" aria-describedby="c-ends-hint c-ends-error" />
         <p class="hint" id="c-ends-hint">{t('competition.endsOnHint')}</p>
         <p class="message-error field-error" id="c-ends-error" data-error-for="ends_on" hidden></p>
       </div>
     </div>
 
     <label class="field-label" for="c-description">{t('competition.descriptionLabel')}</label>
-    <textarea class="input" id="c-description" name="description" rows="6" maxlength={COMPETITION_DESCRIPTION_MAX} aria-describedby="c-description-hint c-description-error"></textarea>
+    <textarea autocomplete="off" class="input" id="c-description" name="description" rows="6" maxlength={COMPETITION_DESCRIPTION_MAX} aria-describedby="c-description-hint c-description-error"></textarea>
     <p class="hint" id="c-description-hint">{t('competition.descriptionHint')}</p>
     <p class="message-error field-error" id="c-description-error" data-error-for="description" hidden></p>
 
     <label class="field-label" for="c-rulebook">{t('competition.rulebookLabel')}</label>
-    <select class="input" id="c-rulebook" name="rulebook_id" aria-describedby="c-rulebook-hint c-rulebook-error">
+    <select autocomplete="off" class="input" id="c-rulebook" name="rulebook_id" aria-describedby="c-rulebook-hint c-rulebook-error">
       <option value="">{t('competition.choose')}</option>
     </select>
     <p class="hint" id="c-rulebook-hint">{t('competition.rulebookHint')}</p>
@@ -118,11 +118,11 @@ const { mode } = Astro.props;
       <div class="dates">
         <div>
           <label class="field-label" for="s-day">{t('schedule.day')}</label>
-          <input class="input" id="s-day" name="day" type="date" required aria-describedby="s-error" />
+          <input autocomplete="off" class="input" id="s-day" name="day" type="date" required aria-describedby="s-error" />
         </div>
         <div>
           <label class="field-label" for="s-time">{t('schedule.timeOptional')}</label>
-          <input class="input" id="s-time" name="time" type="time" />
+          <input autocomplete="off" class="input" id="s-time" name="time" type="time" />
         </div>
       </div>
       <label class="field-label" for="s-description">{t('schedule.description')}</label>

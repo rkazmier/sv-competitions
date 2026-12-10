@@ -25,15 +25,15 @@ import { GRANT_URL } from '../../../lib/pass-grant';
       <div class="grid">
         <div>
           <label class="field-label" for="o-from">{t('orders.from')}</label>
-          <input class="input" id="o-from" name="from" type="date" />
+          <input autocomplete="off" class="input" id="o-from" name="from" type="date" />
         </div>
         <div>
           <label class="field-label" for="o-to">{t('orders.to')}</label>
-          <input class="input" id="o-to" name="to" type="date" />
+          <input autocomplete="off" class="input" id="o-to" name="to" type="date" />
         </div>
         <div>
           <label class="field-label" for="o-status">{t('orders.status')}</label>
-          <select class="input" id="o-status" name="status">
+          <select autocomplete="off" class="input" id="o-status" name="status">
             <option value="">{t('orders.any')}</option>
             {ORDER_STATUSES.map((status) => <option value={status}>{t(ORDER_STATUS_TEXT[status])}</option>)}
             <option value={WITHDRAWAL_REQUESTED}>{t('orders.statusWithdrawalRequested')}</option>
@@ -41,14 +41,14 @@ import { GRANT_URL } from '../../../lib/pass-grant';
         </div>
         <div>
           <label class="field-label" for="o-method">{t('orders.method')}</label>
-          <select class="input" id="o-method" name="method">
+          <select autocomplete="off" class="input" id="o-method" name="method">
             <option value="">{t('orders.any')}</option>
             {PAYMENT_METHODS.map((method) => <option value={method}>{t(PAYMENT_METHOD_TEXT[method])}</option>)}
           </select>
         </div>
         <div>
           <label class="field-label" for="o-item">{t('orders.item')}</label>
-          <select class="input" id="o-item" name="item" data-item>
+          <select autocomplete="off" class="input" id="o-item" name="item" data-item>
             <option value="">{t('orders.any')}</option>
           </select>
         </div>
@@ -98,7 +98,7 @@ import { GRANT_URL } from '../../../lib/pass-grant';
         <p data-confirm-text></p>
         <p class="message-error" role="alert" data-late-warning hidden>{t('orders.lateWarning')}</p>
         <label class="field-label" for="o-note" data-note-label>{t('orders.note')}</label>
-        <textarea class="input" id="o-note" name="note" maxlength="300" rows="2" data-note></textarea>
+        <textarea autocomplete="off" class="input" id="o-note" name="note" maxlength="300" rows="2" data-note></textarea>
         <div class="actions">
           <button type="submit" class="button button-primary" value="confirm" data-confirm>{t('orders.confirm')}</button>
           <button type="submit" class="button" value="cancel" formnovalidate>{t('orders.back')}</button>
@@ -111,10 +111,10 @@ import { GRANT_URL } from '../../../lib/pass-grant';
         <h2 id="withdrawal-heading">{t('orders.withdrawal')}</h2>
         <p data-withdrawal-item></p>
         <label class="field-label" for="o-withdrawal-day">{t('orders.withdrawalDay')}</label>
-        <input class="input" id="o-withdrawal-day" name="day" type="date" required data-withdrawal-day />
+        <input autocomplete="off" class="input" id="o-withdrawal-day" name="day" type="date" required data-withdrawal-day />
         <p aria-live="polite" data-withdrawal-quote></p>
         <label class="field-label" for="o-withdrawal-note">{t('orders.note')}</label>
-        <textarea class="input" id="o-withdrawal-note" name="note" maxlength="300" rows="2" data-withdrawal-note></textarea>
+        <textarea autocomplete="off" class="input" id="o-withdrawal-note" name="note" maxlength="300" rows="2" data-withdrawal-note></textarea>
         <div class="actions">
           <button type="submit" class="button button-primary" value="confirm" data-withdrawal-confirm disabled>{t('orders.withdrawalConfirm')}</button>
           <button type="submit" class="button" value="cancel" formnovalidate>{t('orders.back')}</button>
@@ -128,7 +128,7 @@ import { GRANT_URL } from '../../../lib/pass-grant';
         <p data-grant-item></p>
         <p>{t('orders.cancelGrantText')}</p>
         <label class="field-label" for="o-grant-note">{t('orders.grantNote')}</label>
-        <textarea class="input" id="o-grant-note" name="note" maxlength="300" rows="2" data-grant-note></textarea>
+        <textarea autocomplete="off" class="input" id="o-grant-note" name="note" maxlength="300" rows="2" data-grant-note></textarea>
         <div class="actions">
           <button type="submit" class="button button-primary" value="confirm">{t('orders.cancelGrant')}</button>
           <button type="submit" class="button" value="cancel" formnovalidate>{t('orders.back')}</button>

@@ -35,7 +35,7 @@ const MODE_LABELS = {
   <form class="card stack" data-form novalidate>
     <div class="stack" data-cancel-reason-field hidden>
       <label class="field-label" for="e-cancel-reason">{t('eventCancel.reasonLabel')}</label>
-      <textarea class="input" id="e-cancel-reason" name="cancel_reason" rows="2" maxlength={CANCEL_REASON_MAX} aria-describedby="e-cancel-reason-hint e-cancel-reason-error"></textarea>
+      <textarea autocomplete="off" class="input" id="e-cancel-reason" name="cancel_reason" rows="2" maxlength={CANCEL_REASON_MAX} aria-describedby="e-cancel-reason-hint e-cancel-reason-error"></textarea>
       <p class="hint" id="e-cancel-reason-hint">{t('eventCancel.reasonHint')}</p>
       <p class="message-error field-error" id="e-cancel-reason-error" data-error-for="cancel_reason" hidden></p>
     </div>
@@ -45,7 +45,7 @@ const MODE_LABELS = {
     <p class="message-error field-error" id="e-name-error" data-error-for="name" hidden></p>
 
     <label class="field-label" for="e-category">{t('calendarEvent.categoryLabel')}</label>
-    <select class="input" id="e-category" name="category_id" required aria-describedby="e-category-hint e-category-error">
+    <select autocomplete="off" class="input" id="e-category" name="category_id" required aria-describedby="e-category-hint e-category-error">
       <option value="">{t('calendarEvent.choose')}</option>
     </select>
     <p class="hint" id="e-category-hint" data-no-categories hidden>{t('calendarEvent.noCategories')}</p>
@@ -54,19 +54,19 @@ const MODE_LABELS = {
     <div class="dates">
       <div>
         <label class="field-label" for="e-starts">{t('calendarEvent.startsOnLabel')}</label>
-        <input class="input" id="e-starts" name="starts_on" type="date" required aria-describedby="e-starts-error" />
+        <input autocomplete="off" class="input" id="e-starts" name="starts_on" type="date" required aria-describedby="e-starts-error" />
         <p class="message-error field-error" id="e-starts-error" data-error-for="starts_on" hidden></p>
       </div>
       <div>
         <label class="field-label" for="e-ends">{t('calendarEvent.endsOnLabel')}</label>
-        <input class="input" id="e-ends" name="ends_on" type="date" aria-describedby="e-ends-hint e-ends-error" />
+        <input autocomplete="off" class="input" id="e-ends" name="ends_on" type="date" aria-describedby="e-ends-hint e-ends-error" />
         <p class="hint" id="e-ends-hint">{t('calendarEvent.endsOnHint')}</p>
         <p class="message-error field-error" id="e-ends-error" data-error-for="ends_on" hidden></p>
       </div>
     </div>
 
     <label class="field-label" for="e-description">{t('calendarEvent.descriptionLabel')}</label>
-    <textarea class="input" id="e-description" name="description" rows="5" maxlength={EVENT_DESCRIPTION_MAX} aria-describedby="e-description-hint e-description-rodo e-description-error"></textarea>
+    <textarea autocomplete="off" class="input" id="e-description" name="description" rows="5" maxlength={EVENT_DESCRIPTION_MAX} aria-describedby="e-description-hint e-description-rodo e-description-error"></textarea>
     <p class="hint" id="e-description-hint">{t('calendarEvent.descriptionHint', { max: EVENT_DESCRIPTION_MAX })}</p>
     <p class="hint" id="e-description-rodo">{t('calendarEvent.personalDataHint')}</p>
     <p class="message-error field-error" id="e-description-error" data-error-for="description" hidden></p>
@@ -85,7 +85,7 @@ const MODE_LABELS = {
       <input class="input" id="e-price" name="ticket_price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="e-price-error" />
       <p class="message-error field-error" id="e-price-error" data-error-for="ticket_price" hidden></p>
       <label class="field-label" for="e-capacity">{t('calendarEvent.capacityLabel')}</label>
-      <input class="input" id="e-capacity" name="capacity" type="number" min="1" max={EVENT_CAPACITY_MAX} inputmode="numeric" aria-describedby="e-capacity-hint e-capacity-error" />
+      <input autocomplete="off" class="input" id="e-capacity" name="capacity" type="number" min="1" max={EVENT_CAPACITY_MAX} inputmode="numeric" aria-describedby="e-capacity-hint e-capacity-error" />
       <p class="hint" id="e-capacity-hint">{t('calendarEvent.capacityHint')}</p>
       <p class="message-error field-error" id="e-capacity-error" data-error-for="capacity" hidden></p>
     </div>
@@ -160,7 +160,7 @@ const MODE_LABELS = {
       <h2 id="cancel-dialog-heading">{t('eventCancel.heading')}</h2>
       <p data-cancel-text></p>
       <label class="field-label" for="e-cancel-dialog-reason">{t('eventCancel.reasonLabel')}</label>
-      <textarea class="input" id="e-cancel-dialog-reason" name="reason" rows="2" maxlength={CANCEL_REASON_MAX} required aria-describedby="e-cancel-dialog-hint e-cancel-dialog-error" data-cancel-reason></textarea>
+      <textarea autocomplete="off" class="input" id="e-cancel-dialog-reason" name="reason" rows="2" maxlength={CANCEL_REASON_MAX} required aria-describedby="e-cancel-dialog-hint e-cancel-dialog-error" data-cancel-reason></textarea>
       <p class="hint" id="e-cancel-dialog-hint">{t('eventCancel.reasonHint')}</p>
       <p class="message-error field-error" id="e-cancel-dialog-error" role="alert" data-cancel-reason-error hidden></p>
       <div class="button-row">

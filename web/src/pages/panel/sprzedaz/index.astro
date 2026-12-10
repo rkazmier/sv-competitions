@@ -47,7 +47,7 @@ import { ON_SITE_METHODS, SEARCH_MIN_LENGTH } from '../../../lib/on-site-sales';
       <fieldset>
         <legend>{t('sales.itemHeading')}</legend>
         <label class="field-label" for="s-item">{t('sales.itemLabel')}</label>
-        <select class="input" id="s-item" name="item" required data-item aria-describedby="s-item-blocked">
+        <select autocomplete="off" class="input" id="s-item" name="item" required data-item aria-describedby="s-item-blocked">
           <option value="">{t('sales.itemChoose')}</option>
         </select>
         <p class="hint" data-items-empty hidden>{t('sales.itemsEmpty')}</p>

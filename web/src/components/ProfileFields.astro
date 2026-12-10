@@ -50,4 +50,4 @@ const fields: Field[] = [
 ))}
 <label class="field-label" for="f-email">{t('profile.email')}</label>
 {emailHint && <p class="hint" id="f-email-hint">{emailHint}</p>}
-<input class="input" id="f-email" name="email" type="email" readonly aria-describedby={emailHint ? 'f-email-hint' : undefined} />
+<input class="input" id="f-email" name="email" type="email" autocomplete="email" spellcheck="false" readonly aria-describedby={emailHint ? 'f-email-hint' : undefined} />

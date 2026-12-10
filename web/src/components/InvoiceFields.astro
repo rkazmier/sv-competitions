@@ -32,7 +32,7 @@ const { id, toggle = true } = Astro.props;
     <div class="invoice-nip" data-invoice-nip>
       <label class="field-label" for={`${id}-nip`}>{t('invoice.nip')} *</label>
       <div class="invoice-row">
-        <input class="input" id={`${id}-nip`} inputmode="numeric" autocomplete="off" maxlength="20"
+        <input class="input" id={`${id}-nip`} inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="20"
           aria-describedby={`${id}-nip-error`} data-nip />
         <button type="button" class="button" data-lookup>{t('invoice.lookup')}</button>
       </div>
@@ -56,7 +56,7 @@ const { id, toggle = true } = Astro.props;
       </p>
       <label class="field-label" for={`${id}-postal`}>{t('invoice.postalCode')} *</label>
       <input class="input invoice-postal" id={`${id}-postal`} maxlength="10" inputmode="numeric" autocomplete="postal-code"
-        placeholder="00-000" aria-describedby={`${id}-postal-error`} data-manual-postal_code />
+        placeholder={t('invoice.postalCodePlaceholder')} aria-describedby={`${id}-postal-error`} data-manual-postal_code />
       <p class="message-error" id={`${id}-postal-error`} data-manual-error="postal_code" hidden>
         {t('invoice.postalCodeError')}
       </p>
