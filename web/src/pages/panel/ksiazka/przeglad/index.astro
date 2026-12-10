@@ -19,11 +19,11 @@ import { COLUMN_KEYS } from '../../../../lib/range-review';
       <div class="grid">
         <div>
           <label class="field-label" for="r-from">{t('rangeReview.from')}</label>
-          <input class="input" id="r-from" name="from" type="date" />
+          <input autocomplete="off" class="input" id="r-from" name="from" type="date" />
         </div>
         <div>
           <label class="field-label" for="r-to">{t('rangeReview.to')}</label>
-          <input class="input" id="r-to" name="to" type="date" />
+          <input autocomplete="off" class="input" id="r-to" name="to" type="date" />
         </div>
         <div>
           <label class="field-label" for="r-person">{t('rangeReview.person')}</label>
@@ -31,7 +31,7 @@ import { COLUMN_KEYS } from '../../../../lib/range-review';
         </div>
         <div>
           <label class="field-label" for="r-officer">{t('rangeReview.officer')}</label>
-          <select class="input" id="r-officer" name="officer" data-officer>
+          <select autocomplete="off" class="input" id="r-officer" name="officer" data-officer>
             <option value="">{t('rangeReview.anyOfficer')}</option>
           </select>
         </div>

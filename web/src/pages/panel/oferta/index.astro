@@ -25,7 +25,7 @@ import {
       <p class="hint" data-has-orders hidden>{t('products.hasOrdersHint')}</p>
 
       <label class="field-label" for="p-kind">{t('products.kindLabel')}</label>
-      <select class="input" id="p-kind" name="kind" required aria-describedby="p-kind-error">
+      <select autocomplete="off" class="input" id="p-kind" name="kind" required aria-describedby="p-kind-error">
         <option value="">{t('products.choose')}</option>
         {PRODUCT_KINDS.map((kind) => <option value={kind}>{t(`products.kinds.${kind}`)}</option>)}
       </select>
@@ -42,14 +42,14 @@ import {
 
       <div data-kind-field="entries" hidden>
         <label class="field-label" for="p-entries">{t('products.entriesLabel')}</label>
-        <input class="input" id="p-entries" name="entries" type="number" min="1" max={PRODUCT_ENTRIES_MAX} step="1" inputmode="numeric" aria-describedby="p-entries-hint p-entries-error" />
+        <input autocomplete="off" class="input" id="p-entries" name="entries" type="number" min="1" max={PRODUCT_ENTRIES_MAX} step="1" inputmode="numeric" aria-describedby="p-entries-hint p-entries-error" />
         <p class="hint" id="p-entries-hint">{t('products.entriesHint', { max: PRODUCT_ENTRIES_MAX })}</p>
         <p class="message-error field-error" id="p-entries-error" data-error-for="entries" hidden></p>
       </div>
 
       <div data-kind-field="single_entry" hidden>
         <label class="field-label" for="p-day-type">{t('products.dayTypeLabel')}</label>
-        <select class="input" id="p-day-type" name="day_type" aria-describedby="p-day-type-error">
+        <select autocomplete="off" class="input" id="p-day-type" name="day_type" aria-describedby="p-day-type-error">
           <option value="">{t('products.choose')}</option>
           {DAY_TYPES.map((day) => <option value={day}>{t(`products.dayTypes.${day}`)}</option>)}
         </select>
@@ -57,7 +57,7 @@ import {
       </div>
 
       <label class="field-label" for="p-description">{t('products.descriptionLabel')}</label>
-      <textarea class="input" id="p-description" name="description" rows="3" maxlength={PRODUCT_DESCRIPTION_MAX} aria-describedby="p-description-hint p-description-error"></textarea>
+      <textarea autocomplete="off" class="input" id="p-description" name="description" rows="3" maxlength={PRODUCT_DESCRIPTION_MAX} aria-describedby="p-description-hint p-description-error"></textarea>
       <p class="hint" id="p-description-hint">{t('products.descriptionHint', { max: PRODUCT_DESCRIPTION_MAX })}</p>
       <p class="message-error field-error" id="p-description-error" data-error-for="description" hidden></p>
 

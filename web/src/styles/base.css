@@ -13,6 +13,29 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+/* Bez opóźnienia podwójnego stuknięcia na elementach interaktywnych (telefon, rękawiczki) */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+/* Przewijanie w oknie dialogowym nie przewija strony pod spodem */
+dialog {
+  overscroll-behavior: contain;
+}
+
+/* Liczby w tabelach (kwoty, godziny, daty) wyrównane w kolumnach */
+td,
+th {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,6 +97,7 @@ h3 {
 p {
   margin: 0 0 var(--space-4);
   max-width: 68ch;
+  text-wrap: pretty;
 }
 
 img,
@@ -129,6 +153,7 @@ a:hover {
 /* SPEC-006 §6: numer zamówienia nie łamie się na telefonie. */
 .order-number {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .skip-link {
@@ -203,6 +228,11 @@ a:hover {
 .button:disabled {
   cursor: progress;
   opacity: 0.7;
+}
+
+/* Przycisk na całą szerokość kontenera (np. „Kontynuuj z Google” pod formularzem logowania) */
+.button-block {
+  width: 100%;
 }
 
 .button-row {
@@ -287,6 +317,22 @@ a:hover {
 .auth .or {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+/* „albo” jako separator z liniami między formularzem a logowaniem przez Google */
+.auth .or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: none;
+}
+
+.auth .or::before,
+.auth .or::after {
+  content: '';
+  flex: 1;
+  border-top: var(--border-width) solid var(--color-border);
 }
 
 .auth .check {

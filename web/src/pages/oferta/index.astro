@@ -12,7 +12,7 @@ import { PRODUCT_KINDS } from '../../lib/products';
     <div class="container offer-layout">
       <div class="offer" data-offer>
         <h1>{t('offer.title')}</h1>
-        <p>{t('offer.intro')}</p>
+        <p class="lead">{t('offer.intro')}</p>
         <p role="status" data-loading>{t('offer.loading')}</p>
         <p class="message-error" role="alert" data-load-error hidden>{t('offer.loadError')}</p>
         <div class="offer-groups" data-groups hidden>
@@ -49,16 +49,27 @@ import { PRODUCT_KINDS } from '../../lib/products';
 </BaseLayout>
 
 <style is:global>
-  .offer,
-  .offer-groups {
+  .offer {
     display: grid;
     gap: var(--space-4);
+  }
+
+  /* Grupy produktów wyraźnie oddzielone; nagłówek grupy → treść: --space-3 (DESIGN.md › Odstępy). */
+  .offer-groups {
+    display: grid;
+    gap: var(--space-7);
+    margin-top: var(--space-4);
+  }
+
+  .offer-groups > section {
+    display: grid;
+    gap: var(--space-3);
   }
 
   /* Wąskie ekrany: godziny otwarcia pod ofertą; szerokie: panel z prawej (przyklejony przy przewijaniu). */
   .offer-layout {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-7);
   }
 
   @media (min-width: 64rem) {
@@ -96,7 +107,7 @@ import { PRODUCT_KINDS } from '../../lib/products';
   .offer-list {
     display: grid;
     gap: var(--space-3);
-    margin: var(--space-2) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
@@ -124,12 +135,13 @@ import { PRODUCT_KINDS } from '../../lib/products';
   .offer-price {
     font-size: var(--text-lg);
     font-weight: var(--font-weight-strong);
+    font-variant-numeric: tabular-nums;
   }
 
   .opening-hours-public,
   .opening-hours-public > div {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
     scroll-margin-top: var(--space-6);
   }
 

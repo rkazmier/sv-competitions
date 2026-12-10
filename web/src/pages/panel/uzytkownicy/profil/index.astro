@@ -40,7 +40,7 @@ import { ROLES } from '../../../../lib/admin-users';
       <form class="card auth-form" data-role-form>
         <h2>{t('users.roleTitle')}</h2>
         <label class="field-label" for="u-role">{t('users.role')}</label>
-        <select class="input" id="u-role" name="role">
+        <select autocomplete="off" class="input" id="u-role" name="role">
           {ROLES.map((role) => <option value={role}>{t(`users.roles.${role}`)}</option>)}
         </select>
         <p class="message-error" role="alert" data-role-error hidden></p>

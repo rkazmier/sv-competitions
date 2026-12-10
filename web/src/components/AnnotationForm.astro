@@ -9,7 +9,7 @@ import { t } from '../i18n';
   <button type="button" class="button" data-annotate>{t('rangeHistory.addAnnotation')}<span class="visually-hidden" data-annotate-sr></span></button>
   <form class="stack" hidden novalidate>
     <label class="field-label">{t('rangeHistory.annotationLabel')}</label>
-    <textarea class="input" rows="3" maxlength="500"></textarea>
+    <textarea autocomplete="off" class="input" rows="3" maxlength="500"></textarea>
     <p class="message-error" role="alert" data-annotation-error hidden></p>
     <div class="button-row">
       <button type="submit" class="button button-primary" data-annotation-save>{t('rangeHistory.annotationSave')}</button>

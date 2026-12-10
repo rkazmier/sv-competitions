@@ -5,10 +5,12 @@
  * „Książka” — dyżurny Prowadzący z rolą `user` (SPEC-009, ADR-0008; lib/duty-link-ui.ts), domyślnie ukryta.
  */
 import { t } from '../i18n';
+
+const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
 ---
-<li data-header-auth="guest"><a href="/logowanie/">{t('nav.signIn')}</a></li>
+<li data-header-auth="guest"><a href="/logowanie/" aria-current={isCurrent('/logowanie/')}>{t('nav.signIn')}</a></li>
 <li data-header-auth="duty" hidden><a href="/panel/ksiazka/">{t('nav.rangeLog')}</a></li>
-<li data-header-auth="user" hidden><a href="/konto/">{t('nav.account')}</a></li>
+<li data-header-auth="user" hidden><a href="/konto/" aria-current={isCurrent('/konto/')}>{t('nav.account')}</a></li>
 <li data-header-auth="staff" hidden><a href="/panel/">{t('nav.panel')}</a></li>
 
 <script>

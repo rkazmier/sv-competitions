@@ -93,7 +93,7 @@ const completeFields = [
         <h2 id="sale-heading" tabindex="-1">{t('rangeSign.saleHeading')}</h2>
         <p class="hint">{t('sales.guestHint')}</p>
         <label class="field-label" for="g-item">{t('sales.itemLabel')}</label>
-        <select class="input" id="g-item" name="item" data-item>
+        <select autocomplete="off" class="input" id="g-item" name="item" data-item>
           <option value="">{t('sales.itemChoose')}</option>
         </select>
         <fieldset>

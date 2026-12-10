@@ -15,7 +15,7 @@ import { INSTITUTION_OTHER_MAX, LICENSE_NUMBER_MAX, OFFICER_INSTITUTIONS } from 
   </div>
   <div class="field">
     <label class="field-label" data-for="institution">{t('dictionary.officers.institutionLabel')}</label>
-    <select class="input" name="institution" required>
+    <select autocomplete="off" class="input" name="institution" required>
       <option value="">{t('dictionary.officers.institutionPlaceholder')}</option>
       {OFFICER_INSTITUTIONS.map((code) => (
         <option value={code}>{t(`dictionary.officers.institutions.${code}` as MessageKey)}</option>

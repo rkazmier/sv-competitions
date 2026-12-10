@@ -49,7 +49,7 @@ import { SEARCH_MIN_LENGTH } from '../../../../lib/on-site-sales';
 
       <div>
         <label class="field-label" for="g-item">{t('grant.itemLabel')}</label>
-        <select class="input" id="g-item" name="item" required aria-describedby="g-item-price g-item-error" data-item>
+        <select autocomplete="off" class="input" id="g-item" name="item" required aria-describedby="g-item-price g-item-error" data-item>
           <option value="">{t('grant.itemChoose')}</option>
         </select>
         <p class="hint" id="g-item-price" data-price></p>
@@ -59,14 +59,14 @@ import { SEARCH_MIN_LENGTH } from '../../../../lib/on-site-sales';
 
       <div data-expires-box hidden>
         <label class="field-label" for="g-expires">{t('grant.expiresLabel')}</label>
-        <input class="input" id="g-expires" name="expires" type="date" required aria-describedby="g-expires-error" data-expires />
+        <input autocomplete="off" class="input" id="g-expires" name="expires" type="date" required aria-describedby="g-expires-error" data-expires />
         <p class="message-error field-error" id="g-expires-error" data-error-for="expiresOn" hidden></p>
       </div>
       <p class="hint" data-ticket-validity hidden>{t('grant.ticketValidity')}</p>
 
       <div>
         <label class="field-label" for="g-reason">{t('grant.reasonLabel')}</label>
-        <textarea class="input" id="g-reason" name="reason" rows="2" maxlength={GRANT_REASON_MAX} required aria-describedby="g-reason-count g-reason-hint g-reason-error" data-reason></textarea>
+        <textarea autocomplete="off" class="input" id="g-reason" name="reason" rows="2" maxlength={GRANT_REASON_MAX} required aria-describedby="g-reason-count g-reason-hint g-reason-error" data-reason></textarea>
         <p class="hint" id="g-reason-count" aria-live="polite" data-reason-count></p>
         <p class="hint" id="g-reason-hint">{t('grant.reasonHint')}</p>
         <p class="message-error field-error" id="g-reason-error" data-error-for="reason" hidden></p>

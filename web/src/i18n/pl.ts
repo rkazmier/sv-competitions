@@ -320,6 +320,7 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
     address: 'Adres',
     street: 'Ulica i numer',
     postalCode: 'Kod pocztowy',
+    postalCodePlaceholder: 'np. 80-387',
     city: 'Miejscowość',
     postalCodeError: 'Kod pocztowy w formacie 00-000.',
     addressIncomplete: 'Uzupełnij adres firmy: ulicę, kod pocztowy i miejscowość.',

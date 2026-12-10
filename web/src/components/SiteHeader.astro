@@ -30,13 +30,20 @@ const { navLabel } = Astro.props;
 </header>
 
 <style>
+  /* Telefon: nagłówek zawija się w dwa wiersze, więc nie jest przyklejony (nie zasłania treści ani fokusu). */
   .site-header {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 50;
     background: var(--color-header-bg);
     box-shadow: var(--shadow-header);
     backdrop-filter: saturate(1.2) blur(8px);
+  }
+
+  @media (min-width: 48rem) {
+    .site-header {
+      position: sticky;
+      top: 0;
+    }
   }
 
   .header-inner {
@@ -46,6 +53,7 @@ const { navLabel } = Astro.props;
     justify-content: space-between;
     gap: 0 var(--space-4);
     min-height: var(--header-height);
+    padding-block: var(--space-2);
   }
 
   .brand {

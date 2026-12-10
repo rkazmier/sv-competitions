@@ -200,7 +200,7 @@ const fields = [
       <p data-withdraw-quote></p>
       <p><strong>{t('offer.withdrawEffect')}</strong></p>
       <label for="withdraw-comment">{t('offer.withdrawComment')}</label>
-      <textarea class="input" id="withdraw-comment" name="comment" rows="3" maxlength="500" data-withdraw-comment></textarea>
+      <textarea autocomplete="off" class="input" id="withdraw-comment" name="comment" rows="3" maxlength="500" data-withdraw-comment></textarea>
       <p class="message-error" role="alert" data-withdraw-error hidden></p>
       <div class="button-row">
         <button type="submit" class="button button-primary" data-withdraw-submit>{t('offer.withdrawSubmit')}</button>
