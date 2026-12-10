@@ -81,9 +81,9 @@ export function termsVersionSuffix(version: string | null): string {
 /** AC-6: zgoda na korzystanie przed upływem 14 dni — przy produkcie (karnet, wejście jednorazowe), nie przy wejściówce. */
 export const needsConsent = (item: { kind: 'product' | 'ticket' }) => item.kind === 'product';
 
-/** AC-2: „Zamawiam i płacę” aktywny po zaznaczeniu wymaganych checkboxów. */
-export function canOrder(checks: { terms: boolean; consent: boolean | null }): boolean {
-  return checks.terms && checks.consent !== false;
+/** AC-2: „Zamawiam i płacę” aktywny po zaznaczeniu checkboxa regulaminu (przy karnecie zawiera też zgodę z AC-6). */
+export function canOrder(checks: { terms: boolean }): boolean {
+  return checks.terms;
 }
 
 /** Wersja regulaminu i zgoda zapisane w zamówieniu. */

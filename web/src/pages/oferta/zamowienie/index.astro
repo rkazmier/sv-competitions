@@ -35,15 +35,9 @@ import { OFFER_PAGE, SALES_TERMS_PAGE } from '../../../lib/offer';
         <div class="check">
           <input type="checkbox" id="o-terms" name="terms" required />
           <label for="o-terms">
-            {t('offer.acceptTerms')} <a href={SALES_TERMS_PAGE} target="_blank" rel="noopener">{t('offer.salesTermsLink')}</a><span data-terms-version></span> *
+            {t('offer.acceptTerms')} <a href={SALES_TERMS_PAGE} target="_blank" rel="noopener">{t('offer.salesTermsLink')}</a><span data-terms-version></span><span data-consent hidden> {t('offer.termsConsent')}</span> *
           </label>
         </div>
-
-        <div class="check" data-consent hidden>
-          <input type="checkbox" id="o-consent" name="consent" aria-describedby="o-consent-hint" />
-          <label for="o-consent">{t('offer.consent')} *</label>
-        </div>
-        <p class="hint" id="o-consent-hint" data-consent hidden>{t('offer.consentHint')}</p>
         <p class="hint" data-ticket-note hidden>{t('offer.ticketNoWithdrawal')}</p>
 
         <fieldset class="order-invoice">

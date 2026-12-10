@@ -232,13 +232,13 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
     acceptTerms: 'Akceptuję',
     salesTermsLink: 'regulamin sprzedaży',
     termsVersion: '(obowiązuje od {date})',
-    consent:
-      'Chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
-    consentHint: 'Bez tej zgody kupisz karnet na strzelnicy.',
+    // SPEC-012 AC-6: dopisek do checkboxa „Akceptuję regulamin sprzedaży…” przy karnecie i wejściu jednorazowym.
+    termsConsent:
+      'i chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
     ticketNoWithdrawal: 'Wejściówki na wydarzenia nie podlegają odstąpieniu od umowy.',
     checksRequired: 'Zaznacz wymagane pola (*), aby zamówić.',
     termsChanged: 'Regulamin sprzedaży właśnie się zmienił. Zapoznaj się z nową wersją i zaakceptuj ją ponownie.',
-    consentRequired: 'Zaznacz zgodę na korzystanie przed upływem 14 dni.',
+    consentRequired: 'Zaakceptuj regulamin sprzedaży wraz z żądaniem korzystania przed upływem 14 dni.',
     orderTerms: 'Regulamin z {date}',
     orderConsent: 'Zgoda na korzystanie przed upływem 14 dni: {date}',
     pay: 'Zamawiam i płacę {amount}',
@@ -412,7 +412,7 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
    1. loguje się do Konta;
    2. wybiera Produkt w zakładce „Oferta” albo przycisk „Kup wejściówkę” na karcie wydarzenia;
    3. w podsumowaniu sprawdza nazwę Produktu, cenę i ważność, opcjonalnie zaznacza „Potrzebuję faktury” i podaje dane do faktury;
-   4. akceptuje Regulamin;
+   4. akceptuje Regulamin, zaznaczając pole akceptacji; przy zakupie Karnetu ilościowego albo Wejścia jednorazowego to samo pole zawiera żądanie rozpoczęcia świadczenia usługi przed upływem terminu na odstąpienie od umowy (§ 8 ust. 2);
    5. klika przycisk „Zamawiam i płacę” z podaną kwotą, co oznacza złożenie zamówienia z obowiązkiem zapłaty, i zostaje przekierowany do serwisu płatności Tpay.
 2. Jedno zamówienie obejmuje jeden Produkt w ilości 1.
 3. Umowa sprzedaży zostaje zawarta z chwilą złożenia zamówienia w sposób opisany w ust. 1 pkt 5.
@@ -440,8 +440,8 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
 ## § 8. Prawo odstąpienia od umowy (Konsumenci)
 
 1. Konsument, który kupił online Karnet ilościowy albo Wejście jednorazowe, może odstąpić od umowy bez podania przyczyny w terminie **14 dni od dnia jej zawarcia**.
-2. Jeżeli Konsument wyraźnie zażąda rozpoczęcia świadczenia usługi przed upływem terminu na odstąpienie (pierwsze Wejście w tym terminie), a następnie odstąpi od umowy, zapłaci za usługi spełnione do chwili odstąpienia. Kwotę tę oblicza się proporcjonalnie: cena Karnetu ilościowego podzielona przez liczbę Wejść, pomnożona przez liczbę wykorzystanych Wejść.
-3. Prawo odstąpienia nie przysługuje, gdy usługa została w pełni wykonana za wyraźną zgodą Konsumenta, który przed rozpoczęciem świadczenia został poinformowany, że po spełnieniu świadczenia utraci prawo odstąpienia (art. 38 ust. 1 pkt 1 ustawy o prawach konsumenta) — dotyczy to w szczególności wykorzystanego Wejścia jednorazowego i w pełni wykorzystanego karnetu.
+2. Akceptując Regulamin przy zakupie online Karnetu ilościowego albo Wejścia jednorazowego, Konsument wyraźnie żąda rozpoczęcia świadczenia usługi przed upływem terminu na odstąpienie od umowy i może korzystać z Uprawnienia od dnia zakupu. Treść żądania, wraz z informacją o utracie prawa odstąpienia po wykonaniu usługi w całości, jest częścią pola akceptacji Regulaminu w podsumowaniu zamówienia. Konsument, który nie chce składać takiego żądania, może kupić Karnet ilościowy albo Wejście jednorazowe na strzelnicy (§ 6 ust. 2). Jeżeli Konsument odstąpi od umowy, zapłaci za usługi spełnione do chwili odstąpienia. Kwotę tę oblicza się proporcjonalnie: cena Karnetu ilościowego podzielona przez liczbę Wejść, pomnożona przez liczbę wykorzystanych Wejść.
+3. Prawo odstąpienia nie przysługuje, gdy usługa została w pełni wykonana za wyraźną zgodą Konsumenta (ust. 2), który przed rozpoczęciem świadczenia został poinformowany, że po spełnieniu świadczenia utraci prawo odstąpienia (art. 38 ust. 1 pkt 1 ustawy o prawach konsumenta) — dotyczy to w szczególności wykorzystanego Wejścia jednorazowego i w pełni wykorzystanego karnetu.
 4. Prawo odstąpienia nie przysługuje w odniesieniu do **Wejściówek**, ponieważ są to usługi związane z wydarzeniami sportowymi lub rekreacyjnymi, dla których w umowie oznaczono dzień świadczenia (art. 38 ust. 1 pkt 12 ustawy o prawach konsumenta).
 5. Ustawowe prawo odstąpienia nie dotyczy umów zawartych na miejscu, w strzelnicy.
 6. Aby odstąpić od umowy, Konsument składa oświadczenie: przez funkcję „Odstąp od umowy” w Koncie, e-mailem na adres z § 1 ust. 3 albo pisemnie na adres Sprzedawcy. Może skorzystać ze wzoru w Załączniku nr 1, ale nie jest to obowiązkowe. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.

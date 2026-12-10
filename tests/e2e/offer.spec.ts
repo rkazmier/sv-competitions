@@ -98,21 +98,22 @@ test.describe('zalogowany', () => {
     // #154: regulamin w nowej karcie — zamówienie zostaje otwarte
     await expect(page.getByRole('link', { name: 'regulamin sprzedaży' })).toHaveAttribute('target', '_blank');
 
-    // SPEC-012 AC-2: przycisk nieaktywny do zaznaczenia obu wymaganych checkboxów (AC-1, AC-6).
+    // SPEC-012 AC-2: przycisk nieaktywny do zaznaczenia checkboxa regulaminu, który przy karnecie zawiera zgodę (AC-1, AC-6).
     const pay = page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' });
     await expect(pay).toBeDisabled();
     await expect(page.getByText('Zaznacz wymagane pola (*), aby zamówić.')).toBeVisible();
     const { data: version } = await admin().rpc('current_sales_terms_version');
     const terms = page.getByLabel(/Akceptuję regulamin sprzedaży/);
+    const consent =
+      ' i chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia. *';
     if (version) {
       const [y, m, d] = (version as string).split('-');
-      await expect(terms).toHaveAccessibleName(`Akceptuję regulamin sprzedaży (obowiązuje od ${Number(d)}.${m}.${y}) *`);
+      await expect(terms).toHaveAccessibleName(`Akceptuję regulamin sprzedaży (obowiązuje od ${Number(d)}.${m}.${y})${consent}`);
+    } else {
+      await expect(terms).toHaveAccessibleName(`Akceptuję regulamin sprzedaży${consent}`);
     }
+    await expect(page.getByRole('checkbox', { name: /^Chcę korzystać/ })).toHaveCount(0); // bez osobnego checkboxa zgody
     await terms.check();
-    await expect(pay).toBeDisabled();
-    const consent = page.getByLabel(/Chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy\./);
-    await expect(page.getByText('Bez tej zgody kupisz karnet na strzelnicy.')).toBeVisible();
-    await consent.check();
     await expect(pay).toBeEnabled();
 
     // AC-8 (bez Tpay): `payments-create` zwraca adres bramki, przeglądarka tam przechodzi.
@@ -136,7 +137,6 @@ test.describe('zalogowany', () => {
     await page.route('**/functions/v1/payments-create', (route) => route.fulfill({ status: 409, json: { error: 'terms_changed' } }));
     await page.goto(`/oferta/zamowienie/?product=${item.id}`);
     await page.getByLabel(/Akceptuję regulamin sprzedaży/).check();
-    await page.getByLabel(/Chcę korzystać z karnetu/).check();
     await page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' }).click();
     await expect(
       page.getByText('Regulamin sprzedaży właśnie się zmienił. Zapoznaj się z nową wersją i zaakceptuj ją ponownie.'),
@@ -165,7 +165,6 @@ test.describe('zalogowany', () => {
     await page.route('**/functions/v1/payments-create', (route) => route.fulfill({ status: 502, json: { error: 'payment_failed' } }));
     await page.goto(`/oferta/zamowienie/?product=${item.id}`);
     await page.getByLabel(/Akceptuję regulamin sprzedaży/).check();
-    await page.getByLabel(/Chcę korzystać z karnetu/).check();
     await page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' }).click();
     await expect(page.getByText('Nie udało się rozpocząć płatności. Spróbuj ponownie.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' })).toBeEnabled();

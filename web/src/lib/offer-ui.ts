@@ -209,13 +209,12 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
   };
   if (!(await loadTermsVersion())) return stop(t('offer.loadError'));
 
-  // SPEC-012 AC-6: zgoda przy karnecie i wejściu jednorazowym; przy wejściówce — informacja o braku odstąpienia.
+  // SPEC-012 AC-6: przy karnecie i wejściu jednorazowym ten sam checkbox co akceptacja regulaminu zawiera
+  // żądanie korzystania przed upływem 14 dni; przy wejściówce — informacja o braku odstąpienia.
   const terms = el<HTMLInputElement>(form, '#o-terms');
-  const consent = el<HTMLInputElement>(form, '#o-consent');
   const consentNeeded = needsConsent({ kind: productId ? 'product' : 'ticket' });
-  for (const part of form.querySelectorAll<HTMLElement>('[data-consent]')) part.hidden = !consentNeeded;
+  el(form, '[data-consent]').hidden = !consentNeeded;
   el(form, '[data-ticket-note]').hidden = consentNeeded;
-  consent.required = consentNeeded;
 
   // SPEC-012 AC-2: „Zamawiam i płacę” nieaktywny do zaznaczenia wymaganych checkboxów; SPEC-004 AC-6 — także
   // dopóki zaznaczona faktura nie ma potwierdzonych danych.
@@ -223,13 +222,12 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
   const checksHint = el(form, '[data-checks-hint]');
   let invoiceBlocked = false;
   const sync = () => {
-    const checked = canOrder({ terms: terms.checked, consent: consentNeeded ? consent.checked : null });
+    const checked = canOrder({ terms: terms.checked });
     pay.disabled = !checked || invoiceBlocked;
     checksHint.hidden = checked;
     payHint.hidden = !invoiceBlocked;
   };
   terms.addEventListener('change', sync);
-  consent.addEventListener('change', sync);
   // SPEC-004 AC-1: zapisane `billing_details` jako podpowiedź (RLS: własny wiersz).
   const invoice = bindInvoiceFields(form, supabase, (control) => {
     invoiceBlocked = control.wanted() && !control.value();
@@ -262,7 +260,7 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
           ...(details ? { invoice: details } : {}),
           // SPEC-012 AC-3, AC-8.
           terms_version: termsVersion,
-          consent: consentNeeded && consent.checked,
+          consent: consentNeeded && terms.checked,
         },
       });
       if (!result.error && result.data?.payment_url) return window.location.assign(result.data.payment_url);

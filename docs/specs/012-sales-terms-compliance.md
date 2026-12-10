@@ -18,7 +18,7 @@ Oferta to karnety ilościowe, wejścia jednorazowe i wejściówki — karnety cz
 
 **W zakresie:**
 1. Wersja regulaminu przy zamówieniu online (`orders.terms_version`) i archiwum wersji PDF (§ 13 ust. 1).
-2. Obowiązkowa zgoda na korzystanie przed upływem 14 dni przy zakupie online karnetu lub wejścia jednorazowego (1-A; § 8 ust. 2–3).
+2. Obowiązkowa zgoda na korzystanie przed upływem 14 dni przy zakupie online karnetu lub wejścia jednorazowego (1-A; § 8 ust. 2–3) — od 2026-12-10 w jednym checkboxie razem z akceptacją regulaminu (decyzja właściciela, AC-6).
 3. Przycisk „Zamawiam i płacę {kwota}” (art. 17 ust. 3 ustawy o prawach konsumenta).
 4. Własne e-maile aplikacji przez SMTP skrzynki sprzedawcy (2-A, ADR-0009): potwierdzenie opłaconego zamówienia online
    z PDF regulaminu w załączniku (3-A; § 5 ust. 6, art. 21). Zmienia decyzję SPEC-003 11-A.
@@ -61,7 +61,7 @@ Status płatności i zwrotu zmienia nadal tylko `payments-notify` / `payments-re
 ### US-1: Jako klient chcę wiedzieć, na jaki regulamin się zgodziłem (pkt 1, 3)
 - **AC-1**: Given podsumowanie zamówienia (`/oferta/zamowienie/`) When je oglądam Then checkbox brzmi „Akceptuję regulamin sprzedaży (obowiązuje od 1.01.2027)”*
   — link „regulamin sprzedaży” otwiera w nowej karcie stronę regulaminu, a data to `effective_from` bieżącej wersji (Europe/Warsaw, dzień zamówienia).
-- **AC-2**: Given podsumowanie When patrzę na przycisk Then brzmi „Zamawiam i płacę 120,00 zł” (zamiast „Zapłać 120,00 zł”); nieaktywny do zaznaczenia wymaganych checkboxów.
+- **AC-2**: Given podsumowanie When patrzę na przycisk Then brzmi „Zamawiam i płacę 120,00 zł” (zamiast „Zapłać 120,00 zł”); nieaktywny do zaznaczenia checkboxa regulaminu.
 - **AC-3**: Given klikam „Zamawiam i płacę” When `payments-create` tworzy zamówienie Then zapisuje `orders.terms_version` = `effective_from` wersji, którą
   przeglądarka pokazała (pole `terms_version` w żądaniu); gdy to nie jest bieżąca wersja → 409 `terms_changed` i komunikat
   „Regulamin sprzedaży właśnie się zmienił. Zapoznaj się z nową wersją i zaakceptuj ją ponownie.” (podsumowanie pobiera wersję na nowo).
@@ -71,11 +71,12 @@ Status płatności i zwrotu zmienia nadal tylko `payments-notify` / `payments-re
   oraz — gdy była zgoda — „Zgoda na korzystanie przed upływem 14 dni: 2.01.2027 14:05”.
 
 ### US-2: Jako sprzedawca chcę zgody na rozpoczęcie świadczenia przed upływem 14 dni (pkt 2, decyzja 1-A)
-- **AC-6**: Given podsumowanie zakupu online karnetu ilościowego lub wejścia jednorazowego When je oglądam Then widzę drugi wymagany checkbox
-  „Chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.”*
-  oraz pod nim „Bez tej zgody kupisz karnet na strzelnicy.”; dla wejściówki checkboxa nie ma, jest tekst „Wejściówki na wydarzenia nie podlegają odstąpieniu od umowy.”.
+- **AC-6**: Given podsumowanie zakupu online karnetu ilościowego lub wejścia jednorazowego When je oglądam Then checkbox z AC-1 brzmi
+  „Akceptuję regulamin sprzedaży (obowiązuje od 1.01.2027) i chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.”*
+  — jeden checkbox, bez osobnej zgody (decyzja właściciela 2026-12-10: akceptacja regulaminu = żądanie z § 8 ust. 2; treść żądania widoczna w etykiecie, art. 15 ust. 3 upk);
+  dla wejściówki checkbox ma tylko treść z AC-1, a pod nim jest tekst „Wejściówki na wydarzenia nie podlegają odstąpieniu od umowy.”.
 - **AC-7**: Given zakup produktu bez zgody (żądanie z pominięciem przeglądarki) When trafia do `payments-create` Then 400 `consent_required`, zamówienie nie powstaje.
-- **AC-8**: Given zgoda zaznaczona When powstaje zamówienie Then `orders.early_performance_consent_at` = czas serwera (`now()`); dla wejściówki, sprzedaży na miejscu i prezentu — `null`.
+- **AC-8**: Given checkbox z AC-6 zaznaczony (przeglądarka wysyła `consent: true`) When powstaje zamówienie Then `orders.early_performance_consent_at` = czas serwera (`now()`); dla wejściówki, sprzedaży na miejscu i prezentu — `null`.
 
 ### US-3: Jako klient chcę dostać potwierdzenie zamówienia e-mailem (pkt 1, decyzje 2-A, 3-A)
 - **AC-9**: Given zamówienie Tpay przechodzi w `paid` When `payments-notify` zrealizuje zamówienie Then w tej samej transakcji powstaje wpis w `email_outbox`
