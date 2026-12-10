@@ -13,12 +13,10 @@ describe('SPEC-012 US-1: wersja regulaminu', () => {
     expect(termsVersionSuffix(null)).toBe('');
   });
 
-  it('AC-2: „Zamawiam i płacę 120,00 zł”, nieaktywny do zaznaczenia wymaganych checkboxów', () => {
+  it('AC-2: „Zamawiam i płacę 120,00 zł”, nieaktywny do zaznaczenia checkboxa regulaminu', () => {
     expect(t('offer.pay', { amount: formatPrice(12000) })).toBe(`Zamawiam i płacę 120,00${NBSP}zł`);
-    expect(canOrder({ terms: false, consent: true })).toBe(false);
-    expect(canOrder({ terms: true, consent: false })).toBe(false);
-    expect(canOrder({ terms: true, consent: true })).toBe(true);
-    expect(canOrder({ terms: true, consent: null })).toBe(true);
+    expect(canOrder({ terms: false })).toBe(false);
+    expect(canOrder({ terms: true })).toBe(true);
   });
 
   it('AC-3: komunikat terms_changed', () => {
@@ -51,17 +49,16 @@ describe('SPEC-012 US-1: wersja regulaminu', () => {
 });
 
 describe('SPEC-012 US-2: zgoda na korzystanie przed upływem 14 dni', () => {
-  it('AC-6: zgoda przy karnecie i wejściu jednorazowym, przy wejściówce — informacja', () => {
+  it('AC-6: przy karnecie i wejściu jednorazowym zgoda w checkboxie regulaminu, przy wejściówce — informacja', () => {
     expect(needsConsent({ kind: 'product' })).toBe(true);
     expect(needsConsent({ kind: 'ticket' })).toBe(false);
-    expect(t('offer.consent')).toBe(
-      'Chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
+    expect(`${t('offer.acceptTerms')} ${t('offer.salesTermsLink')}${termsVersionSuffix('2027-01-01')} ${t('offer.termsConsent')}`).toBe(
+      'Akceptuję regulamin sprzedaży (obowiązuje od 1.01.2027) i chcę korzystać z karnetu przed upływem 14 dni na odstąpienie od umowy. Wiem, że po wykorzystaniu usługi w całości tracę prawo odstąpienia.',
     );
-    expect(t('offer.consentHint')).toBe('Bez tej zgody kupisz karnet na strzelnicy.');
     expect(t('offer.ticketNoWithdrawal')).toBe('Wejściówki na wydarzenia nie podlegają odstąpieniu od umowy.');
   });
 
   it('AC-7: komunikat consent_required', () => {
-    expect(t('offer.consentRequired')).toBe('Zaznacz zgodę na korzystanie przed upływem 14 dni.');
+    expect(t('offer.consentRequired')).toBe('Zaakceptuj regulamin sprzedaży wraz z żądaniem korzystania przed upływem 14 dni.');
   });
 });

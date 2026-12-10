@@ -120,8 +120,8 @@ test.describe('zalogowany — podsumowanie wejściówki', () => {
     });
     await page.goto(`/oferta/zamowienie/?event=${event.id}`);
     await expect(page.getByText(`Wejściówka: ${event.name}`, { exact: true })).toBeVisible();
-    // SPEC-012 AC-6: wejściówka — bez checkboxa zgody, z informacją o braku odstąpienia.
-    await expect(page.getByLabel(/Chcę korzystać z karnetu/)).toBeHidden();
+    // SPEC-012 AC-6: wejściówka — checkbox regulaminu bez zgody, z informacją o braku odstąpienia.
+    await expect(page.getByLabel(/Akceptuję regulamin sprzedaży/)).not.toHaveAccessibleName(/chcę korzystać z karnetu/);
     await expect(page.getByText('Wejściówki na wydarzenia nie podlegają odstąpieniu od umowy.')).toBeVisible();
     await page.getByLabel(/Akceptuję regulamin sprzedaży/).check();
     await page.getByRole('button', { name: 'Zamawiam i płacę 50,00 zł' }).click();
