@@ -1,16 +1,25 @@
 ---
 /**
- * Treść regulaminu strzelnicy (#39) pokazywana przed podpisem przy wpisie do książki (SPEC-005 AC-13).
+ * Treść regulaminu strzelnicy (#39) pokazywana przed podpisem przy wpisie do książki (SPEC-005 AC-13)
+ * i na publicznej stronie `/regulamin-strzelnicy/` (SPEC-014 §6.8, AC-32).
  * Źródło: `rangeSign.rulesBody` w i18n; format opisuje `rulesChapters`.
  */
 import { t } from '../i18n';
 import { rulesChapters } from '../lib/range-rules';
+
+interface Props {
+  /** Poziom nagłówków rozdziałów: 4 w książce pobytu (pod H3 sekcji), 2 na osobnej stronie (pod H1). */
+  headingLevel?: 2 | 4;
+}
+
+const { headingLevel = 4 } = Astro.props;
+const Heading = `h${headingLevel}` as const;
 ---
 <div class="range-rules">
   {
     rulesChapters(t('rangeSign.rulesBody')).map((chapter) => (
       <>
-        {chapter.title && <h4>{chapter.title}</h4>}
+        {chapter.title && <Heading>{chapter.title}</Heading>}
         {chapter.points.map((point) => <p>{point}</p>)}
       </>
     ))
@@ -21,6 +30,12 @@ import { rulesChapters } from '../lib/range-rules';
   .range-rules h4 {
     margin: var(--space-3) 0 var(--space-2);
     font-size: var(--text-base);
+  }
+
+  /* Osobna strona: rozdziały wyraźnie oddzielone od poprzedniej treści (DESIGN.md → Odstępy). */
+  .range-rules h2 {
+    margin: var(--space-6) 0 var(--space-3);
+    font-size: var(--text-h3);
   }
 
   .range-rules p {

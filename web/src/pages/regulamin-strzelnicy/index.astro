@@ -1,0 +1,24 @@
+---
+/**
+ * Regulamin strzelnicy (SPEC-014 §6.8, AC-32, AC-34): publiczna, indeksowana strona z tą samą treścią
+ * co w książce pobytu (`rangeSign.rulesBody` przez `RangeRulesText`), rozdziały jako H2.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RangeRulesText from '../../components/RangeRulesText.astro';
+import { t } from '../../i18n';
+---
+<BaseLayout title={t('rangeRulesPage.title')} description={t('rangeRulesPage.description')}>
+  <section class="section">
+    <div class="container range-rules-page">
+      <h1>{t('rangeRulesPage.title')}</h1>
+      <RangeRulesText headingLevel={2} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .range-rules-page {
+    max-width: calc(var(--container-narrow) + 2 * var(--container-pad));
+    overflow-wrap: anywhere; /* długie słowa na 320 px */
+  }
+</style>
