@@ -188,7 +188,31 @@ a:hover {
   display: none !important;
 }
 
-/* ---- Przyciski i formularze (panel) ---- */
+/*
+ * ---- Powierzchnia ciemna (SPEC-014 §6.5): `.on-dark` na kontenerze przełącza warianty komponentów ----
+ * Tło (`dark`, `gunmetal`, półprzezroczyste) ustawia sam kontener.
+ */
+
+.on-dark {
+  color: var(--color-on-dark);
+}
+
+.on-dark a:not(.button) {
+  color: var(--color-on-dark);
+  text-decoration-thickness: 1px;
+}
+
+.on-dark a:not(.button):hover {
+  color: var(--color-on-dark);
+  text-decoration-thickness: 2px;
+}
+
+/* AC-38: focus 3 px — na ciemnym mosiądz (`highlight`), na jasnym `text` (reguła globalna wyżej) */
+.on-dark :focus-visible {
+  outline: var(--focus-ring-dark);
+}
+
+/* ---- Przyciski i formularze ---- */
 
 .button {
   display: inline-flex;
@@ -199,19 +223,19 @@ a:hover {
   min-width: var(--tap-target);
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-text);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-strong);
   text-decoration: none;
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-text-muted);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .button:hover {
-  color: var(--color-accent-hover);
+  color: var(--color-text);
   background: var(--color-surface-alt);
 }
 
@@ -223,7 +247,40 @@ a:hover {
 
 .button-primary:hover {
   background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
   color: var(--color-on-accent);
+}
+
+/* AC-41: przyciski główne w hero, Ofercie i pasku akcji ≥ 48 px */
+.button-lg,
+.on-dark .button-primary,
+.sticky-bar .button {
+  min-height: var(--tap-target-lg);
+  padding-inline: var(--space-5);
+}
+
+.on-dark .button {
+  background: transparent;
+  color: var(--color-on-dark);
+  border-color: var(--color-line-dark-strong);
+}
+
+.on-dark .button:hover {
+  background: transparent;
+  color: var(--color-on-dark);
+  border-color: var(--color-highlight);
+}
+
+.on-dark .button-primary {
+  background: var(--color-highlight);
+  color: var(--color-dark);
+  border-color: var(--color-highlight);
+}
+
+.on-dark .button-primary:hover {
+  background: var(--color-brass-light);
+  color: var(--color-dark);
+  border-color: var(--color-brass-light);
 }
 
 .button:disabled {
@@ -272,11 +329,17 @@ a:hover {
 .tag {
   display: inline-block;
   padding: 0 var(--space-2);
-  color: var(--color-text-muted);
+  color: var(--color-tag-text);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-strong);
   background: var(--color-surface-alt);
   border-radius: var(--radius-sm);
+}
+
+/* „Zawody Steel Valley” — grafit + jasny mosiądz (na jasnym i ciemnym tle) */
+.tag-brand {
+  color: var(--color-brass-light);
+  background: var(--color-accent);
 }
 
 .card-list {
@@ -292,6 +355,171 @@ a:hover {
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
+}
+
+/* Ciemna karta (Karnet w Ofercie, karta karnetu): głębia z koloru i linii, bez cienia */
+.card-dark {
+  position: relative;
+  padding: var(--space-4);
+  background: var(--color-gunmetal);
+  color: var(--color-on-dark);
+  border: var(--border-width) solid var(--color-line-dark);
+  border-radius: var(--radius-lg);
+}
+
+/* ---- Etykiety sekcji ---- */
+
+.eyebrow,
+.section-number {
+  display: block;
+  margin: 0 0 var(--space-3);
+  color: var(--color-brass-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.on-dark .eyebrow,
+.card-dark .eyebrow {
+  color: var(--color-on-dark-label);
+}
+
+.on-dark .eyebrow-highlight {
+  color: var(--color-highlight);
+}
+
+/* ---- Filtr-pigułka (wzorzec: Linear) ---- */
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-strong);
+  white-space: nowrap;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.chip:hover {
+  background: var(--color-surface-alt);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+
+.chip:focus-visible {
+  border-radius: var(--radius-pill);
+}
+
+/* Rząd pigułek: na telefonie przewija się poziomo w swoim kontenerze, nie strona */
+.chip-row {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  list-style: none;
+}
+
+/* ---- Radio-karta (wzorzec: Stripe) — cała karta to <label> z <input type="radio"> ---- */
+
+.radio-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.radio-card input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-highlight);
+}
+
+.radio-card:has(:checked) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+
+/* Focus z klawiatury widoczny na całej karcie (strzałki zmieniają wybór natywnie) */
+.radio-card:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.radio-card input[type='radio']:focus-visible {
+  outline: none;
+}
+
+/* ---- Przyklejony pasek akcji na telefonie (wzorzec: Stripe) ---- */
+
+.sticky-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--container-pad) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.sticky-bar .button {
+  flex: 1;
+}
+
+/* Widoczny pasek nie zasłania fokusu ani kotwic (wysokość: przycisk 48 px + padding + safe area) */
+html:has(.sticky-bar:not([hidden])) {
+  scroll-padding-bottom: calc(var(--tap-target-lg) + 2 * var(--space-3) + env(safe-area-inset-bottom));
+}
+
+/* §7: przy dużym powiększeniu tekstu pasek nie może zabrać ekranu — przestaje być przyklejony */
+@media (max-height: 30rem) {
+  .sticky-bar {
+    position: static;
+  }
+}
+
+/* §7: druk — ciemne powierzchnie jako białe z czarnym tekstem */
+@media print {
+  .on-dark,
+  .card-dark {
+    background: var(--color-surface) !important;
+    color: var(--color-text) !important;
+  }
+
+  .on-dark a:not(.button),
+  .on-dark .eyebrow {
+    color: var(--color-text) !important;
+  }
 }
 
 /* ---- Logowanie i rejestracja (SPEC-002 AC-1…AC-6) ---- */

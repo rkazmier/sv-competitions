@@ -1,0 +1,56 @@
+---
+/**
+ * Celownik — motyw dekoracyjny (SPEC-014 §6.5, DESIGN.md „Motywy dekoracyjne”): krzyż + 2 okręgi w `highlight`
+ * (krycie 0.3) i kropka `signal` w środku. Tylko na ciemnych kartach (hero, Karnet w Ofercie, karta karnetu) —
+ * nigdy w panelu i książce pobytu. Pomijany przez czytniki ekranu (AC-40).
+ */
+interface Props {
+  /** Dodatkowe klasy (np. pozycja w rogu karty) */
+  class?: string;
+  /** Rozmiar boku w jednostkach CSS (domyślnie 4rem) */
+  size?: string;
+}
+
+const { class: className, size = '4rem' } = Astro.props;
+---
+<svg
+  class:list={['reticle', className]}
+  style={`--reticle-size: ${size}`}
+  viewBox="0 0 64 64"
+  width="64"
+  height="64"
+  aria-hidden="true"
+  focusable="false"
+>
+  <g class="reticle-lines" fill="none" stroke="currentColor" stroke-width="1.5">
+    <circle cx="32" cy="32" r="30" />
+    <circle cx="32" cy="32" r="16" />
+    <path d="M32 0v24M32 40v24M0 32h24M40 32h24" />
+  </g>
+  <circle class="reticle-dot" cx="32" cy="32" r="2.5" />
+</svg>
+
+<style>
+  .reticle {
+    display: block;
+    flex: none;
+    width: var(--reticle-size);
+    height: var(--reticle-size);
+    color: var(--color-highlight);
+    pointer-events: none;
+  }
+
+  .reticle-lines {
+    opacity: 0.3;
+  }
+
+  .reticle-dot {
+    fill: var(--color-signal);
+  }
+
+  @media print {
+    .reticle {
+      display: none;
+    }
+  }
+</style>

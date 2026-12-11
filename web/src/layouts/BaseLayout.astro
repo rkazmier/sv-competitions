@@ -48,8 +48,10 @@ const openGraph: [string, string][] = indexable
     ]
   : [];
 const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
-// Kolor paska przeglądarki = --color-bg z tokens.css (meta nie przyjmuje zmiennych CSS)
-const themeColor = cssTokenValue(tokensCss, 'color-bg');
+// SPEC-014 §6.6: ciemny nagłówek tylko na stronie głównej (leży na hero)
+const headerVariant = Astro.url.pathname === '/' ? 'dark' : 'light';
+// Kolor paska przeglądarki = tło pod nagłówkiem z tokens.css (meta nie przyjmuje zmiennych CSS)
+const themeColor = cssTokenValue(tokensCss, headerVariant === 'dark' ? 'color-dark' : 'color-bg');
 ---
 <!DOCTYPE html>
 <html lang="pl">
@@ -68,7 +70,7 @@ const themeColor = cssTokenValue(tokensCss, 'color-bg');
   </head>
   <body>
     <a class="skip-link" href="#tresc">{t('layout.skipLink')}</a>
-    <SiteHeader navLabel={navLabel}>
+    <SiteHeader navLabel={navLabel} variant={headerVariant}>
       <slot name="nav">
         <ul>
           <li><a href="https://steel-valley.pl">{t('nav.range')}</a></li>

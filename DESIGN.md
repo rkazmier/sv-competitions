@@ -349,6 +349,7 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 ### Przyciski
 - `.button` — drugorzędny. Jasne: tło `{colors.surface}`, tekst `{colors.text}`, linia `{colors.text-muted}`, hover `{colors.surface-alt}`. Ciemne: przezroczysty, tekst `{colors.on-dark}`, linia `{colors.line-dark-strong}`, hover linia `{colors.highlight}`.
 - `.button.button-primary` — główna akcja. Jasne: `{colors.accent}` + `{colors.on-accent}`, hover `{colors.accent-hover}`. Ciemne: `{colors.highlight}` + tekst `{colors.dark}`, hover `{colors.brass-light}`. Jeden na sekcję/formularz.
+- `.button-lg` — przycisk główny w hero, Ofercie i pasku akcji: min. `{spacing.tap-target-lg}` (48 px). Automatycznie dla `.on-dark .button-primary` i `.sticky-bar .button`.
 - `.button-row` — grupa przycisków z zawijaniem, odstęp `--space-2`.
 - Przycisk pozostaje aktywny do chwili wysłania; w trakcie żądania `disabled` + tekst z wielokropkiem („Zapisywanie…”).
 - Akcje → `<button>`, nawigacja → `<a>` (także gdy wygląda jak przycisk: `<a class="button">`).
@@ -369,17 +370,20 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - `.card-list` — pionowa lista kart, odstęp `--space-3`.
 - `.tag` — etykieta kategorii/statusu: `{colors.surface-alt}` + `{colors.tag-text}`, Inter 600 `--text-sm`, `{rounded.sm}`. `.tag-brand` — „Zawody Steel Valley”: `{colors.accent}` + `{colors.brass-light}`.
 - `.chip` — filtr kategorii: `<button aria-pressed>`, `{rounded.pill}`, linia `{colors.border-strong}`, min. 44 px; wybrany (`aria-pressed="true"`): `{colors.accent}` + `{colors.on-accent}`. Rząd pigułek na telefonie przewija się poziomo w swoim kontenerze (`scroll-snap`), filtry ukryte bez JavaScriptu.
-- `.eyebrow` — Mono, wersaliki, `--tracking-wide`; na jasnym `{colors.brass-text}`, na ciemnym `{colors.on-dark-label}` lub `{colors.highlight}`.
+- `.chip-row` — kontener pigułek (`flex`, przewijanie poziome w kontenerze, `scroll-snap`).
+- `.eyebrow` — Mono, wersaliki, `--tracking-wide`; na jasnym `{colors.brass-text}`, na ciemnym `{colors.on-dark-label}`, a z `.eyebrow-highlight` — `{colors.highlight}`.
 - `.section-number` — „01 — Kalendarz strzelnicy”: Mono, `{colors.brass-text}`, nad H2 sekcji.
 - Stan pusty: zdanie w `{colors.text-muted}` mówiące, co będzie i co zrobić („Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.”) — nigdy pusta lista bez komunikatu.
 
 ### Pasek akcji
-- `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Strona ma dolny `padding` równy wysokości paska (nie zasłania stopki). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano.
+- `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Strona ma dolny `padding` równy wysokości paska (nie zasłania stopki); widoczny pasek ustawia `scroll-padding-bottom` (nie zasłania fokusu). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano.
 
 ### Nawigacja
-- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, tekst `{colors.on-dark}`, bieżąca pozycja — linia `{colors.highlight}` pod spodem. Znak ten sam plik na obu tłach.
+- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, tekst `{colors.on-dark}`, bieżąca pozycja — linia `{colors.highlight}` pod spodem, „Zaloguj się” / „Moje konto” obrysowane jak `.button` na ciemnym; `theme-color` = `{colors.dark}`. Znak ten sam plik na obu tłach. Bez `backdrop-filter` tło nieprzezroczyste (`{colors.bg}` / `{colors.gunmetal}`).
+- Ciemny wariant w BaseLayout włącza się automatycznie na `/` (prop `variant` w `SiteHeader`).
 - `PanelLayout` — menu panelu w tym samym nagłówku (slot `nav`).
-- `SiteFooter` — `{colors.dark}`, „Steel Valley Long Range” w Archivo 700, adres, e-mail, linki podkreślone (hover grubsze podkreślenie), copyright `{colors.on-dark-label}`; focus `{colors.highlight}`.
+- `SiteFooter` — `{colors.dark}` + `.on-dark`, „Steel Valley Long Range” w Archivo 700 (`--text-h3`), adres i e-mail (`mailto:`) w `<address>`, linki (Regulamin strzelnicy, Regulamin sprzedaży, Polityka prywatności, Godziny otwarcia, steel-valley.pl) podkreślone, min. 44 px (hover grubsze podkreślenie), copyright `{colors.on-dark-label}`; focus `{colors.highlight}`. Telefon: jedna kolumna; od 48rem dwie (marka + adres | linki).
+- `Reticle.astro` — celownik (patrz „Motywy dekoracyjne”); props `class` (pozycja w rogu karty) i `size` (domyślnie 4rem). Ukryty przy druku.
 - Link „Przejdź do treści” jako pierwszy element strony.
 
 ### Focus
