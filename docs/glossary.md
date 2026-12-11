@@ -125,3 +125,14 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | --- | --- | --- |
 | Informacja o przetwarzaniu danych osobowych (klauzula) | `privacy notice` (`privacy.body`) | Skrócona informacja RODO przy rejestracji, pierwszym logowaniu i wpisie bez konta; zgodna z polityką prywatności |
 | Polityka prywatności | `privacy policy` (`privacyPolicy`) | Pełny opis przetwarzania danych w serwisie pod `/polityka-prywatnosci/`, z datą „Obowiązuje od” |
+| Regulamin strzelnicy | `range rules` (`/regulamin-strzelnicy/`) | Regulamin użytkowania strzelnicy; publiczna strona i ta sama treść przed podpisem w książce pobytu (SPEC-014) |
+
+## Wygląd (SPEC-014, ADR-0011)
+
+| PL (UI) | EN (kod) | Definicja |
+| --- | --- | --- |
+| Pasek statusu strzelnicy | `range status bar` | Pasek pod hero strony głównej: dziś otwarte/zamknięte z godzinami, adres, liczba wydarzeń w miesiącu, link do regulaminu strzelnicy |
+| Najbliższe zawody | `next competition` | Karta w hero: najbliższe opublikowane zawody (nazwa, dyscyplina, data, start) z linkiem do strony zawodów |
+| Karta karnetu | `pass card` | Ciemna karta w Moim koncie: uprawnienie wygasające najwcześniej, licznik wejść, ważność, kod QR konta |
+| Filtr kategorii | `category filter` (`.chip`) | Pigułka nad kalendarzem zawężająca wpisy do zawodów Steel Valley albo jednej kategorii wydarzeń |
+| Powierzchnia ciemna / jasna | `on-dark` / domyślna | Tryb wyglądu wynikający z miejsca: ciemny w częściach wizerunkowych, jasny w roboczych |
