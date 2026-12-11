@@ -77,6 +77,8 @@ describe('nagłówek (SPEC-014 §6.6)', () => {
     const dark = await container.renderToString(SiteHeader, { props: { navLabel: 'Menu', variant: 'dark' } });
     expect(dark).toMatch(/<header class="site-header site-header-dark on-dark"[^>]*data-variant="dark"/);
     expect(rule(headerSource, '.site-header-dark')).toContain('background: var(--color-header-bg-dark)');
+    // „LONG RANGE” czytelny także, gdy przyklejony nagłówek jest nad jasną treścią
+    expect(rule(headerSource, '.site-header-dark .wordmark-secondary')).toContain('color: var(--color-on-dark)');
   });
 
   it('BaseLayout: ciemny nagłówek tylko na /', async () => {

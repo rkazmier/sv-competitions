@@ -153,6 +153,19 @@ describe('kontrast (SPEC-014 §6.4)', () => {
     expect(contrast(token(`color-${fg}`), token(`color-${bg}`))).toBeGreaterThanOrEqual(3);
   });
 
+  it('ciemny przyklejony nagłówek nad jasną treścią: tekst on-dark ≥ 4,5:1', () => {
+    // `--color-header-bg-dark` = dark 70 % nad najjaśniejszym tłem pod spodem (surface, biel)
+    const over = (fg: string, bg: string, alpha: number) =>
+      '#' +
+      [1, 3, 5]
+        .map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)))
+        .map((c) => c.toString(16).padStart(2, '0'))
+        .join('');
+    const background = over(token('color-dark'), token('color-surface'), 0.7);
+    expect(contrast(token('color-on-dark'), background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('color-on-dark-label'), background)).toBeLessThan(4.5); // dlatego nie w nagłówku
+  });
+
   it('AC-2: zmierzone wartości z §6.4 (kontrola obliczeń)', () => {
     const measured: [string, string, number][] = [
       ['text', 'bg', 16.0],

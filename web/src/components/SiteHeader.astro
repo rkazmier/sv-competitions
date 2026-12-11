@@ -167,12 +167,21 @@ const { navLabel, variant = 'light' } = Astro.props;
     color: var(--color-on-dark);
   }
 
+  /*
+   * Przyklejony nagłówek (`dark` 70 %) bywa nad jasną treścią — `on-dark-label` ma wtedy ok. 2,4:1.
+   * `on-dark` zachowuje ≥ 4,5:1 także nad białym tłem (test: tokens.test.ts).
+   */
   .site-header-dark .wordmark-secondary {
-    color: var(--color-on-dark-label);
+    color: var(--color-on-dark);
   }
 
+  /* Hover: mosiężna linia zamiast mosiężnego tekstu (tekst mosiężny nad jasną treścią ma ok. 3:1) */
   .site-header-dark .brand:hover .wordmark-primary {
-    color: var(--color-highlight);
+    color: var(--color-on-dark);
+    text-decoration: underline;
+    text-decoration-color: var(--color-highlight);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
   }
 
   .site-header-dark .site-nav :global(a:hover),
