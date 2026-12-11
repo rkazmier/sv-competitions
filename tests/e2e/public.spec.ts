@@ -37,7 +37,7 @@ test.describe('kalendarz /', () => {
     await page.goto('/');
 
     const currentMonth = page.locator('section.calendar-month').first();
-    // SPEC-014 §6.7: miesiące jako H3 pod H2 „Kalendarz strzelnicy”
+    // SPEC-014 §6.7: miesiące jako H3 pod H2 „Kalendarz”
     await expect(currentMonth.getByRole('heading', { level: 3 })).toHaveText(formatMonthHeading(todayInWarsaw()));
     await expect(currentMonth.locator('article').first()).toContainText(ongoing.name);
 
@@ -68,8 +68,9 @@ test.describe('kalendarz /', () => {
     await expect(item).toContainText(formatDateRange(a.starts_on, a.ends_on));
     await expect(item).toContainText('Dyscyplina przykładowa');
     await expect(item.getByRole('link', { name: /Szczegóły zawodów/ })).toHaveAttribute('href', `/zawody/${a.slug}/`);
-    const border = await item.evaluate((el) => getComputedStyle(el).borderLeftColor);
-    expect(border).toBe('rgb(201, 161, 90)'); // --color-highlight #c9a15a (SPEC-014 §6.1)
+    // SPEC-014 AC-17: wyróżnienie zawodów to tag `.tag-brand` — grafit + jasny mosiądz (zamiast lewej krawędzi karty)
+    const tag = await item.locator('.entry-kind').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+    expect(tag).toEqual(['rgb(18, 22, 26)', 'rgb(233, 199, 127)']); // --color-accent #12161a, --color-brass-light #e9c77f
   });
 
   test('AC-43, AC-44: karta wydarzenia — kategoria, opis w akapitach, link zewnętrzny w nowej karcie', async ({ page }) => {

@@ -540,8 +540,21 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     description: 'Regulamin użytkowania strzelnicy Steel Valley w Morawach Wielkich — zasady bezpieczeństwa i obowiązki korzystających.',
   },
   home: {
-    title: 'Kalendarz strzelnicy',
+    title: 'Kalendarz',
     empty: 'Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.',
+    // SPEC-014 §6.7.4: kalendarz — numer sekcji i filtry kategorii (AC-13…AC-16)
+    sectionNumber: '01 — Kalendarz strzelnicy',
+    filtersLabel: 'Filtruj według kategorii',
+    filterAll: 'Wszystkie',
+    filterResult: {
+      one: 'Pokazano {count} wpis.',
+      few: 'Pokazano {count} wpisy.',
+      many: 'Pokazano {count} wpisów.',
+    },
+    filterEmpty: 'Brak wpisów w tej kategorii.',
+    filterReset: 'Pokaż wszystkie',
+    // Eyebrow pod dniem w wierszu wpisu (AC-17): „cze · pon.”
+    entryDayLabel: '{month} · {weekday}',
     // SPEC-014 §6.7: hero (lead — decyzja 4A, #222)
     eyebrow: 'Morawy Wielkie · strzelnica długodystansowa',
     titleLead: 'Precyzja, która zaczyna się',

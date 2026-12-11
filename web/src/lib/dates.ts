@@ -67,3 +67,13 @@ export function formatMonthHeading(value: string): string {
   const text = monthFormat.format(parse(value));
   return text.charAt(0).toLocaleUpperCase(LOCALE) + text.slice(1);
 }
+
+const dayFormat = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', timeZone: 'UTC' });
+const shortMonthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
+
+/** Data w wierszu kalendarza (SPEC-014 AC-17): `2027-06-14` → `{ day: '14', month: 'cze', weekday: 'pon.' }` */
+export function formatDayParts(value: string): { day: string; month: string; weekday: string } {
+  const date = parse(value);
+  return { day: dayFormat.format(date), month: shortMonthFormat.format(date), weekday: weekdayFormat.format(date) };
+}

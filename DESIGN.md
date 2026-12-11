@@ -89,6 +89,12 @@ typography:
     fontSize: 1rem
     fontWeight: 400
     fontFeature: tabular-nums
+  date-day:
+    fontFamily: JetBrains Mono, ui-monospace, monospace
+    fontSize: 2.5rem
+    fontWeight: 500
+    lineHeight: 1
+    fontFeature: tabular-nums
   eyebrow:
     fontFamily: JetBrains Mono, ui-monospace, monospace
     fontSize: clamp(0.6875rem, 0.65rem + 0.2vw, 0.75rem)
@@ -197,6 +203,11 @@ components:
   section-number:
     textColor: "{colors.brass-text}"
     typography: "{typography.eyebrow}"
+  calendar-row:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.border-strong}"
+    dayTypography: "{typography.date-day}"
+    padding: "{spacing.4}"
   site-header:
     backgroundColor: "{colors.bg}"
     borderColor: "{colors.border}"
@@ -281,7 +292,7 @@ Kolory surowe (`#rrggbb`, `rgb(`) istnieją wyłącznie w `tokens.css` (i w plik
 - Fonty self-hosted w `web/public/fonts/` (podzbiór latin + latin-ext, WOFF2, `font-display: swap`, licencje OFL obok plików). Żadnych zewnętrznych domen.
   - **Archivo** (zmienny, osie `wght` 400–700 i `wdth` 100–125) — nagłówki `h1`–`h3`: waga 700, `font-stretch: 118%`, światło -0.02em, `text-wrap: balance`. Preload.
   - **Inter** 400 / 500 / 600 — tekst, etykiety, przyciski, menu (menu panelu też Inter, nie Archivo). Preload tylko 400.
-  - **JetBrains Mono** 400 / 500 + `font-variant-numeric: tabular-nums` — daty, godziny, ceny, numery zamówień, liczniki, eyebrow.
+  - **JetBrains Mono** 400 / 500 + `font-variant-numeric: tabular-nums` — daty, godziny, ceny, numery zamówień, liczniki, eyebrow; dzień w wierszu kalendarza `--text-date-day` (40 px, `date-day`).
 - Wagi: 400, 500, 600; 700 wyłącznie dla nagłówków Archivo.
 - Skala płynna (`clamp`, minimum dla 320 px). Tokeny: `--text-display` (tylko H1 strony głównej, interlinia `--leading-display` 1.0), `--text-h1` (H1 pozostałych stron), `--text-h2-display` (H2 sekcji strony głównej i Oferty, interlinia 1.0), `--text-h2`, `--text-h3`, `--text-lg`, `--text-base`, `--text-sm`, `--text-eyebrow`.
 - Archivo się nie wczytał / brak osi `wdth`: nagłówki spadają do Inter — układ nie może się rozpaść (`overflow-wrap: anywhere` w H1 display na 320 px).
@@ -379,6 +390,8 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - `HomeHero` — `{colors.dark}` + `.on-dark`, poziomice terenu w tle (inline SVG `aria-hidden`, linie `{colors.line-dark}`, ucięte do hero). Eyebrow `.eyebrow-highlight`, H1 `--text-display` (interlinia `--leading-display`, `overflow-wrap: anywhere`) z końcówką w `{colors.highlight}` (`.brass`), lead `{colors.on-dark-muted}` `--text-lg` maks. 34rem, `.button-row` z primary (mosiądz) i `.button`. Strzałka „→” po tekście przycisku w `<span aria-hidden="true">`. Od 48rem hero wchodzi pod przyklejony nagłówek (`margin-top: -var(--header-height)` + taki sam `padding-top`); na telefonie nagłówek `dark` jest nieprzezroczysty (`{colors.dark}`) i stoi nad hero — ta sama powierzchnia.
 - Karta „Najbliższe zawody” — `--color-glass-dark` + `backdrop-filter: blur(10px)` (bez wsparcia: `{colors.gunmetal}`), linia `{colors.line-dark}`, `{rounded.lg}`, `Reticle` w prawym górnym rogu. Eyebrow-nagłówek (`h2.eyebrow`), nazwa `h3` `--text-h3` (maks. 3 linie), `.tag` dyscypliny, `<dl>` „Data” / „Start” (etykiety Mono `{colors.on-dark-label}`, wartości Mono `{colors.on-dark}`, linie `{colors.line-dark}` nad i pod; bez „Start” — jedna kolumna), primary „Szczegóły zawodów →”. Pusty stan: ta sama karta z jednym zdaniem `{colors.on-dark-muted}`. Telefon: pod tekstem hero; od 60rem po prawej (`1.3fr 1fr`).
 - `DistanceRuler` — pasmo `{colors.dark}` pod hero, linia i podziałki co 100 m `{colors.line-dark-strong}`, opisy Mono `--text-eyebrow` `{colors.on-dark-label}` (co 200 m; < 30rem tylko 0 / 500 / 1000 m), ostatnia podziałka i opis `{colors.highlight}`. Cała `aria-hidden`; ukryta przy druku.
+- Kalendarz (`#kalendarz`, jasny `{colors.bg}`) — `.section-number` „01 — Kalendarz strzelnicy” nad H2 „Kalendarz” (`--text-h2-display`, interlinia 1.0). Pod nim filtry: `.chip-row` w `role="group"` z `aria-label` („Wszystkie”, „Zawody Steel Valley”, kategorie wydarzeń alfabetycznie), ukryte (`hidden`) do uruchomienia skryptu — bez JS pełna lista. Wynik filtra w `role="status"` (`{colors.text-muted}`, `--text-sm`: „Pokazano 3 wpisy.”); brak wyników — „Brak wpisów w tej kategorii.” + `.button` „Pokaż wszystkie” (fokus wraca na „Wszystkie”). Miesiące bez widocznych wpisów znikają. Miesiąc: H3 + jedna `.card` (`ul`, padding 0) z wierszami.
+- Wiersz kalendarza (`CalendarCard`, `calendar-row`) — siatka: telefon `data | treść`, przycisk pod treścią (w kolumnie treści); od 60rem `data | treść | przycisk` (przycisk wyrównany do prawej). Wiersze oddziela linia `{colors.border-strong}` (tylko między widocznymi). Data: dzień `--text-date-day` (40 px) JetBrains Mono 500 `{colors.text}`, pod nim `.eyebrow` „cze · pon.” (`Intl`, `{colors.brass-text}`) — blok `aria-hidden`, bo pełny termin jest w mecie (`<time>`, Mono `--text-sm` `{colors.text-muted}`). Treść: `.tag-brand` „Zawody Steel Valley” albo `.tag` z kategorią (+ `.tag` „Odwołane” w `{colors.danger}`), nazwa `h4` w stylu `--text-h3`, dyscyplina/opis `{colors.text-muted}`. Przyciski w wierszach to `.button` (drugorzędne) — w sekcji z wieloma wierszami nie ma jednego przycisku głównego. Wariant `standalone` (podgląd w panelu): wiersz sam ma tło, linię `{colors.border}` i `{rounded.lg}` karty. Wzorzec: lista wydarzeń w stylu agendy (Linear — wiersze oddzielone linią zamiast osobnych kart).
 - `RangeStatusBar` — `<section aria-label>` na `{colors.gunmetal}` z liniami `{colors.line-dark}`, `<dl>`: telefon 1 kolumna (linie między pozycjami), od 48rem 4 kolumny (linie pionowe). Etykiety jak eyebrow (`{colors.on-dark-label}`), wartości `{colors.on-dark}`. „Dziś” uzupełnia skrypt (`aria-live="polite"`): kropka `{colors.open}` + „Otwarte · 09:00–18:00” / „Zamknięte” / „ — <nazwa blokady>” (link); bez JS i przy błędzie — link „Godziny otwarcia”. Linki min. 44 px.
 
 ### Pasek akcji

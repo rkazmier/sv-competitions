@@ -46,14 +46,46 @@ describe('karta zawodów w kalendarzu', () => {
   it('AC-44: zawody wyróżnione klasą z akcentem, rodzaj wpisu jako tekst', async () => {
     const html = await container.renderToString(CalendarCard, { props: { entry: competition } });
     expect(html).toMatch(/class="[^"]*entry-card--competition/);
-    expect(html).toMatch(/<p class="entry-kind"[^>]*>Zawody Steel Valley<\/p>/);
+    expect(html).toMatch(/<p class="entry-kind tag tag-brand"[^>]*>Zawody Steel Valley<\/p>/);
+  });
+});
+
+describe('wiersz wpisu kalendarza (SPEC-014)', () => {
+  it('AC-17: data — dzień i eyebrow „miesiąc · dzień tygodnia” (tylko wizualnie), termin w <time>', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { entry: competition } });
+    expect(html).toMatch(/<p class="entry-day" aria-hidden="true"[^>]*><span class="entry-day-number"[^>]*>14<\/span><span class="eyebrow entry-day-label"[^>]*>cze · pon\.<\/span>/);
+    expect(html).toMatch(/<time datetime="2027-06-14"[^>]*>14–15 czerwca 2027<\/time>/);
+    expect(html).not.toContain('<!--');
+  });
+
+  it('AC-17: tag — zawody `.tag-brand`, wydarzenie `.tag` z kategorią; kolejność: data, treść, przycisk', async () => {
+    const comp = await container.renderToString(CalendarCard, { props: { entry: competition } });
+    const ev = await container.renderToString(CalendarCard, { props: { entry: event } });
+    expect(ev).toMatch(/<p class="entry-kind tag"[^>]*>Kategoria Y<\/p>/);
+    expect(ev).not.toContain('tag-brand');
+    for (const html of [comp, ev]) {
+      const order = ['entry-day', 'entry-body', 'entry-name', 'entry-actions'].map((name) => html.indexOf(`class="${name}`));
+      expect(order.every((index, i) => index > (order[i - 1] ?? -1))).toBe(true);
+    }
+  });
+
+  it('AC-17: wydarzenie bez linku i wejściówki — bez kolumny przycisku', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { entry: { ...event, externalUrl: null } } });
+    expect(html).not.toContain('entry-actions');
+  });
+
+  it('AC-17: `standalone` (podgląd w panelu) — wiersz sam jako karta', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { standalone: true } });
+    expect(html).toMatch(/<article[^>]*entry-card--standalone[^>]*hidden/);
+    expect(html).toContain('data-card-day');
+    expect(html).toContain('data-card-day-label');
   });
 });
 
 describe('karta wydarzenia w kalendarzu', () => {
   it('AC-43: kategoria jako etykieta, termin, nazwa, opis w akapitach bez HTML', async () => {
     const html = await container.renderToString(CalendarCard, { props: { entry: event } });
-    expect(html).toMatch(/<p class="entry-kind"[^>]*>Kategoria Y<\/p>/);
+    expect(html).toMatch(/<p class="entry-kind tag"[^>]*>Kategoria Y<\/p>/);
     expect(html).toContain('14 czerwca 2027');
     expect(html).toContain('Dzień otwarty');
     expect(html).not.toContain('<script>');

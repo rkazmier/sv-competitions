@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it, vi } from 'vitest';
+import { t } from '../i18n';
 import type { PublicData } from '../lib/public-data';
 
 // Test strony `/` leży poza src/pages — pliki .ts w pages Astro traktuje jak endpointy.
@@ -55,5 +56,80 @@ describe('kalendarz /', () => {
     expect(html).not.toContain('Kup wejściówkę');
     expect(html).not.toContain('data-ticket-event');
     expect(html).not.toContain('50,00');
+  });
+});
+
+describe('kalendarz / — wiersze i filtry kategorii (SPEC-014)', () => {
+  const event = (id: string, name: string, startsOn: string, category: string): PublicData['events'][number] => ({
+    id,
+    name,
+    starts_on: startsOn,
+    ends_on: null,
+    description: null,
+    external_url: null,
+    status: 'published',
+    category: { name: category },
+  });
+
+  async function render(): Promise<string> {
+    data.competitions = [];
+    data.events = [
+      event('e1', 'Szkolenie', '2999-03-14', 'Szkolenia'),
+      event('e2', 'Dzień otwarty', '2999-04-02', 'Dni otwarte'),
+      event('e3', 'Ćwiczenia', '2999-04-03', 'Ćwiczenia'),
+      event('e4', 'Drugie szkolenie', '2999-04-09', 'Szkolenia'),
+    ];
+    const container = await AstroContainer.create();
+    return container.renderToString(IndexPage);
+  }
+
+  it('§6.7.4: numer sekcji „01 — Kalendarz strzelnicy” nad H2 „Kalendarz”', async () => {
+    const html = await render();
+    expect(t('home.sectionNumber')).toBe(`01${String.fromCharCode(0xa0)}— Kalendarz strzelnicy`);
+    expect(html).toMatch(/<p class="section-number"[^>]*>01\s— Kalendarz strzelnicy<\/p>\s*<h2 id="kalendarz-title"[^>]*>Kalendarz<\/h2>/);
+  });
+
+  it('AC-13: pigułki „Wszystkie”, „Zawody Steel Valley” i kategorie obecne we wpisach (alfabetycznie pl), „Wszystkie” wybrana', async () => {
+    const html = await render();
+    const chips = [...html.matchAll(/<button type="button" class="chip" data-filter="([^"]+)" aria-pressed="(true|false)"[^>]*>([^<]+)<\/button>/g)];
+    expect(chips.map(([, key, , label]) => [key, label])).toEqual([
+      ['all', 'Wszystkie'],
+      ['competition', 'Zawody Steel Valley'],
+      ['category:Ćwiczenia', 'Ćwiczenia'],
+      ['category:Dni otwarte', 'Dni otwarte'],
+      ['category:Szkolenia', 'Szkolenia'],
+    ]);
+    expect(chips.map(([, , pressed]) => pressed)).toEqual(['true', 'false', 'false', 'false', 'false']);
+    expect(html).toMatch(/role="group" aria-label="Filtruj według kategorii"/);
+  });
+
+  it('AC-14: komunikat wyniku filtra w role="status"; wiersze z kluczem filtra', async () => {
+    const html = await render();
+    expect(html).toMatch(/<p class="calendar-filter-status" role="status" data-filter-status/);
+    expect(html.match(/<li data-filter-key="category:Szkolenia"/g)).toHaveLength(2);
+  });
+
+  it('AC-15: przycisk „Pokaż wszystkie” przygotowany i ukryty', async () => {
+    const html = await render();
+    expect(html).toMatch(/<p class="calendar-filter-empty" data-filter-empty hidden[^>]*>\s*<button type="button" class="button" data-filter-reset[^>]*>Pokaż wszystkie<\/button>/);
+  });
+
+  it('AC-16: bez JS filtry ukryte (hidden z buildu), pełna lista widoczna', async () => {
+    const html = await render();
+    expect(html).toMatch(/<div class="calendar-filters" data-calendar-filters hidden/);
+    expect(html.match(/<article class="entry-card/g)).toHaveLength(4);
+    expect(html).not.toMatch(/<li data-filter-key[^>]*hidden/);
+  });
+
+  it('AC-17: wpisy w jednej białej karcie na miesiąc', async () => {
+    const html = await render();
+    expect(html.match(/<ul class="card calendar-entries"/g)).toHaveLength(2);
+  });
+
+  it('AC-36: pusty kalendarz — bez filtrów', async () => {
+    data.events = [];
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(IndexPage);
+    expect(html).not.toContain('data-calendar-filters');
   });
 });

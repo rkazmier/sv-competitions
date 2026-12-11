@@ -1,11 +1,13 @@
 ---
 /**
- * Karta wpisu kalendarza (SPEC-001 AC-42…44): zawody (wyróżnione akcentem, link do strony zawodów)
- * albo wydarzenie (kategoria, opis, link zewnętrzny w nowej karcie). Rodzaj wpisu zawsze jako tekst, nie tylko kolor.
+ * Wiersz wpisu kalendarza (SPEC-014 AC-17; SPEC-001 AC-42…44): data (dzień Mono 40 px + eyebrow miesiąc · dzień tygodnia),
+ * tag (zawody: `.tag-brand` „Zawody Steel Valley”; wydarzenie: `.tag` z kategorią), nazwa, meta (termin, dyscyplina / opis)
+ * i przycisk — po prawej od 60rem, na telefonie pod treścią. Rodzaj wpisu zawsze jako tekst, nie tylko kolor.
+ * Na stronie głównej wiersze leżą w jednej białej `.card` na miesiąc; `standalone` — wiersz sam jako karta (podgląd w panelu).
  * Teksty z bazy przez `{…}` — Astro je escapuje (opis bez HTML).
  *
- * Bez `entry` — pusty wzór karty wydarzenia (ukryty), wypełniany w przeglądarce przez lib/calendar-card-ui.ts
- * (podgląd karty pod formularzem wydarzenia w panelu, AC-53), tylko przez `textContent`.
+ * Bez `entry` — pusty wzór wiersza wydarzenia (ukryty), wypełniany w przeglądarce przez lib/calendar-card-ui.ts
+ * (podgląd pod formularzem wydarzenia w panelu, SPEC-001 AC-53), tylko przez `textContent`.
  *
  * Wydarzenie płatne (SPEC-003 AC-17…AC-19): cena i „Kup wejściówkę”; wolne miejsca, „Wyprzedane”
  * i „Sprzedaż zakończona.” ustawia w przeglądarce lib/event-tickets-ui.ts (nie przy budowaniu).
@@ -13,7 +15,7 @@
 import { t } from '../i18n';
 import type { CalendarEntry } from '../lib/calendar';
 import { competitionPath } from '../lib/competition-page';
-import { formatDateRange } from '../lib/dates';
+import { formatDateRange, formatDayParts } from '../lib/dates';
 import { eventOrderPath } from '../lib/offer';
 import { formatPrice } from '../lib/products';
 import { toParagraphs } from '../lib/text';
@@ -22,9 +24,11 @@ interface Props {
   entry?: CalendarEntry;
   /** Poziom nagłówka nazwy (strona główna: pod nagłówkiem miesiąca h3 — h4) */
   headingLevel?: 2 | 3 | 4;
+  /** Wiersz poza kartą miesiąca — sam ma tło, linię i zaokrąglenie karty */
+  standalone?: boolean;
 }
 
-const { entry, headingLevel = 3 } = Astro.props;
+const { entry, headingLevel = 3, standalone = false } = Astro.props;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const entryKind = entry?.kind ?? 'event';
 const isCompetition = entryKind === 'competition';
@@ -33,59 +37,83 @@ const externalUrl = isCompetition ? null : (entry?.externalUrl ?? null);
 const ticketPrice = isCompetition ? null : (entry?.ticketPrice ?? null);
 // SPEC-012 AC-25: odwołane wydarzenie — plakietka „Odwołane” (tekst, nie tylko kolor) i powód; bez zakupu.
 const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
+const day = entry ? formatDayParts(entry.startsOn) : null;
+const hasActions = !entry || Boolean((isCompetition && entry.slug) || ticketPrice || externalUrl);
 ---
-<article class:list={['entry-card', `entry-card--${entryKind}`, { 'entry-card--cancelled': cancelled }]} data-entry-kind={entryKind} data-calendar-card hidden={!entry}>
-  <p class="entry-kind" data-card-kind>{kind}</p>
-  {cancelled && <p class="tag entry-cancelled" data-card-cancelled>{t('calendarCard.cancelled')}</p>}
-  <Heading class="entry-name" data-card-name>{entry?.name}</Heading>
-  <p class="entry-date"><time datetime={entry?.startsOn} data-card-date>{entry && formatDateRange(entry.startsOn, entry.endsOn)}</time></p>
-  {cancelled && <p class="entry-cancel-reason" data-card-cancel-reason>{t('calendarCard.cancelReason', { reason: entry?.cancelReason ?? '' })}</p>}
-  {isCompetition && entry?.label && <p class="entry-label">{entry.label}</p>}
-  {!isCompetition && toParagraphs(entry?.description).map((paragraph) => <p class="entry-description">{paragraph}</p>)}
-  {!entry && <template data-card-paragraph><p class="entry-description"></p></template>}
-  {isCompetition && entry?.slug && (
-    <a class="button button-primary" href={competitionPath(entry.slug)}>
-      {t('calendarCard.competitionLink')}<span class="visually-hidden">: {entry.name}</span>
-    </a>
-  )}
-  {!isCompetition && (ticketPrice || !entry) && (
-    <div
-      class="entry-ticket"
-      data-card-ticket
-      data-ticket-event={entry?.id}
-      data-ticket-last-day={entry ? (entry.endsOn ?? entry.startsOn) : undefined}
-      data-ticket-capacity={entry?.capacity ? 'true' : undefined}
-      hidden={!ticketPrice}
-    >
-      <p class="entry-price" data-card-price>{ticketPrice && t('calendarCard.ticketPrice', { price: formatPrice(ticketPrice) })}</p>
-      <p data-ticket-seats hidden></p>
-      <a class="button button-primary" href={entry ? eventOrderPath(entry.id) : undefined} data-ticket-buy>
-        {t('calendarCard.buyTicket')}<span class="visually-hidden">: {entry?.name}</span>
-      </a>
-      <button type="button" class="button" disabled data-ticket-sold-out hidden>{t('calendarCard.soldOut')}</button>
-      <p data-ticket-closed hidden>{t('calendarCard.salesClosed')}</p>
+<article
+  class:list={['entry-card', `entry-card--${entryKind}`, { 'entry-card--standalone': standalone }]}
+  data-entry-kind={entryKind}
+  data-calendar-card
+  hidden={!entry}
+>
+  {/* Data powtórzona w mecie (<time>) — blok daty tylko wizualny */}
+  <p class="entry-day" aria-hidden="true">
+    <span class="entry-day-number" data-card-day>{day?.day}</span>
+    <span class="eyebrow entry-day-label" data-card-day-label>{day && t('home.entryDayLabel', { month: day.month, weekday: day.weekday })}</span>
+  </p>
+  <div class="entry-body">
+    <div class="entry-tags">
+      <p class:list={['entry-kind', 'tag', { 'tag-brand': isCompetition }]} data-card-kind>{kind}</p>
+      {cancelled && <p class="tag entry-cancelled" data-card-cancelled>{t('calendarCard.cancelled')}</p>}
     </div>
-  )}
-  {!isCompetition && (externalUrl || !entry) && (
-    <a class="button" href={externalUrl ?? undefined} target="_blank" rel="noopener noreferrer" data-card-link hidden={!externalUrl}>
-      {t('calendarCard.eventLink')}<span class="visually-hidden">: <span data-card-link-name>{entry?.name}</span> {t('calendarCard.newTab')}</span>
-      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"></path>
-      </svg>
-    </a>
-  )}
+    <Heading class="entry-name" data-card-name>{entry?.name}</Heading>
+    <p class="entry-date"><time datetime={entry?.startsOn} data-card-date>{entry && formatDateRange(entry.startsOn, entry.endsOn)}</time></p>
+    {cancelled && <p class="entry-cancel-reason" data-card-cancel-reason>{t('calendarCard.cancelReason', { reason: entry?.cancelReason ?? '' })}</p>}
+    {isCompetition && entry?.label && <p class="entry-label">{entry.label}</p>}
+    {!isCompetition && toParagraphs(entry?.description).map((paragraph) => <p class="entry-description">{paragraph}</p>)}
+    {!entry && <template data-card-paragraph><p class="entry-description"></p></template>}
+  </div>
+  {hasActions && <div class="entry-actions">
+    {isCompetition && entry?.slug && (
+      <a class="button" href={competitionPath(entry.slug)}>
+        {t('calendarCard.competitionLink')}<span class="visually-hidden">: {entry.name}</span>
+      </a>
+    )}
+    {!isCompetition && (ticketPrice || !entry) && (
+      <div
+        class="entry-ticket"
+        data-card-ticket
+        data-ticket-event={entry?.id}
+        data-ticket-last-day={entry ? (entry.endsOn ?? entry.startsOn) : undefined}
+        data-ticket-capacity={entry?.capacity ? 'true' : undefined}
+        hidden={!ticketPrice}
+      >
+        <p class="entry-price" data-card-price>{ticketPrice && t('calendarCard.ticketPrice', { price: formatPrice(ticketPrice) })}</p>
+        <p class="entry-seats" data-ticket-seats hidden></p>
+        <a class="button" href={entry ? eventOrderPath(entry.id) : undefined} data-ticket-buy>
+          {t('calendarCard.buyTicket')}<span class="visually-hidden">: {entry?.name}</span>
+        </a>
+        <button type="button" class="button" disabled data-ticket-sold-out hidden>{t('calendarCard.soldOut')}</button>
+        <p class="entry-seats" data-ticket-closed hidden>{t('calendarCard.salesClosed')}</p>
+      </div>
+    )}
+    {!isCompetition && (externalUrl || !entry) && (
+      <a class="button" href={externalUrl ?? undefined} target="_blank" rel="noopener noreferrer" data-card-link hidden={!externalUrl}>
+        {t('calendarCard.eventLink')}<span class="visually-hidden">: <span data-card-link-name>{entry?.name}</span> {t('calendarCard.newTab')}</span>
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"></path>
+        </svg>
+      </a>
+    )}
+  </div>}
 </article>
 
 <style>
+  /* Telefon: data | treść, przycisk pod treścią; od 60rem: data | treść | przycisk (SPEC-014 §6.7) */
   .entry-card {
     display: grid;
-    gap: var(--space-2);
-    justify-items: start;
-    padding: var(--space-4) var(--space-5);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .entry-card--standalone {
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-    overflow-wrap: anywhere;
   }
 
   .entry-card[hidden],
@@ -93,21 +121,46 @@ const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
     display: none;
   }
 
-  .entry-card > * {
+  .entry-card p {
     margin: 0;
   }
 
-  /* AC-44: zawody wyróżnione akcentem marki (dodatkowo etykieta tekstowa) */
-  .entry-card--competition {
-    border-left: 6px solid var(--color-highlight);
+  .entry-day {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-width: 3.5rem;
   }
 
-  .entry-kind {
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+  .entry-day-number {
+    font-family: var(--font-mono);
+    font-size: var(--text-date-day);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: var(--color-text);
+  }
+
+  .entry-day-label {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .entry-body {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    min-width: 0;
+  }
+
+  .entry-body > * {
+    margin: 0;
+  }
+
+  .entry-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   /* Wygląd nagłówka niezależnie od poziomu (h4 na stronie głównej nie ma stylu globalnego) */
@@ -122,15 +175,26 @@ const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
   }
 
   .entry-date {
-    font-weight: var(--font-weight-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
   }
 
-  .entry-label {
+  .entry-label,
+  .entry-description {
     color: var(--color-text-muted);
   }
 
   .entry-description {
     white-space: pre-line;
+  }
+
+  .entry-actions {
+    display: grid;
+    grid-column: 2;
+    gap: var(--space-2);
+    justify-items: start;
   }
 
   .entry-ticket {
@@ -139,28 +203,40 @@ const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
     justify-items: start;
   }
 
-  .entry-ticket > * {
-    margin: 0;
-  }
-
   .entry-price {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: var(--font-weight-strong);
   }
 
-  .entry-card--cancelled {
-    border-style: dashed;
+  .entry-seats {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
 
   .entry-cancelled {
     color: var(--color-danger);
-    border-color: currentColor;
   }
 
   .entry-cancel-reason {
     font-weight: var(--font-weight-strong);
   }
 
-  .entry-card .button {
-    margin-top: var(--space-2);
+  @media (min-width: 60rem) {
+    .entry-card {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: var(--space-5);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .entry-actions {
+      grid-column: 3;
+      justify-items: end;
+      text-align: end;
+    }
+
+    .entry-ticket {
+      justify-items: end;
+    }
   }
 </style>

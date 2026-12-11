@@ -65,6 +65,7 @@
   --text-h2-display: clamp(2.125rem, 1.5rem + 3vw, 3.5rem);
   --text-h1: clamp(2.125rem, 1.6rem + 2.6vw, 3.75rem);
   --text-display: clamp(2.75rem, 1.6rem + 5.2vw, 5.75rem);
+  --text-date-day: 2.5rem;         /* dzień w wierszu kalendarza (40 px, JetBrains Mono) */
   --leading-display: 1;
   --leading-tight: 1.15;
   --leading-normal: 1.6;

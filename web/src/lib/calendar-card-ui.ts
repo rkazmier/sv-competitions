@@ -4,7 +4,7 @@
  * link tylko `http(s)://` (lib/text.ts `safeExternalUrl`).
  */
 import type { CalendarEntry } from './calendar';
-import { formatDateRange } from './dates';
+import { formatDateRange, formatDayParts } from './dates';
 import { formatPrice } from './products';
 import { t } from '../i18n';
 import { safeExternalUrl, toParagraphs } from './text';
@@ -24,6 +24,10 @@ export function renderEventCard(card: HTMLElement, entry: CalendarEntry | null):
   const date = query<HTMLTimeElement>(card, '[data-card-date]');
   date.dateTime = entry.startsOn;
   date.textContent = formatDateRange(entry.startsOn, entry.endsOn);
+  // SPEC-014 AC-17: blok daty wiersza — dzień i „miesiąc · dzień tygodnia”
+  const day = formatDayParts(entry.startsOn);
+  query<HTMLElement>(card, '[data-card-day]').textContent = day.day;
+  query<HTMLElement>(card, '[data-card-day-label]').textContent = t('home.entryDayLabel', { month: day.month, weekday: day.weekday });
 
   // Akapity opisu: klony wzoru z komponentu (zachowują style karty), tuż przed linkiem.
   for (const old of card.querySelectorAll('.entry-description')) old.remove();
