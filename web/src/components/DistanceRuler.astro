@@ -1,0 +1,94 @@
+---
+/**
+ * Linijka dystansu pod hero (SPEC-014 §6.7 pkt 2): podziałki co 100 m (0–1000 m), opisy Mono `on-dark-label`, ostatni w `highlight`.
+ * Na < 30rem opisy tylko 0, 500 i 1000 m. Motyw dekoracyjny — cała `aria-hidden` (AC-40).
+ */
+import { t } from '../i18n';
+import { RULER_MAX, rulerMarks } from '../lib/home';
+
+const marks = rulerMarks();
+---
+<div class="ruler-band on-dark" aria-hidden="true" data-distance-ruler>
+  <div class="container">
+    <div class="ruler">
+      {marks.map((mark) => (
+        <span
+          class:list={['ruler-mark', { 'ruler-mark--wide': mark.wide, 'ruler-mark--narrow': mark.narrow, 'ruler-mark--last': mark.distance === RULER_MAX }]}
+          style={`--ruler-pos: ${mark.distance / RULER_MAX}`}
+        >
+          {(mark.wide || mark.narrow) && <span class="ruler-label">{t('home.rulerMark', { distance: mark.distance })}</span>}
+        </span>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .ruler-band {
+    background: var(--color-dark);
+    padding-block: 0 var(--space-5);
+  }
+
+  /* Margines na połowę najszerszego opisu po obu stronach — opisy nie wychodzą poza kontener (AC-12) */
+  .ruler {
+    position: relative;
+    height: var(--space-7);
+    margin-inline: var(--space-5);
+    border-top: var(--border-width) solid var(--color-line-dark-strong);
+  }
+
+  .ruler-mark {
+    position: absolute;
+    top: 0;
+    left: calc(var(--ruler-pos) * 100%);
+    width: var(--border-width);
+    height: var(--space-2);
+    background: var(--color-line-dark-strong);
+  }
+
+  .ruler-mark--wide,
+  .ruler-mark--narrow {
+    height: var(--space-3);
+  }
+
+  .ruler-label {
+    position: absolute;
+    top: var(--space-4);
+    left: 0;
+    display: none;
+    color: var(--color-on-dark-label);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  .ruler-mark--narrow .ruler-label {
+    display: block;
+  }
+
+  .ruler-mark--last {
+    background: var(--color-highlight);
+  }
+
+  .ruler-mark--last .ruler-label {
+    color: var(--color-highlight);
+  }
+
+  @media (min-width: 30rem) {
+    .ruler-mark--narrow .ruler-label {
+      display: none;
+    }
+
+    .ruler-mark--wide .ruler-label {
+      display: block;
+    }
+  }
+
+  @media print {
+    .ruler-band {
+      display: none;
+    }
+  }
+</style>

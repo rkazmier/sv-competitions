@@ -1,0 +1,241 @@
+---
+/**
+ * Hero strony głównej (SPEC-014 §6.7 pkt 1, AC-6…AC-9): ciemne tło `dark` z poziomicami terenu, eyebrow, H1 display,
+ * lead (decyzja 4A), przyciski i karta „Najbliższe zawody” (decyzja 1A: bez zapisów i liczby miejsc).
+ * Leży pod ciemnym nagłówkiem (`SiteHeader variant="dark"`) — od 48rem nagłówek jest przyklejony i półprzezroczysty.
+ * Motywy dekoracyjne (poziomice, celownik) pomijane przez czytniki ekranu (AC-40).
+ */
+import { t } from '../i18n';
+import { competitionPath } from '../lib/competition-page';
+import type { NextCompetition } from '../lib/home';
+import Reticle from './Reticle.astro';
+
+interface Props {
+  next: NextCompetition | null;
+}
+
+const { next } = Astro.props;
+---
+<section class="hero on-dark" aria-labelledby="hero-title">
+  <svg
+    class="hero-contours"
+    viewBox="0 0 1200 640"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <g fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M-20 560C160 500 300 540 460 470S760 380 900 420 1120 470 1220 400" />
+      <path d="M-20 500C140 440 290 480 440 410S740 320 890 360 1110 410 1220 340" />
+      <path d="M-20 440C120 380 280 420 420 350S720 260 880 300 1100 350 1220 280" />
+      <path d="M-20 380C110 330 270 360 410 300S700 200 870 240 1090 290 1220 220" />
+      <path d="M560 250C620 200 720 180 800 205S900 260 850 290 700 300 560 250Z" />
+      <path d="M620 245C660 220 730 210 780 225S840 255 810 270 700 275 620 245Z" />
+      <path d="M-20 300C100 260 240 280 380 240S640 130 820 150 1060 190 1220 130" />
+      <path d="M-20 200C120 170 260 190 400 150S660 60 840 70 1080 100 1220 40" />
+    </g>
+  </svg>
+
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow eyebrow-highlight">{t('home.eyebrow')}</p>
+      <h1 id="hero-title" class="hero-title">
+        {t('home.titleLead')}{' '}<span class="brass">{t('home.titleAccent')}</span>
+      </h1>
+      <p class="hero-lead">{t('home.lead')}</p>
+      <div class="button-row">
+        <a class="button button-primary" href="#kalendarz" data-cta-calendar>
+          {t('home.ctaCalendar')}<span aria-hidden="true">{t('home.ctaArrow')}</span>
+        </a>
+        <a class="button" href="/oferta/">{t('home.ctaPass')}</a>
+      </div>
+    </div>
+
+    <section class="next-card" aria-labelledby="next-title" data-next-competition={next ? 'present' : 'empty'}>
+      <Reticle class="next-reticle" size="3.5rem" />
+      <h2 id="next-title" class="eyebrow eyebrow-highlight">{t('home.nextTitle')}</h2>
+      {next ? (
+        <>
+          <h3 class="next-name">{next.name}</h3>
+          {next.discipline && <p class="tag next-discipline">{next.discipline}</p>}
+          <dl class:list={['next-facts', { 'next-facts--with-start': next.start }]}>
+            <div>
+              <dt>{t('home.nextDate')}</dt>
+              <dd><time datetime={next.startsOn}>{next.dateRange}</time></dd>
+            </div>
+            {next.start && (
+              <div data-next-start>
+                <dt>{t('home.nextStart')}</dt>
+                <dd>{next.start}</dd>
+              </div>
+            )}
+          </dl>
+          <a class="button button-primary next-cta" href={competitionPath(next.slug)}>
+            {t('home.nextCta')}<span class="visually-hidden">: {next.name}</span><span aria-hidden="true">{t('home.ctaArrow')}</span>
+          </a>
+        </>
+      ) : (
+        <p class="next-empty" data-next-empty>{t('home.nextEmpty')}</p>
+      )}
+    </section>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-dark);
+    padding-block: var(--space-7) var(--space-section);
+  }
+
+  /* Od 48rem nagłówek jest przyklejony (jeden wiersz, `--header-height`) i leży na hero */
+  @media (min-width: 48rem) {
+    .hero {
+      margin-top: calc(-1 * var(--header-height));
+      padding-top: calc(var(--header-height) + var(--space-8));
+    }
+  }
+
+  .hero-contours {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-line-dark);
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    position: relative;
+    display: grid;
+    gap: var(--space-7);
+    align-items: center;
+  }
+
+  @media (min-width: 60rem) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+
+  .hero-copy > * {
+    margin: 0;
+  }
+
+  .hero-copy .eyebrow {
+    margin-bottom: var(--space-4);
+  }
+
+  .hero-title {
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    color: var(--color-on-dark);
+    overflow-wrap: anywhere;
+  }
+
+  .brass {
+    color: var(--color-highlight);
+  }
+
+  .hero-lead {
+    max-width: 34rem;
+    margin-top: var(--space-5);
+    color: var(--color-on-dark-muted);
+    font-size: var(--text-lg);
+  }
+
+  .hero-copy .button-row {
+    margin-top: var(--space-6);
+  }
+
+  .next-card {
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    min-width: 0;
+    padding: var(--space-5);
+    background: var(--color-glass-dark);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: var(--border-width) solid var(--color-line-dark);
+    border-radius: var(--radius-lg);
+  }
+
+  /* AC-42: bez `backdrop-filter` tło nieprzezroczyste */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .next-card {
+      background: var(--color-gunmetal);
+    }
+  }
+
+  .next-card > * {
+    margin: 0;
+  }
+
+  .next-reticle {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .next-card .eyebrow {
+    padding-right: var(--space-8);
+  }
+
+  /* §7: długa nazwa — maks. 3 linie */
+  .next-name {
+    max-width: 100%;
+    padding-right: var(--space-7);
+    color: var(--color-on-dark);
+    font-size: var(--text-h3);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .next-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    width: 100%;
+    padding-block: var(--space-4);
+    border-block: var(--border-width) solid var(--color-line-dark);
+  }
+
+  .next-facts--with-start {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .next-facts div {
+    min-width: 0;
+  }
+
+  .next-facts dt {
+    color: var(--color-on-dark-label);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .next-facts dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-on-dark);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .next-cta {
+    max-width: 100%;
+  }
+
+  .next-empty {
+    color: var(--color-on-dark-muted);
+  }
+</style>

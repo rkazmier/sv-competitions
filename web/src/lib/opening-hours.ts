@@ -82,6 +82,37 @@ export function exceptionText(exception: HoursException): string {
 /** AC-37: zakres dat wpisu blokady, np. „14–15 czerwca 2027” (nazwa jest linkiem obok). */
 export const blockedDates = (entry: BlockedEntry): string => formatDateRange(entry.starts_on, entry.ends_on);
 
+/** Dzień tygodnia ISO (1 = poniedziałek … 7 = niedziela) dnia `YYYY-MM-DD` — jak `opening_hours.weekday`. */
+export function isoWeekday(day: string): number {
+  const weekday = new Date(Date.parse(`${day}T00:00:00Z`)).getUTCDay();
+  return weekday === 0 ? 7 : weekday;
+}
+
+/**
+ * Stan „Dziś” w pasku statusu strony głównej (SPEC-014 §6.7, AC-10): wyjątek dnia wygrywa z godzinami tygodnia.
+ * `blocked` — wpisy blokady trwające dziś (§7: strzelnica bywa otwarta dla zawodów — godziny + nazwa jako link).
+ * `null` — godziny na dziś nieustawione (pasek pokazuje link „Godziny otwarcia”, jak przy błędzie — AC-11).
+ */
+export interface TodayStatus {
+  /** „10:00–18:00”; `null` = zamknięte */
+  hours: string | null;
+  blocked: BlockedEntry[];
+}
+
+export function todayStatus(
+  week: readonly WeekdayHours[],
+  exceptions: readonly HoursException[],
+  blocked: readonly BlockedEntry[],
+  today: string,
+): TodayStatus | null {
+  const hours = exceptions.find((e) => e.day === today) ?? week.find((w) => w.weekday === isoWeekday(today));
+  if (!hours) return null;
+  return {
+    hours: hours.opens_at && hours.closes_at ? hoursText(hours) : null,
+    blocked: blocked.filter((entry) => entry.starts_on <= today && entry.ends_on >= today),
+  };
+}
+
 /** AC-37: link do miesiąca w kalendarzu (kotwica jak na stronie głównej — trwający wpis w bieżącym miesiącu). */
 export function blockedHref(entry: BlockedEntry, today: string): string {
   const day = entry.starts_on < today ? today : entry.starts_on;

@@ -14,7 +14,9 @@ for (const width of WIDTHS) {
       await expect(header.getByRole('link', { name: 'Steel Valley Long Range' })).toBeVisible();
       await expect(header.getByRole('link', { name: 'Strzelnica', exact: true })).toHaveAttribute('href', 'https://steel-valley.pl');
       await expect(header.getByRole('link', { name: 'Kalendarz' })).toHaveAttribute('href', '/');
-      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Kalendarz strzelnicy');
+      // SPEC-014 AC-6: H1 w hero; kalendarz jest sekcją H2
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Precyzja, która zaczyna się daleko stąd.');
+      await expect(page.getByRole('main').getByRole('heading', { level: 2, name: 'Kalendarz strzelnicy' })).toBeVisible();
       await expect(page.getByRole('contentinfo').getByRole('link', { name: 'steel-valley.pl' })).toHaveAttribute(
         'href',
         'https://steel-valley.pl',
@@ -59,13 +61,21 @@ test('AC-2: widoczny focus i link „Przejdź do treści”', async ({ page }) =
   expect(outline).not.toBe('none');
 });
 
+/**
+ * SPEC-001 AC-2: brak zasobów z zewnętrznych domen „poza Supabase” — API Supabase to backend aplikacji
+ * (np. godziny otwarcia w pasku statusu strony głównej, SPEC-014 AC-10).
+ */
+const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;
+const externalRequests = (requests: string[], origin: string) =>
+  requests.filter((url) => !url.startsWith(origin) && !(SUPABASE_URL && url.startsWith(SUPABASE_URL)));
+
 test('AC-2: fonty lokalne, brak zasobów z zewnętrznych domen', async ({ page, baseURL }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto('/', { waitUntil: 'networkidle' });
 
   const origin = new URL(baseURL!).origin;
-  expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
+  expect(externalRequests(requests, origin)).toEqual([]);
   expect(requests.some((url) => url.endsWith('/fonts/inter-400.woff2'))).toBe(true);
   expect(await page.evaluate(() => document.fonts.check('16px Inter'))).toBe(true);
 });
@@ -87,7 +97,7 @@ test('SPEC-014 AC-4: Archivo, Inter i JetBrains Mono ładują się z /fonts/ tej
   for (const file of ['archivo-variable.woff2', 'jetbrains-mono-400.woff2', 'inter-500.woff2']) {
     expect(fontRequests.some((url) => url.endsWith(`/fonts/${file}`)), file).toBe(true);
   }
-  expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
+  expect(externalRequests(requests, origin)).toEqual([]);
 });
 
 test('SPEC-014 AC-35: stopka — marka, adres, e-mail (mailto) i podkreślone linki ≥ 44 px', async ({ page }) => {
