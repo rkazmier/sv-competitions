@@ -530,6 +530,12 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     rangeLink: 'Strzelnica Steel Valley — steel-valley.pl',
     copyright: '© {year} Steel Valley',
   },
+  // SPEC-014 §6.8: publiczna strona /regulamin-strzelnicy/ (treść: rangeSign.rulesBody).
+  rangeRulesPage: {
+    title: 'Regulamin strzelnicy',
+    link: 'Regulamin strzelnicy',
+    description: 'Regulamin użytkowania strzelnicy Steel Valley w Morawach Wielkich — zasady bezpieczeństwa i obowiązki korzystających.',
+  },
   home: {
     title: 'Kalendarz strzelnicy',
     empty: 'Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.',

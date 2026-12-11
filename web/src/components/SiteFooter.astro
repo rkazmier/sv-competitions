@@ -1,7 +1,7 @@
 ---
 /**
  * Stopka: link do strony strzelnicy (SPEC-001 §6.1), do polityki prywatności (SPEC-011 AC-5, AC-6)
- * i do godzin otwarcia (SPEC-012 AC-38).
+ * do godzin otwarcia (SPEC-012 AC-38) i do regulaminu strzelnicy (SPEC-014 AC-33).
  */
 import { t } from '../i18n';
 
@@ -13,6 +13,7 @@ const year = new Date().getFullYear();
       <a href="https://steel-valley.pl">{t('footer.rangeLink')}</a>
       <a href="/polityka-prywatnosci/">{t('privacyPolicy.link')}</a>
       <a href="/oferta/#godziny">{t('openingHours.link')}</a>
+      <a href="/regulamin-strzelnicy/">{t('rangeRulesPage.link')}</a>
     </div>
     <p>{t('footer.copyright', { year })}</p>
   </div>
