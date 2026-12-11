@@ -1,41 +1,70 @@
 ---
 version: alpha
 name: SV-Competitions
-description: Wygląd aplikacji Steel Valley Long Range (events.steel-valley.pl) — z tej samej rodziny co landing page strzelnicy, ale w jaśniejszej, stalowoszarej tonacji. Spokojny, rzeczowy interfejs „narzędzia na strzelnicy”: jasna stal jako tło, białe karty z cienką linią, jeden stalowy akcent dla akcji i mosiądz wyłącznie jako ozdobnik. Projektowany najpierw na telefon (320 px), używany także w terenie — w słońcu i w rękawiczkach.
+description: Wygląd aplikacji Steel Valley Long Range (events.steel-valley.pl) w kierunku „Gunmetal & Brass” (SPEC-014, ADR-0011). Dwa tryby powierzchni — ciemny grafit z mosiądzem w częściach wizerunkowych (hero, pasek statusu, wyróżnione karty, pasmo konta, stopka) i jasna stal w częściach roboczych (formularze, Oferta, konto, panel, książka pobytu). Rzeczowy, techniczny charakter strzelnicy długodystansowej; projektowany najpierw na telefon (320 px), używany w terenie — w słońcu i w rękawiczkach.
 
 colors:
-  bg: "#f3f5f7"
+  bg: "#eef1f4"
   surface: "#ffffff"
-  surface-alt: "#e8ecf0"
-  text: "#1b2026"
-  text-muted: "#4e5864"
-  border: "#cdd4db"
-  accent: "#3e5568"
-  accent-hover: "#2c3f4f"
-  highlight: "#a57a2c"
-  dark: "#252d34"
-  on-dark: "#eef0f1"
+  surface-alt: "#e3e8ec"
+  border: "#d5dbe1"
+  border-strong: "#c6ced6"
+  text: "#12161a"
+  text-muted: "#56606b"
+  tag-text: "#3e4a56"
+  accent: "#12161a"
+  accent-hover: "#2c343d"
   on-accent: "#ffffff"
+  brass-text: "#8a6420"
   danger: "#a3281f"
+  dark: "#0e1114"
+  gunmetal: "#171b20"
+  line-dark: "#2c343d"
+  line-dark-strong: "#3a434d"
+  on-dark: "#e9ecef"
+  on-dark-muted: "#aeb6bf"
+  on-dark-label: "#8a949d"
+  highlight: "#c9a15a"
+  brass-light: "#e9c77f"
+  signal: "#e0482e"
+  open: "#6fcf97"
 
 typography:
+  display:
+    fontFamily: Archivo, Inter, system-ui, sans-serif
+    fontSize: clamp(2.75rem, 1.6rem + 5.2vw, 5.75rem)
+    fontWeight: 700
+    fontStretch: 118%
+    lineHeight: 1
+    letterSpacing: -0.02em
   h1:
-    fontFamily: Inter Display, Inter, system-ui, sans-serif
+    fontFamily: Archivo, Inter, system-ui, sans-serif
     fontSize: clamp(2.125rem, 1.6rem + 2.6vw, 3.75rem)
-    fontWeight: 600
+    fontWeight: 700
+    fontStretch: 118%
     lineHeight: 1.15
-    letterSpacing: -0.015em
+    letterSpacing: -0.02em
+  h2-display:
+    fontFamily: Archivo, Inter, system-ui, sans-serif
+    fontSize: clamp(2.125rem, 1.5rem + 3vw, 3.5rem)
+    fontWeight: 700
+    fontStretch: 118%
+    lineHeight: 1
+    letterSpacing: -0.02em
   h2:
-    fontFamily: Inter Display, Inter, system-ui, sans-serif
+    fontFamily: Archivo, Inter, system-ui, sans-serif
     fontSize: clamp(1.625rem, 1.35rem + 1.3vw, 2.375rem)
-    fontWeight: 600
+    fontWeight: 700
+    fontStretch: 118%
     lineHeight: 1.15
-    letterSpacing: -0.015em
+    letterSpacing: -0.02em
   h3:
-    fontFamily: Inter Display, Inter, system-ui, sans-serif
+    fontFamily: Archivo, Inter, system-ui, sans-serif
     fontSize: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem)
-    fontWeight: 600
+    fontWeight: 700
+    fontStretch: 118%
     lineHeight: 1.15
+    letterSpacing: -0.02em
   lead:
     fontFamily: Inter, system-ui, sans-serif
     fontSize: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem)
@@ -55,17 +84,22 @@ typography:
     fontFamily: Inter, system-ui, sans-serif
     fontSize: 0.875rem
     fontWeight: 600
+  mono:
+    fontFamily: JetBrains Mono, ui-monospace, monospace
+    fontSize: 1rem
+    fontWeight: 400
+    fontFeature: tabular-nums
   eyebrow:
-    fontFamily: Inter, system-ui, sans-serif
-    fontSize: 0.6875rem
-    fontWeight: 600
-    letterSpacing: 0.14em
+    fontFamily: JetBrains Mono, ui-monospace, monospace
+    fontSize: clamp(0.6875rem, 0.65rem + 0.2vw, 0.75rem)
+    fontWeight: 500
+    letterSpacing: 0.16em
     textTransform: uppercase
 
 rounded:
-  sm: 4px
-  md: 8px
-  lg: 16px
+  sm: 6px
+  md: 10px
+  lg: 20px
   pill: 999px
 
 spacing:
@@ -79,12 +113,13 @@ spacing:
   "8": 4rem
   section: clamp(3.5rem, 2.5rem + 5vw, 7rem)
   tap-target: 44px
+  tap-target-lg: 48px
 
 components:
   button:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.accent}"
-    borderColor: "{colors.border}"
+    textColor: "{colors.text}"
+    borderColor: "{colors.text-muted}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     minHeight: "{spacing.tap-target}"
@@ -94,6 +129,18 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.md}"
     minHeight: "{spacing.tap-target}"
+  button-on-dark:
+    textColor: "{colors.on-dark}"
+    borderColor: "{colors.line-dark-strong}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    minHeight: "{spacing.tap-target}"
+  button-primary-on-dark:
+    backgroundColor: "{colors.highlight}"
+    textColor: "{colors.dark}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    minHeight: "{spacing.tap-target-lg}"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
@@ -106,14 +153,57 @@ components:
     borderColor: "{colors.border}"
     rounded: "{rounded.lg}"
     padding: "{spacing.4}"
+  card-dark:
+    backgroundColor: "{colors.gunmetal}"
+    borderColor: "{colors.line-dark}"
+    textColor: "{colors.on-dark}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.4}"
   tag:
     backgroundColor: "{colors.surface-alt}"
-    textColor: "{colors.text-muted}"
+    textColor: "{colors.tag-text}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
+  tag-brand:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.brass-light}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    borderColor: "{colors.border-strong}"
+    rounded: "{rounded.pill}"
+    minHeight: "{spacing.tap-target}"
+  chip-pressed:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
+  radio-card:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.border-strong}"
+    rounded: "{rounded.lg}"
+    minHeight: 72px
+  radio-card-checked:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    dotColor: "{colors.highlight}"
+  sticky-bar:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.border}"
+  eyebrow:
+    textColor: "{colors.brass-text}"
+    typography: "{typography.eyebrow}"
+  section-number:
+    textColor: "{colors.brass-text}"
+    typography: "{typography.eyebrow}"
   site-header:
     backgroundColor: "{colors.bg}"
     borderColor: "{colors.border}"
+    height: 4rem
+  site-header-dark:
+    backgroundColor: "{colors.dark}"
+    textColor: "{colors.on-dark}"
     height: 4rem
   site-footer:
     backgroundColor: "{colors.dark}"
@@ -125,54 +215,78 @@ components:
 > Źródło prawdy dla WYGLĄDU aplikacji. Format: DESIGN.md (Google Stitch / [awesome-design-md](https://github.com/VoltAgent/awesome-design-md)).
 > Wartości tokenów muszą być identyczne z `web/src/styles/tokens.css` — pilnuje tego test `web/src/styles/design-md.test.ts`.
 > Zmiana wyglądu = zmiana tutaj i w `tokens.css` w tym samym PR. Jak z tego korzystać: skill `.claude/skills/awesome-design/`.
+> Kierunek wizualny: SPEC-014 „Gunmetal & Brass”, ADR-0011.
 
 ## Overview
 
-Aplikacja strzelnicy Steel Valley Long Range: kalendarz wydarzeń, strony zawodów, Oferta (karnety, wejścia, wejściówki), konto klienta z kodem QR, elektroniczna książka pobytu i panel obsługi. Wygląd jest z tej samej rodziny co landing page strzelnicy (te same nazwy tokenów, ten sam font, ten sam znak), ale zamiast ciepłego beżu używa **jasnej stali**.
+Aplikacja strzelnicy Steel Valley Long Range: kalendarz wydarzeń, strony zawodów, Oferta (karnety, wejścia, wejściówki), konto klienta z kodem QR, elektroniczna książka pobytu i panel obsługi.
 
-Charakter: rzeczowy, techniczny, spokojny. Interfejs ma wyglądać jak dobrze utrzymane narzędzie, nie jak strona reklamowa. Dekoracji prawie nie ma — hierarchię budują typografia, odstępy i białe karty na jasnostalowym tle.
+Charakter: marka strzelnicy długodystansowej — ciemny grafit, mosiądz, precyzyjna typografia i liczby jak na lunecie — ale części robocze zostają jasne, spokojne i czytelne w słońcu.
 
 Kontekst użycia, który decyduje o wszystkim:
 - **Telefon najpierw.** Klienci kupują i pokazują kod QR na telefonie; prowadzący obsługuje książkę pobytu na telefonie lub tablecie przy stanowisku. Projektujemy od 320 px.
-- **Teren.** Słońce, rękawiczki, pośpiech: duże pola dotyku (min. 44 px), wysoki kontrast, brak treści zależnych od hovera.
+- **Teren.** Słońce, rękawiczki, pośpiech: duże pola dotyku (min. 44 px, przyciski główne 48 px), wysoki kontrast, brak treści zależnych od hovera.
 - **Właściciel na telefonie.** Panel też musi działać na małym ekranie.
 
 **Cechy kluczowe:**
-- Jedno tło strony `{colors.bg}`, białe karty `{colors.surface}` z linią `{colors.border}` i promieniem `{rounded.lg}`. Bez cieni na kartach.
-- Jeden kolor akcji: stal `{colors.accent}` — linki, przycisk główny, focus. Na ekranie jest najwyżej jeden przycisk główny na sekcję.
-- Mosiądz `{colors.highlight}` to wspólny akcent marki z landing page — wyłącznie ozdobnik (kreska, ikona, obramowanie wyróżnienia). Nigdy jako kolor tekstu (za mały kontrast).
-- Ciemna stal `{colors.dark}` tylko w stopce — to jedyna „odwrócona” powierzchnia.
-- Font Inter / Inter Display, waga 400 albo 600. Nagłówki bez wersalików, z lekko ujemnym światłem.
+- **Dwa tryby powierzchni**, wynikające z miejsca, nie z ustawień systemu (`prefers-color-scheme` nie jest obsługiwany):
+  - **ciemny** — `{colors.dark}` (ink) i `{colors.gunmetal}` — tylko części wizerunkowe: hero i nagłówek strony głównej, pasek statusu, wyróżnione karty Oferty, pasmo konta z kartą karnetu, stopka;
+  - **jasny** — `{colors.bg}` + białe karty `{colors.surface}` — wszystko inne, w tym formularze, panel i książka pobytu.
+- Przycisk główny: grafit `{colors.accent}` na jasnym, mosiądz `{colors.highlight}` na ciemnym. Najwyżej jeden na sekcję.
+- **Mosiądz może być tekstem** — ale tylko w odcieniu sprawdzonym dla danego tła (patrz „Colors”).
+- Bez cieni; głębię daje kolor powierzchni i linia.
+- Fonty: Archivo 700 (nagłówki, szerokie), Inter (tekst), JetBrains Mono (liczby, daty, ceny, etykiety).
 
 ## Colors
 
-### Powierzchnie
-- `{colors.bg}` — tło strony (jasna stal).
-- `{colors.surface}` — karty, panele, pola formularzy, okna dialogowe.
-- `{colors.surface-alt}` — sekcje naprzemienne, tło hovera przycisku i aktywnej pozycji menu, tagi.
-- `{colors.dark}` — stopka. Tekst na nim: `{colors.on-dark}`.
+### Powierzchnie jasne
+- `{colors.bg}` — tło stron roboczych (jasna stal).
+- `{colors.surface}` — karty, pola formularzy, okna dialogowe.
+- `{colors.surface-alt}` — tło tagów, hover przycisku, aktywna pozycja menu.
+- `{colors.border}` — linie kart i tabel. `{colors.border-strong}` — linie między wierszami kalendarza, obrys radio-karty (dekoracyjne).
 
-### Tekst
-- `{colors.text}` — tekst główny i nagłówki.
-- `{colors.text-muted}` — podpowiedzi, opisy, stany puste, etykiety drugorzędne. Spełnia WCAG AA na `{colors.bg}` i `{colors.surface}`.
-
-### Akcja i stany
-- `{colors.accent}` / `{colors.accent-hover}` — linki, przycisk główny, obramowanie focus (`3px solid`, offset 3 px).
-- `{colors.on-accent}` — tekst na przycisku głównym.
+### Tekst i akcja na jasnym
+- `{colors.text}` — tekst główny, nagłówki, obrys focus.
+- `{colors.text-muted}` — opisy, podpowiedzi, stany puste; także obramowanie pól formularza (≥ 3:1).
+- `{colors.tag-text}` — tekst tagu na `{colors.surface-alt}`.
+- `{colors.accent}` / `{colors.accent-hover}` — przycisk główny, wybrana pigułka i radio-karta; linki mają kolor `{colors.accent}` i są **zawsze podkreślone** (kolor jak tekst, więc podkreślenie jest nośnikiem informacji).
+- `{colors.on-accent}` — tekst na `{colors.accent}` / `{colors.accent-hover}`.
+- `{colors.brass-text}` — mosiądz jako tekst **tylko na jasnym**: eyebrow, numer sekcji („01 — Kalendarz strzelnicy”).
 - `{colors.danger}` — błędy walidacji (tekst pogrubiony + obramowanie pola z `aria-invalid="true"`).
-- Sukces i informacja nie mają osobnych kolorów — komunikat w `role="status"` kolorem tekstu. Nie dodawaj zieleni/żółci bez zmiany tego dokumentu.
+
+### Powierzchnie i tekst na ciemnym
+- `{colors.dark}` (ink) — hero, stopka, pasmo konta. `{colors.gunmetal}` — pasek statusu, ciemne karty.
+- `{colors.line-dark}` — linie na ciemnym i poziomice terenu. `{colors.line-dark-strong}` — obrys przycisku drugorzędnego na ciemnym (dekoracyjny: przycisk identyfikuje tekst).
+- `{colors.on-dark}` — tekst; `{colors.on-dark-muted}` — opisy; `{colors.on-dark-label}` — etykiety, eyebrow, copyright.
+- `{colors.highlight}` (brass) — przycisk główny na ciemnym (tekst `{colors.dark}`), tekst/eyebrow/linie na ciemnym, celownik, obrys focus na ciemnym.
+- `{colors.brass-light}` — ceny na ciemnym, tekst tagu „Zawody Steel Valley”, hover przycisku mosiężnego.
+
+### Kolory sygnałowe (nigdy tekst)
+- `{colors.signal}` — wyłącznie kropka w środku celownika.
+- `{colors.open}` — wyłącznie kropka „otwarte” w pasku statusu, zawsze z tekstem obok (kolor nie jest jedynym nośnikiem informacji).
+
+### Półprzezroczyste (w `tokens.css`, liczone z powyższych przez `color-mix`)
+- `--color-header-bg` — jasny nagłówek (`bg` 94 %); `--color-header-bg-dark` — ciemny nagłówek na hero (`dark` 70 %).
+- `--color-glass-dark` — karta „Najbliższe zawody” w hero (`gunmetal` 72 % + `backdrop-filter: blur(10px)`).
+- `--color-backdrop` — `::backdrop` okien dialogowych (`dark` 50 %).
+- Gdy `backdrop-filter` nie działa (`@supports not`), tło jest nieprzezroczyste `{colors.gunmetal}`.
 
 ### Kontrast
-Każda para tekst/tło musi spełniać WCAG AA (4.5:1, duży tekst 3:1). Sprawdza to `web/src/styles/tokens.test.ts` — nowa para kolorów = nowa asercja w teście.
+Każda para tekst/tło spełnia WCAG AA (4,5:1), elementy nietekstowe (kropki statusu, obramowania pól, focus) — 3:1. Pary są asercjami w `web/src/styles/tokens.test.ts` (SPEC-014 §6.4); nowa para kolorów = nowa asercja.
+Wyjątki dekoracyjne bez wymogu: `{colors.line-dark-strong}` na `{colors.dark}` (obrys przycisku z tekstem `on-dark`), `{colors.border-strong}` na `{colors.surface}` (linie wierszy).
+Kolory surowe (`#rrggbb`, `rgb(`) istnieją wyłącznie w `tokens.css` (i w plikach SVG znaku w `web/src/assets/logo/`) — pilnuje test `web/src/styles/no-raw-colors.test.ts`.
 
 ## Typography
 
-- **Inter** (tekst) i **Inter Display** (nagłówki), self-hosted w `web/public/fonts/`, `font-display: swap`.
-- Skala płynna: wartości minimalne dla 320 px, rosną do desktopu (`clamp`). Używaj tylko tokenów `--text-*`.
-- Wagi: 400 (tekst) i 600 (nagłówki, etykiety, przyciski). Nie używaj 700+.
-- Nagłówki: `text-wrap: balance`, światło -0.015em, interlinia 1.15. Akapity: maks. 68 znaków szerokości, interlinia 1.6.
-- `eyebrow` (wersaliki, światło 0.14em) — tylko drugi człon logotypu („LONG RANGE”) i ewentualne drobne etykiety sekcji.
-- Liczby w tabelach, ceny, godziny i numery zamówień: `font-variant-numeric: tabular-nums`. Numer zamówienia nie łamie się (`.order-number`).
+- Fonty self-hosted w `web/public/fonts/` (podzbiór latin + latin-ext, WOFF2, `font-display: swap`, licencje OFL obok plików). Żadnych zewnętrznych domen.
+  - **Archivo** (zmienny, osie `wght` 400–700 i `wdth` 100–125) — nagłówki `h1`–`h3`: waga 700, `font-stretch: 118%`, światło -0.02em, `text-wrap: balance`. Preload.
+  - **Inter** 400 / 500 / 600 — tekst, etykiety, przyciski, menu (menu panelu też Inter, nie Archivo). Preload tylko 400.
+  - **JetBrains Mono** 400 / 500 + `font-variant-numeric: tabular-nums` — daty, godziny, ceny, numery zamówień, liczniki, eyebrow.
+- Wagi: 400, 500, 600; 700 wyłącznie dla nagłówków Archivo.
+- Skala płynna (`clamp`, minimum dla 320 px). Tokeny: `--text-display` (tylko H1 strony głównej, interlinia `--leading-display` 1.0), `--text-h1` (H1 pozostałych stron), `--text-h2-display` (H2 sekcji strony głównej i Oferty, interlinia 1.0), `--text-h2`, `--text-h3`, `--text-lg`, `--text-base`, `--text-sm`, `--text-eyebrow`.
+- Archivo się nie wczytał / brak osi `wdth`: nagłówki spadają do Inter — układ nie może się rozpaść (`overflow-wrap: anywhere` w H1 display na 320 px).
+- `eyebrow` — JetBrains Mono, wersaliki, światło `--tracking-wide` (0.16em): etykiety sekcji, drugi człon logotypu („LONG RANGE”).
+- Akapity: maks. 68 znaków szerokości, interlinia 1.6. Numer zamówienia nie łamie się (`.order-number`).
 
 ### Teksty (język polski)
 - Teksty UI tylko w `web/src/i18n/pl.ts`, nigdy na sztywno w komponentach (pilnuje test).
@@ -181,7 +295,7 @@ Każda para tekst/tło musi spełniać WCAG AA (4.5:1, duży tekst 3:1). Sprawdz
 - Wielka litera tylko na początku (nie Title Case): „Zaloguj się”, „Kup karnet”.
 - Przyciski mówią, co się stanie: „Zapłać 120,00 zł”, a nie „Dalej”. Tryb rozkazujący, druga osoba.
 - Komunikat błędu mówi, jak to naprawić: „Podaj kod pocztowy w formacie 00-000.”
-- Daty, godziny i kwoty przez `Intl` (`pl-PL`, strefa `Europe/Warsaw`), nigdy ręcznie sklejane.
+- Daty, godziny i kwoty przez `Intl` (`pl-PL`, strefa `Europe/Warsaw`), nigdy ręcznie sklejane; liczebniki przez `Intl.PluralRules`.
 
 ## Layout
 
@@ -189,6 +303,7 @@ Każda para tekst/tło musi spełniać WCAG AA (4.5:1, duży tekst 3:1). Sprawdz
 - `.container` — maks. `72rem` + boczny margines `clamp(1rem, …, 2.5rem)`.
 - Treści czytane (regulaminy, polityka, formularze logowania): wąsko, `44rem` lub mniej (`.auth` = 30rem).
 - Strony z listą + boczną kartą (np. Oferta + Godziny otwarcia): na telefonie jedna kolumna, karta pod treścią; od ok. 60rem dwie kolumny, karta po prawej.
+- Ciemne pasma (hero, pasek statusu, pasmo konta, stopka) idą na pełną szerokość, treść w nich w `.container`.
 
 ### Odstępy
 - Skala 4 px: `--space-1` … `--space-8`. Inne wartości są zabronione.
@@ -197,31 +312,43 @@ Każda para tekst/tło musi spełniać WCAG AA (4.5:1, duży tekst 3:1). Sprawdz
 
 ### Responsywność
 - Mobile-first: style bazowe dla 320 px, rozszerzenia przez `@media (min-width: …)`.
-- Brak poziomego przewijania strony na 320 px. Szerokie tabele przewijają się w swoim kontenerze albo zamieniają w karty.
-- Pola dotyku min. `44px` (`--tap-target`) — przyciski, linki w menu, checkboxy z etykietą (cała etykieta klikalna).
+- Brak poziomego przewijania strony na 320 px. Szerokie tabele i rzędy pigułek przewijają się w swoim kontenerze.
+- Pola dotyku min. `44px` (`--tap-target`); przyciski główne w hero, Ofercie i pasku akcji min. `48px` (`--tap-target-lg`).
 - Nagłówek przyklejony (`sticky`); `scroll-padding-top` uwzględnia jego wysokość, żeby fokus i kotwice nie chowały się pod nim.
-- Respektuj `env(safe-area-inset-*)` w elementach przyklejonych do krawędzi ekranu (np. pełnoekranowy kod QR).
+- Respektuj `env(safe-area-inset-*)` w elementach przyklejonych do krawędzi ekranu (pełnoekranowy kod QR, `.sticky-bar`).
+- Druk (`@media print`): ciemne powierzchnie drukują się jako białe z czarnym tekstem.
 
 ## Elevation & Depth
 
-Płasko. Głębię daje kolor powierzchni (`bg` → `surface`) i linia `{colors.border}`, nie cień.
-- Wyjątek 1: nagłówek — linia 1 px u dołu + półprzezroczyste tło z `backdrop-filter: blur(8px)`.
-- Wyjątek 2: okna dialogowe (`<dialog>`) — tło karty + półprzezroczysty `::backdrop` w tonacji `{colors.dark}`.
+Płasko. Głębię daje kolor powierzchni (`bg` → `surface`, `dark` → `gunmetal`) i linia (`border` / `line-dark`), nie cień.
+- Wyjątek 1: nagłówek — półprzezroczyste tło (`--color-header-bg` / `--color-header-bg-dark`) z `backdrop-filter: blur(8px)`; jasny ma linię 1 px u dołu.
+- Wyjątek 2: karta „Najbliższe zawody” w hero — `--color-glass-dark` + `backdrop-filter: blur(10px)`.
+- Wyjątek 3: okna dialogowe (`<dialog>`) — tło karty + `::backdrop` `--color-backdrop`.
+- Jedyny gradient w aplikacji: karta karnetu w koncie, `linear-gradient(135deg, var(--color-gunmetal), var(--color-dark))`.
 
 ## Shapes
 
-- `{rounded.sm}` 4 px — tagi, obrys focus.
-- `{rounded.md}` 8 px — przyciski, pola formularzy, pozycje menu.
-- `{rounded.lg}` 16 px — karty i okna dialogowe.
-- `{rounded.pill}` — tylko znaczniki statusu, jeśli kiedyś powstaną. Przyciski nie są pigułkami.
+- `{rounded.sm}` 6 px — tagi, obrys focus.
+- `{rounded.md}` 10 px — przyciski, pola formularzy, pozycje menu, pole kodu QR.
+- `{rounded.lg}` 20 px — karty, radio-karty i okna dialogowe.
+- `{rounded.pill}` — tylko filtry kategorii (`.chip`). Przyciski nie są pigułkami.
+
+### Motywy dekoracyjne
+Inline SVG z kolorami z `currentColor` / zmiennych CSS, zawsze `aria-hidden="true"` i `focusable="false"`:
+- **celownik** (`Reticle.astro`) — krzyż + 2 okręgi w `{colors.highlight}` (krycie 0.3), kropka `{colors.signal}` w środku; w rogu karty hero, karty „Karnet” w Ofercie i karty karnetu;
+- **poziomice terenu** — linie `{colors.line-dark}` w tle hero, ucięte do hero;
+- **linijka dystansu** — podziałki co 100 m pod hero, opisy Mono `{colors.on-dark-label}`, ostatni w `{colors.highlight}`; cała `aria-hidden`.
+Motywy występują tylko na stronie głównej, w wyróżnionych kartach Oferty i na karcie karnetu — nigdy w panelu i książce pobytu.
 
 ## Components
 
 Komponenty istnieją jako klasy w `web/src/styles/base.css` (globalne) lub komponenty Astro. **Najpierw użyj istniejącego**, nowy wariant dopisz tutaj.
+Wariant na ciemnym tle włącza klasa `.on-dark` na kontenerze.
+Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, bez identyfikacji marek): **Linear** — ciemne powierzchnie budowane kolorem i linią zamiast cienia, pigułki filtrów; **Stripe** — radio-karty wyboru produktu, przyklejony pasek akcji na telefonie.
 
 ### Przyciski
-- `.button` — drugorzędny: białe tło, stalowy tekst, linia `{colors.border}`, min. 44 px. Hover: tło `{colors.surface-alt}`.
-- `.button.button-primary` — główna akcja: tło `{colors.accent}`, biały tekst. Jeden na sekcję/formularz.
+- `.button` — drugorzędny. Jasne: tło `{colors.surface}`, tekst `{colors.text}`, linia `{colors.text-muted}`, hover `{colors.surface-alt}`. Ciemne: przezroczysty, tekst `{colors.on-dark}`, linia `{colors.line-dark-strong}`, hover linia `{colors.highlight}`.
+- `.button.button-primary` — główna akcja. Jasne: `{colors.accent}` + `{colors.on-accent}`, hover `{colors.accent-hover}`. Ciemne: `{colors.highlight}` + tekst `{colors.dark}`, hover `{colors.brass-light}`. Jeden na sekcję/formularz.
 - `.button-row` — grupa przycisków z zawijaniem, odstęp `--space-2`.
 - Przycisk pozostaje aktywny do chwili wysłania; w trakcie żądania `disabled` + tekst z wielokropkiem („Zapisywanie…”).
 - Akcje → `<button>`, nawigacja → `<a>` (także gdy wygląda jak przycisk: `<a class="button">`).
@@ -229,45 +356,62 @@ Komponenty istnieją jako klasy w `web/src/styles/base.css` (globalne) lub kompo
 
 ### Formularze
 - `.field-label` nad polem (zawsze `<label for>`; placeholder nie zastępuje etykiety).
-- `.input` dla `input`, `select`, `textarea`. Ramka `{colors.text-muted}` (kontrast 3:1 dla granic pól).
+- `.input` dla `input`, `select`, `textarea`. Ramka `{colors.text-muted}` (kontrast ≥ 3:1). Formularzy na ciemnym tle nie ma.
 - Błąd: `aria-invalid="true"` + `.message-error` pod polem, powiązany przez `aria-describedby`; po wysłaniu fokus na pierwsze błędne pole.
 - Każde pole ma `name` i `autocomplete` (dane osobowe/adresowe: właściwe tokeny; pola panelu: `autocomplete="off"`). E-mail: `type="email"`, `spellcheck="false"`. Liczby: `inputmode`.
 - Placeholder tylko jako przykład wzoru, z „np.” lub wielokropkiem.
 - Checkbox z pełną treścią zgody w etykiecie; etykieta i pole to jeden obszar dotyku (`.check`).
+- `.radio-card` — wybór jednej opcji jako karta: `<label>` z `<input type="radio">` w środku (cała karta klikalna), min. 72 px, linia `{colors.border-strong}`, `{rounded.lg}`. Zaznaczona (`:has(:checked)`): tło `{colors.accent}`, tekst `{colors.on-accent}`, mosiężna kropka `{colors.highlight}`. Grupa w `fieldset` + `legend`; strzałki zmieniają wybór natywnie; focus widoczny na karcie.
 
 ### Karty i listy
-- `.card` — biała karta, linia, 16 px promienia, padding `--space-4`.
+- `.card` — biała karta, linia `{colors.border}`, `{rounded.lg}`, padding `--space-4`.
+- `.card-dark` — ciemna karta: `{colors.gunmetal}`, linia `{colors.line-dark}`, tekst `{colors.on-dark}`.
 - `.card-list` — pionowa lista kart, odstęp `--space-3`.
-- `.tag` — mała etykieta kategorii/statusu na `{colors.surface-alt}`.
+- `.tag` — etykieta kategorii/statusu: `{colors.surface-alt}` + `{colors.tag-text}`, Inter 600 `--text-sm`, `{rounded.sm}`. `.tag-brand` — „Zawody Steel Valley”: `{colors.accent}` + `{colors.brass-light}`.
+- `.chip` — filtr kategorii: `<button aria-pressed>`, `{rounded.pill}`, linia `{colors.border-strong}`, min. 44 px; wybrany (`aria-pressed="true"`): `{colors.accent}` + `{colors.on-accent}`. Rząd pigułek na telefonie przewija się poziomo w swoim kontenerze (`scroll-snap`), filtry ukryte bez JavaScriptu.
+- `.eyebrow` — Mono, wersaliki, `--tracking-wide`; na jasnym `{colors.brass-text}`, na ciemnym `{colors.on-dark-label}` lub `{colors.highlight}`.
+- `.section-number` — „01 — Kalendarz strzelnicy”: Mono, `{colors.brass-text}`, nad H2 sekcji.
 - Stan pusty: zdanie w `{colors.text-muted}` mówiące, co będzie i co zrobić („Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.”) — nigdy pusta lista bez komunikatu.
 
+### Pasek akcji
+- `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Strona ma dolny `padding` równy wysokości paska (nie zasłania stopki). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano.
+
 ### Nawigacja
-- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px. Bieżąca strona: `aria-current="page"` + tło `{colors.surface-alt}` + kolor `{colors.accent}`.
+- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, tekst `{colors.on-dark}`, bieżąca pozycja — linia `{colors.highlight}` pod spodem. Znak ten sam plik na obu tłach.
 - `PanelLayout` — menu panelu w tym samym nagłówku (slot `nav`).
-- `SiteFooter` — ciemna stal, linki podkreślone, focus w kolorze `{colors.on-dark}`.
+- `SiteFooter` — `{colors.dark}`, „Steel Valley Long Range” w Archivo 700, adres, e-mail, linki podkreślone (hover grubsze podkreślenie), copyright `{colors.on-dark-label}`; focus `{colors.highlight}`.
 - Link „Przejdź do treści” jako pierwszy element strony.
+
+### Focus
+- `:focus-visible` — obrys 3 px, offset 3 px: na jasnym `{colors.text}` (`--focus-ring`), na ciemnym `{colors.highlight}` (`--focus-ring-dark`).
 
 ### Okna dialogowe
 - Natywny `<dialog>` z `aria-labelledby`, klasa `.card`. `overscroll-behavior: contain`. Zamknięcie klawiszem Esc i przyciskiem.
 - Akcje nieodwracalne (usunięcie, anulowanie, zwrot) zawsze z potwierdzeniem.
+- Kod QR zawsze czarny na białym `{colors.surface}` (czytniki), także na ciemnej karcie karnetu — w polu z `{rounded.md}` i paddingiem `--space-4`.
 
 ### Komunikaty
-- Asynchroniczne zmiany (wczytywanie, zapis, wynik akcji): `role="status"` (lub `aria-live="polite"`); błędy krytyczne `role="alert"`.
+- Asynchroniczne zmiany (wczytywanie, zapis, wynik akcji, liczba wyników filtra): `role="status"` (lub `aria-live="polite"`); błędy krytyczne `role="alert"`.
 
 ## Do's and Don'ts
 
 ### Do
 - Zaczynaj od 320 px i sprawdzaj na telefonie, potem na desktopie.
 - Używaj wyłącznie tokenów z `tokens.css` (kolor, odstęp, promień, font). Komponenty nie mają własnych wartości „na oko”.
+- Ciemną powierzchnię stosuj tylko w miejscach wymienionych w „Overview”; reszta jest jasna.
 - Trzymaj jeden przycisk główny na sekcję; resztę rób `.button`.
 - Pokazuj stany: wczytywanie, pusto, błąd, sukces — dla każdej listy i formularza.
 - Zachowuj widoczny focus (`:focus-visible`) na wszystkim, co klikalne.
-- Liczby w kolumnach i ceny — `tabular-nums`.
+- Liczby, daty, ceny — JetBrains Mono + `tabular-nums`.
 
 ### Don't
 - Nie dodawaj nowych kolorów, cieni, gradientów ani fontów bez zmiany tego dokumentu (i ADR, jeśli to większa zmiana stylu).
-- Nie używaj mosiądzu `{colors.highlight}` jako koloru tekstu ani tła przycisku.
+- Nie pisz surowych kolorów (`#…`, `rgb(…)`) poza `tokens.css`.
+- Nie używaj `{colors.highlight}` ani `{colors.brass-light}` jako tekstu na jasnym tle, ani `{colors.brass-text}` na ciemnym.
+- Nie używaj `{colors.signal}` ani `{colors.open}` jako tekstu ani jedynego nośnika informacji.
+- Nie dodawaj motywów dekoracyjnych (celownik, poziomice, linijka) ani ciemnych powierzchni w panelu i książce pobytu.
+- Nie zmieniaj kolorów znaku filtrem CSS.
 - Nie usuwaj obrysu focus (`outline: none`) bez zamiennika.
-- Nie pisz `transition: all` — wymieniaj właściwości; animuj tylko `transform`/`opacity`/kolory i respektuj `prefers-reduced-motion`.
+- Nie pisz `transition: all` — wymieniaj właściwości; animuj tylko `transform`/`opacity`/kolory i respektuj `prefers-reduced-motion` (bez animacji przy `reduce`).
 - Nie blokuj powiększania (`maximum-scale`, `user-scalable=no`) i wklejania do pól.
 - Nie kopiuj identyfikacji innych marek z awesome-design-md — referencje służą tylko jako inspiracja wzorców (układ, zachowanie komponentu).

@@ -9,6 +9,8 @@ import SiteFooter from '../components/SiteFooter.astro';
 import HeaderAuthLinks from '../components/HeaderAuthLinks.astro';
 import { t } from '../i18n';
 import { DEFAULT_OG_IMAGE, productionUrl } from '../lib/site';
+import { cssTokenValue } from '../lib/css-tokens';
+import tokensCss from '../styles/tokens.css?raw';
 import '../styles/tokens.css';
 import '../styles/base.css';
 
@@ -46,6 +48,8 @@ const openGraph: [string, string][] = indexable
     ]
   : [];
 const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
+// Kolor paska przeglądarki = --color-bg z tokens.css (meta nie przyjmuje zmiennych CSS)
+const themeColor = cssTokenValue(tokensCss, 'color-bg');
 ---
 <!DOCTYPE html>
 <html lang="pl">
@@ -57,8 +61,7 @@ const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : unde
     {indexable ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
     {openGraph.map(([property, content]) => <meta property={property} content={content} />)}
     <meta name="color-scheme" content="light" />
-    <!-- Kolor paska przeglądarki = --color-bg z tokens.css (meta nie przyjmuje zmiennych CSS) -->
-    <meta name="theme-color" content="#f3f5f7" />
+    <meta name="theme-color" content={themeColor} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Fonts />

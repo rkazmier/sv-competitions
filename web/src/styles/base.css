@@ -76,9 +76,10 @@ h2,
 h3 {
   margin: 0 0 var(--space-4);
   font-family: var(--font-heading);
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-bold);
+  font-stretch: var(--font-stretch-heading);
   line-height: var(--leading-tight);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 

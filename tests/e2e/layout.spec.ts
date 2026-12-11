@@ -28,8 +28,8 @@ for (const width of WIDTHS) {
         font: getComputedStyle(document.body).fontFamily,
       }));
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-      expect(layout.bodyBg).toBe('rgb(243, 245, 247)'); // --color-bg #f3f5f7
-      expect(layout.footerBg).toBe('rgb(37, 45, 52)'); // --color-dark #252d34
+      expect(layout.bodyBg).toBe('rgb(238, 241, 244)'); // --color-bg #eef1f4 (SPEC-014 §6.1)
+      expect(layout.footerBg).toBe('rgb(14, 17, 20)'); // --color-dark #0e1114 (SPEC-014 §6.1)
       expect(layout.font).toMatch(/^"?Inter"?,/);
     });
 
@@ -68,4 +68,24 @@ test('AC-2: fonty lokalne, brak zasobów z zewnętrznych domen', async ({ page, 
   expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
   expect(requests.some((url) => url.endsWith('/fonts/inter-400.woff2'))).toBe(true);
   expect(await page.evaluate(() => document.fonts.check('16px Inter'))).toBe(true);
+});
+
+test('SPEC-014 AC-4: Archivo, Inter i JetBrains Mono ładują się z /fonts/ tej samej domeny', async ({ page, baseURL }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.goto('/', { waitUntil: 'networkidle' });
+
+  const loaded = await page.evaluate(async () => {
+    await Promise.all(['700 1em Archivo', '400 1em "JetBrains Mono"', '500 1em Inter'].map((font) => document.fonts.load(font)));
+    return ['700 1em Archivo', '400 1em "JetBrains Mono"', '500 1em Inter'].map((font) => document.fonts.check(font));
+  });
+  expect(loaded).toEqual([true, true, true]);
+
+  const origin = new URL(baseURL!).origin;
+  const fontRequests = requests.filter((url) => url.endsWith('.woff2'));
+  expect(fontRequests.every((url) => url.startsWith(`${origin}/fonts/`))).toBe(true);
+  for (const file of ['archivo-variable.woff2', 'jetbrains-mono-400.woff2', 'inter-500.woff2']) {
+    expect(fontRequests.some((url) => url.endsWith(`/fonts/${file}`)), file).toBe(true);
+  }
+  expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
 });
