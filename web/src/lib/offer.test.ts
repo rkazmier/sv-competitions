@@ -14,6 +14,8 @@ import {
   passValidTo,
   paymentView,
   productNotes,
+  radioCardLine,
+  checkoutLabel,
   sortOrders,
   splitPasses,
   ticketSale,
@@ -59,6 +61,18 @@ describe('/oferta/', () => {
 
   it('AC-7: „Kup” po zalogowaniu → podsumowanie zamówienia', () => {
     expect(buyHref(ID, true)).toBe(`/oferta/zamowienie/?product=${ID}`);
+  });
+
+  it('SPEC-014 AC-19: radio-karta — opis w jednej linii, bez opisu dni wejścia albo ważność', () => {
+    expect(radioCardLine({ kind: 'entries', day_type: null, description: '  Wejścia na dowolną oś. ' })).toBe('Wejścia na dowolną oś.');
+    expect(radioCardLine({ kind: 'entries', day_type: null, description: null })).toBe('Ważny 1 rok od zakupu.');
+    expect(radioCardLine({ kind: 'single_entry', day_type: 'weekday', description: '' })).toBe('Tylko od poniedziałku do piątku.');
+    expect(radioCardLine({ kind: 'single_entry', day_type: 'weekend', description: null })).toBe('Tylko w soboty i niedziele.');
+  });
+
+  it('SPEC-014 AC-20: pasek — „Przejdź do płatności · 120,00 zł”', () => {
+    expect(checkoutLabel(12000)).toBe(`Przejdź do płatności · 120,00${NBSP}zł`);
+    expect(checkoutLabel(123456)).toBe(`Przejdź do płatności · ${formatPrice(123456)}`);
   });
 
   it('AC-7: identyfikator z adresu — tylko UUID', () => {

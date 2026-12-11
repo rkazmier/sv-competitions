@@ -18,6 +18,7 @@ import {
   PAYMENT_STATUS_PAGE,
   buyHref,
   canOrder,
+  checkoutLabel,
   eventOrderPath,
   firstUsedOn,
   idParam,
@@ -31,6 +32,7 @@ import {
   passValidTo,
   paymentView,
   productNotes,
+  radioCardLine,
   sortOrders,
   splitPasses,
   ticketSale,
@@ -68,7 +70,36 @@ function notes(product: Product): HTMLElement[] {
 
 // ===== /oferta/ =====
 
-/** AC-5, AC-6: produkty w grupach, pobierane w przeglądarce (ceny zawsze aktualne). */
+/** Karty desktopu (SPEC-014 AC-18): przycisk „Kup wejście” (jasna karta) albo primary „Kup karnet” (ciemna). */
+const BUY_TEXT: Record<Product['kind'], { key: MessageKey; className: string }> = {
+  single_entry: { key: 'offer.buySingle', className: 'button' },
+  entries: { key: 'offer.buyPass', className: 'button button-primary' },
+};
+
+function offerRow(product: Product, signedIn: boolean): HTMLLIElement {
+  const item = node('li', undefined, 'offer-row');
+  const buy = node('a', t(BUY_TEXT[product.kind].key), BUY_TEXT[product.kind].className);
+  buy.href = buyHref(product.id, signedIn);
+  buy.setAttribute('aria-label', t('offer.buyLabel', { name: product.name }));
+  const description = product.description ? [node('p', product.description)] : [];
+  item.append(node('h3', product.name), node('p', formatPrice(product.price), 'offer-price'), ...description, ...notes(product), buy);
+  return item;
+}
+
+/** Radio-karta (SPEC-014 AC-19): cała karta to `<label>` z `<input type="radio" name="product">`. */
+function radioCard(product: Product): HTMLLabelElement {
+  const label = node('label', undefined, 'radio-card');
+  const input = node('input');
+  input.type = 'radio';
+  input.name = 'product';
+  input.value = product.id;
+  const text = node('span', undefined, 'radio-card-text');
+  text.append(node('span', product.name, 'radio-card-name'), node('span', radioCardLine(product), 'radio-card-line'));
+  label.append(input, text, node('span', formatPrice(product.price), 'radio-card-price'));
+  return label;
+}
+
+/** SPEC-003 AC-5, AC-6; SPEC-014 AC-18…AC-23: produkty pobierane w przeglądarce (ceny zawsze aktualne). */
 export async function mountOffer(root: HTMLElement): Promise<void> {
   const loading = el(root, '[data-loading]');
   const fail = () => {
@@ -85,24 +116,30 @@ export async function mountOffer(root: HTMLElement): Promise<void> {
   const signedIn = Boolean(session.session);
   const groups = groupProducts(data as Product[]);
   for (const kind of PRODUCT_KINDS) {
-    const list = el(root, `[data-group="${kind}"]`);
     el(root, `[data-empty="${kind}"]`).hidden = groups[kind].length > 0;
-    list.replaceChildren(
-      ...groups[kind].map((product) => {
-        const item = node('li', undefined, 'card offer-item');
-        const name = node('h3', product.name);
-        const price = node('p', formatPrice(product.price), 'offer-price');
-        const buy = node('a', t('offer.buy'), 'button button-primary');
-        buy.href = buyHref(product.id, signedIn);
-        buy.setAttribute('aria-label', t('offer.buyLabel', { name: product.name }));
-        const description = product.description ? [node('p', product.description)] : [];
-        item.append(name, price, ...description, ...notes(product), buy);
-        return item;
-      }),
-    );
+    el(root, `[data-group="${kind}"]`).replaceChildren(...groups[kind].map((product) => offerRow(product, signedIn)));
   }
+
+  // Telefon: karnety, potem wejścia jednorazowe (kolejność grup jak w panelu); żadna karta nie jest zaznaczona.
+  const products = PRODUCT_KINDS.flatMap((kind) => groups[kind]);
+  const byId = new Map(products.map((product) => [product.id, product]));
+  el(root, '[data-radios]').replaceChildren(...products.map(radioCard));
+  el(root, '[data-choices]').hidden = products.length === 0;
+  el(root, '[data-picker-empty]').hidden = products.length > 0;
+  const bar = el(root, '[data-bar]');
+  const checkout = el<HTMLAnchorElement>(bar, '[data-checkout]');
+  el(root, '[data-choices]').addEventListener('change', (event) => {
+    const product = byId.get((event.target as HTMLInputElement).value);
+    if (!product) return;
+    // AC-20: kwota z produktu; niezalogowany — przez logowanie z `?next=` (jak „Kup”).
+    checkout.textContent = checkoutLabel(product.price);
+    checkout.href = buyHref(product.id, signedIn);
+    bar.hidden = false;
+  });
+
   loading.hidden = true;
-  el(root, '[data-groups]').hidden = false;
+  el(root, '[data-cards]').hidden = false;
+  el(root, '[data-picker]').hidden = false;
 }
 
 // ===== /oferta/zamowienie/ =====

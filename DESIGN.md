@@ -313,7 +313,7 @@ Kolory surowe (`#rrggbb`, `rgb(`) istnieją wyłącznie w `tokens.css` (i w plik
 ### Siatka i kontenery
 - `.container` — maks. `72rem` + boczny margines `clamp(1rem, …, 2.5rem)`.
 - Treści czytane (regulaminy, polityka, formularze logowania): wąsko, `44rem` lub mniej (`.auth` = 30rem).
-- Strony z listą + boczną kartą (np. Oferta + Godziny otwarcia): na telefonie jedna kolumna, karta pod treścią; od ok. 60rem dwie kolumny, karta po prawej.
+- Strony z listą + boczną kartą: na telefonie jedna kolumna, karta pod treścią; od ok. 60rem dwie kolumny, karta po prawej. Wyjątek — Oferta: Godziny otwarcia zawsze pod kartami produktów (SPEC-014 AC-18).
 - Ciemne pasma (hero, pasek statusu, pasmo konta, stopka) idą na pełną szerokość, treść w nich w `.container`.
 
 ### Odstępy
@@ -395,7 +395,13 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - `RangeStatusBar` — `<section aria-label>` na `{colors.gunmetal}` z liniami `{colors.line-dark}`, `<dl>`: telefon 1 kolumna (linie między pozycjami), od 48rem 4 kolumny (linie pionowe). Etykiety jak eyebrow (`{colors.on-dark-label}`), wartości `{colors.on-dark}`. „Dziś” uzupełnia skrypt (`aria-live="polite"`): kropka `{colors.open}` + „Otwarte · 09:00–18:00” / „Zamknięte” / „ — <nazwa blokady>” (link); bez JS i przy błędzie — link „Godziny otwarcia”. Linki min. 44 px.
 
 ### Pasek akcji
-- `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Strona ma dolny `padding` równy wysokości paska (nie zasłania stopki); widoczny pasek ustawia `scroll-padding-bottom` (nie zasłania fokusu). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano.
+- `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Stoi w treści zaraz po grupie wyboru (kolejność Tab: grupa → przycisk paska) i rezerwuje w niej własną wysokość — przykleja się do dołu ekranu, dopóki grupa jest widoczna, a na końcu strony leży nad dalszą treścią i stopką, niczego nie zasłaniając. Widoczny pasek ustawia `scroll-padding-bottom` (nie zasłania fokusu). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano. Na telefonie wychodzi poza padding `.container` (pełna szerokość ekranu).
+
+### Oferta (SPEC-014 §6.9)
+- Nagłówek: `.section-number` „02 — Oferta” nad H1 w stylu `--text-h2-display`.
+- Desktop (≥ 60rem) — trzy karty w jednym rzędzie (`repeat(3, minmax(0, 1fr))`): „Wejście jednorazowe” (`.card`, przyciski `.button` „Kup wejście”), „Karnet” (`.card-dark.on-dark` z `Reticle` 3rem w prawym górnym rogu, ceny `{colors.brass-light}`, primary mosiądz „Kup karnet”), „Wejściówki” (`.card`, zdanie + `.button` „Zobacz kalendarz” do `/#kalendarz`). Kilka produktów w karcie — wiersze `h3` + cena Mono `--text-h3` + opis/informacje + przycisk, oddzielone linią `{colors.border-strong}` (na ciemnej `{colors.line-dark}`). Brak produktów — stan pusty w karcie.
+- Telefon (< 60rem) — zamiast kart `fieldset` „Wybierz produkt” z `.radio-card` (nazwa 600, jedna linia opisu `{colors.text-muted}` `--text-sm` z wielokropkiem, cena Mono po prawej), żadna nie jest zaznaczona; pod grupą `.sticky-bar` z primary „Przejdź do płatności · 120,00 zł”, a pod nim zdanie o wejściówkach z linkiem do kalendarza. Wzorzec: Stripe (wybór planu + pasek akcji).
+- Godziny otwarcia (`#godziny`) pod ofertą; od 60rem w `.card`-owym obramowaniu.
 
 ### Nawigacja
 - `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, cały tekst (także „LONG RANGE”) `{colors.on-dark}` — nie `on-dark-label`, bo przyklejony nagłówek bywa nad jasną treścią i półprzezroczyste tło daje wtedy < 4,5:1, bieżąca pozycja — linia `{colors.highlight}` pod spodem, „Zaloguj się” / „Moje konto” obrysowane jak `.button` na ciemnym; `theme-color` = `{colors.dark}`. Znak ten sam plik na obu tłach. Bez `backdrop-filter` tło nieprzezroczyste (`{colors.bg}` / `{colors.gunmetal}`).
