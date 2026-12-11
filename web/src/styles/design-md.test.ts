@@ -25,21 +25,35 @@ describe('DESIGN.md zgodny z tokens.css', () => {
     expect(Object.keys(yamlBlock('colors')).length).toBeGreaterThan(0);
   });
 
-  it('kolory', () => {
+  it('AC-3: kolory', () => {
     for (const [key, value] of Object.entries(yamlBlock('colors'))) {
       expect(cssToken(`color-${key}`)?.toLowerCase(), `colors.${key}`).toBe(value.toLowerCase());
     }
   });
 
-  it('promienie', () => {
-    for (const [key, value] of Object.entries(yamlBlock('rounded'))) {
+  it('AC-3: każdy kolor hex z tokens.css jest w DESIGN.md', () => {
+    const cssColors = [...css.matchAll(/--color-([\w-]+):\s*#[0-9a-f]{6}\s*;/gi)].map(([, name]) => name);
+    expect(cssColors.length).toBeGreaterThan(0);
+    expect(Object.keys(yamlBlock('colors')).sort()).toEqual(cssColors.sort());
+  });
+
+  it('AC-3: promienie', () => {
+    const rounded = yamlBlock('rounded');
+    expect(Object.keys(rounded).length).toBeGreaterThan(0);
+    for (const [key, value] of Object.entries(rounded)) {
       expect(cssToken(`radius-${key}`), `rounded.${key}`).toBe(value);
     }
   });
 
-  it('odstępy', () => {
-    const names: Record<string, string> = { section: 'space-section', 'tap-target': 'tap-target' };
-    for (const [key, value] of Object.entries(yamlBlock('spacing'))) {
+  it('AC-3: odstępy', () => {
+    const names: Record<string, string> = {
+      section: 'space-section',
+      'tap-target': 'tap-target',
+      'tap-target-lg': 'tap-target-lg',
+    };
+    const spacing = yamlBlock('spacing');
+    expect(Object.keys(spacing).length).toBeGreaterThan(0);
+    for (const [key, value] of Object.entries(spacing)) {
       expect(cssToken(names[key] ?? `space-${key}`), `spacing.${key}`).toBe(value);
     }
   });

@@ -1,7 +1,8 @@
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
-Pliki w tym katalogu to podzbiory znaków (latin, latin-ext) fontów Inter 4.000 i Inter Display 4.000,
+Pliki inter-*.woff2 / inter-*.otf w tym katalogu to podzbiory znaków (latin, latin-ext) fontu Inter,
 przekonwertowane do WOFF2. Licencja: SIL Open Font License 1.1 (poniżej).
+Pozostałe fonty mają własne pliki licencji: OFL-Archivo.txt, OFL-JetBrainsMono.txt.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

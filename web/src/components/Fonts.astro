@@ -1,19 +1,26 @@
 ---
 /**
- * Lokalne fonty Inter / Inter Display (public/fonts/, licencja OFL: public/fonts/OFL.txt),
- * te same pliki co w landing-page: podzbiór latin + latin-ext (m.in. pl, en), WOFF2.
- * Żadnych zasobów z zewnętrznych domen (SPEC-001 AC-2).
+ * Lokalne fonty (public/fonts/), podzbiór latin + latin-ext (m.in. pl, en), WOFF2 — SPEC-014 §6.2, ADR-0011:
+ * - Archivo (zmienny: wght 400–700, wdth 100–125) — nagłówki; licencja public/fonts/OFL-Archivo.txt,
+ * - Inter 400/500/600 — tekst; licencja public/fonts/OFL.txt,
+ * - JetBrains Mono 400/500 — liczby, daty, ceny, eyebrow; licencja public/fonts/OFL-JetBrainsMono.txt.
+ * Żadnych zasobów z zewnętrznych domen (SPEC-001 AC-2). Preload tylko Inter 400 i Archivo.
  */
 const fonts = [
-  { family: 'Inter', weight: 400, file: '/fonts/inter-400.woff2', preload: true },
-  { family: 'Inter', weight: 600, file: '/fonts/inter-600.woff2', preload: false },
-  { family: 'Inter Display', weight: 600, file: '/fonts/inter-display-600.woff2', preload: true },
+  { family: 'Inter', weight: '400', file: '/fonts/inter-400.woff2', preload: true },
+  { family: 'Inter', weight: '500', file: '/fonts/inter-500.woff2', preload: false },
+  { family: 'Inter', weight: '600', file: '/fonts/inter-600.woff2', preload: false },
+  { family: 'Archivo', weight: '400 700', stretch: '100% 125%', file: '/fonts/archivo-variable.woff2', preload: true },
+  { family: 'JetBrains Mono', weight: '400', file: '/fonts/jetbrains-mono-400.woff2', preload: false },
+  { family: 'JetBrains Mono', weight: '500', file: '/fonts/jetbrains-mono-500.woff2', preload: false },
 ];
 
 const css = fonts
   .map(
     (f) =>
-      `@font-face{font-family:"${f.family}";font-style:normal;font-weight:${f.weight};font-display:swap;src:url("${f.file}") format("woff2");}`,
+      `@font-face{font-family:"${f.family}";font-style:normal;font-weight:${f.weight};` +
+      (f.stretch ? `font-stretch:${f.stretch};` : '') +
+      `font-display:swap;src:url("${f.file}") format("woff2");}`,
   )
   .join('');
 ---

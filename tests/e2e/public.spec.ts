@@ -68,7 +68,7 @@ test.describe('kalendarz /', () => {
     await expect(item).toContainText('Dyscyplina przykładowa');
     await expect(item.getByRole('link', { name: /Szczegóły zawodów/ })).toHaveAttribute('href', `/zawody/${a.slug}/`);
     const border = await item.evaluate((el) => getComputedStyle(el).borderLeftColor);
-    expect(border).toBe('rgb(165, 122, 44)'); // --color-highlight
+    expect(border).toBe('rgb(201, 161, 90)'); // --color-highlight #c9a15a (SPEC-014 §6.1)
   });
 
   test('AC-43, AC-44: karta wydarzenia — kategoria, opis w akapitach, link zewnętrzny w nowej karcie', async ({ page }) => {
