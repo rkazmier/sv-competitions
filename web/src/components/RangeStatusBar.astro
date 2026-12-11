@@ -1,0 +1,130 @@
+---
+/**
+ * Pasek statusu strzelnicy pod hero (SPEC-014 §6.7 pkt 3, AC-10, AC-11): Dziś, Adres, W tym miesiącu, Regulamin.
+ * „Dziś” wypełnia przeglądarka (lib/range-status-ui.ts) z godzin otwarcia — bez JavaScriptu i przy błędzie
+ * zostaje link „Godziny otwarcia” do `/oferta/#godziny`.
+ */
+import { t } from '../i18n';
+import { monthCountText } from '../lib/home';
+
+interface Props {
+  /** Liczba wpisów kalendarza w bieżącym miesiącu (przy budowaniu) */
+  monthCount: number;
+}
+
+const { monthCount } = Astro.props;
+---
+<section class="status-bar on-dark" aria-label={t('home.statusLabel')} data-range-status>
+  <dl class="container status-list">
+    <div class="status-item">
+      <dt>{t('home.statusToday')}</dt>
+      <dd aria-live="polite">
+        <span data-status-loading hidden>{t('home.statusLoading')}</span>
+        <a href="/oferta/#godziny" data-status-fallback>{t('openingHours.link')}</a>
+        <span class="status-today" data-status-today hidden></span>
+        <template data-status-dot><span class="status-dot" aria-hidden="true"></span></template>
+      </dd>
+    </div>
+    <div class="status-item">
+      <dt>{t('home.statusAddress')}</dt>
+      <dd>{t('footer.address')}</dd>
+    </div>
+    <div class="status-item">
+      <dt>{t('home.statusMonth')}</dt>
+      <dd data-status-month>{monthCountText(monthCount)}</dd>
+    </div>
+    <div class="status-item">
+      <dt>{t('home.statusRules')}</dt>
+      <dd><a href="/regulamin-strzelnicy/">{t('rangeRulesPage.link')}</a></dd>
+    </div>
+  </dl>
+</section>
+
+<script>
+  import { mountRangeStatus } from '../lib/range-status-ui';
+
+  const root = document.querySelector<HTMLElement>('[data-range-status]');
+  if (root) void mountRangeStatus(root);
+</script>
+
+<style>
+  .status-bar {
+    background: var(--color-gunmetal);
+    border-block: var(--border-width) solid var(--color-line-dark);
+  }
+
+  .status-list {
+    display: grid;
+    margin-block: 0;
+    padding-block: var(--space-2);
+  }
+
+  .status-item {
+    min-width: 0;
+    padding-block: var(--space-3);
+  }
+
+  .status-item + .status-item {
+    border-top: var(--border-width) solid var(--color-line-dark);
+  }
+
+  .status-item dt {
+    color: var(--color-on-dark-label);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+  }
+
+  .status-item dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-on-dark);
+    overflow-wrap: anywhere;
+  }
+
+  /* Linki na ciemnym (podkreślenie z `.on-dark` w base.css); obszar dotyku ≥ 44 px. `:global` — link blokady tworzy skrypt */
+  .status-item :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+  }
+
+  .status-today {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Kropka „otwarte” — zawsze z tekstem obok (kolor nie jest jedynym nośnikiem informacji) */
+  .status-dot {
+    display: inline-block;
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    background: var(--color-open);
+    border-radius: var(--radius-pill);
+  }
+
+  @media (min-width: 48rem) {
+    .status-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-5);
+      padding-block: var(--space-3);
+    }
+
+    .status-item + .status-item {
+      border-top: 0;
+      border-left: var(--border-width) solid var(--color-line-dark);
+      padding-left: var(--space-5);
+    }
+  }
+
+  @media print {
+    .status-dot {
+      display: none;
+    }
+  }
+</style>

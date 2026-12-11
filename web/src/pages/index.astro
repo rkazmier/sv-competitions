@@ -1,28 +1,39 @@
 ---
 /**
- * Strona główna: kalendarz strzelnicy — nadchodzące opublikowane zawody i wydarzenia po miesiącach (SPEC-001 AC-35…37, AC-42…44).
+ * Strona główna (SPEC-014 §6.7): hero z kartą „Najbliższe zawody”, linijka dystansu, pasek statusu strzelnicy
+ * i kalendarz — nadchodzące opublikowane zawody i wydarzenia po miesiącach (SPEC-001 AC-35…37, AC-42…44).
  * Generowana przy budowaniu; „dziś” liczone w Europe/Warsaw w chwili budowania (nocna przebudowa usuwa minione wpisy).
+ * „Dziś” w pasku statusu (godziny otwarcia) liczy przeglądarka.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CalendarCard from '../components/CalendarCard.astro';
+import DistanceRuler from '../components/DistanceRuler.astro';
+import HomeHero from '../components/HomeHero.astro';
+import RangeStatusBar from '../components/RangeStatusBar.astro';
 import { t } from '../i18n';
 import { todayInWarsaw, upcomingByMonth } from '../lib/calendar';
 import { competitionEntry, eventEntry } from '../lib/competition-page';
+import { currentMonthCount, nextCompetition } from '../lib/home';
 import { loadPublicData } from '../lib/public-data';
 
 const data = await loadPublicData();
-const months = upcomingByMonth([...data.competitions.map(competitionEntry), ...data.events.map(eventEntry)], todayInWarsaw());
+const today = todayInWarsaw();
+const months = upcomingByMonth([...data.competitions.map(competitionEntry), ...data.events.map(eventEntry)], today);
+const next = nextCompetition(data.competitions, today);
 ---
 <BaseLayout>
-  <section class="section">
+  <HomeHero next={next} />
+  <DistanceRuler />
+  <RangeStatusBar monthCount={currentMonthCount(months, today)} />
+  <section class="section calendar-section" id="kalendarz" aria-labelledby="kalendarz-title">
     <div class="container calendar">
-      <h1>{t('home.title')}</h1>
+      <h2 id="kalendarz-title">{t('home.title')}</h2>
       {months.length === 0 && <p class="lead" data-calendar-empty>{t('home.empty')}</p>}
       {months.map((month) => (
         <section class="calendar-month" aria-labelledby={`miesiac-${month.key}`} data-month={month.key}>
-          <h2 id={`miesiac-${month.key}`}>{month.heading}</h2>
+          <h3 id={`miesiac-${month.key}`}>{month.heading}</h3>
           <ul class="calendar-entries">
-            {month.entries.map((entry) => <li><CalendarCard entry={entry} /></li>)}
+            {month.entries.map((entry) => <li><CalendarCard entry={entry} headingLevel={4} /></li>)}
           </ul>
         </section>
       ))}

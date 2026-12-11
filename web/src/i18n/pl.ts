@@ -542,6 +542,38 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
   home: {
     title: 'Kalendarz strzelnicy',
     empty: 'Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.',
+    // SPEC-014 §6.7: hero (lead — decyzja 4A, #222)
+    eyebrow: 'Morawy Wielkie · strzelnica długodystansowa',
+    titleLead: 'Precyzja, która zaczyna się',
+    titleAccent: 'daleko stąd.',
+    lead: 'Strzelnica długodystansowa w Morawach Wielkich. Sprawdź kalendarz zawodów i wydarzeń, kup karnet albo wejście i pokaż kod QR przy stanowisku.',
+    ctaCalendar: 'Zobacz kalendarz',
+    ctaPass: 'Kup karnet',
+    // Strzałka po tekście przycisku (aria-hidden — czytnik czyta sam tekst), twarda spacja przed
+    ctaArrow: ' →',
+    // Karta „Najbliższe zawody” (decyzja 1A — bez zapisów i miejsc)
+    nextTitle: 'Najbliższe zawody',
+    nextDate: 'Data',
+    nextStart: 'Start',
+    nextCta: 'Szczegóły zawodów',
+    nextEmpty: 'Nowe zawody pojawią się w kalendarzu wkrótce.',
+    // Linijka dystansu (aria-hidden)
+    rulerMark: '{distance} m',
+    // Pasek statusu
+    statusLabel: 'Informacje o strzelnicy',
+    statusToday: 'Dziś',
+    statusOpen: 'Otwarte · {hours}',
+    statusClosed: 'Zamknięte',
+    statusLoading: 'Wczytywanie godzin…',
+    statusAddress: 'Adres',
+    statusMonth: 'W tym miesiącu',
+    statusMonthCount: {
+      none: 'Brak wydarzeń',
+      one: '{count} wydarzenie',
+      few: '{count} wydarzenia',
+      many: '{count} wydarzeń',
+    },
+    statusRules: 'Regulamin',
   },
   calendarCard: {
     competitionKind: 'Zawody Steel Valley',

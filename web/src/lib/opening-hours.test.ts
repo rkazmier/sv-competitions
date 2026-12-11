@@ -8,7 +8,9 @@ import {
   hoursError,
   hoursText,
   isNoteValid,
+  isoWeekday,
   normalizeNote,
+  todayStatus,
   upcomingExceptions,
   weekRows,
   weekdayName,
@@ -69,5 +71,42 @@ describe('godziny otwarcia (SPEC-012 US-7)', () => {
   it('AC-38: teksty stopki i braku godzin', () => {
     expect(t('openingHours.link')).toBe('Godziny otwarcia');
     expect(t('openingHours.soon')).toBe('Godziny otwarcia wkrótce.');
+  });
+});
+
+describe('todayStatus — „Dziś” w pasku statusu (SPEC-014 AC-10, AC-11)', () => {
+  // 2027-06-14 to poniedziałek (ISO 1), 2027-06-20 — niedziela (ISO 7)
+  const week = [
+    { weekday: 1, opens_at: '09:00:00', closes_at: '18:00:00' },
+    { weekday: 7, opens_at: null, closes_at: null },
+  ];
+  const block = { kind: 'competition' as const, id: 'c1', name: 'Puchar', starts_on: '2027-06-13', ends_on: '2027-06-14' };
+
+  it('isoWeekday: poniedziałek 1 … niedziela 7', () => {
+    expect(isoWeekday('2027-06-14')).toBe(1);
+    expect(isoWeekday('2027-06-20')).toBe(7);
+  });
+
+  it('AC-10: godziny dnia tygodnia → „09:00–18:00”', () => {
+    expect(todayStatus(week, [], [], '2027-06-14')).toEqual({ hours: '09:00–18:00', blocked: [] });
+  });
+
+  it('AC-10: dzień zamknięty → hours null', () => {
+    expect(todayStatus(week, [], [], '2027-06-20')).toEqual({ hours: null, blocked: [] });
+  });
+
+  it('AC-10: wyjątek dnia wygrywa z godzinami tygodnia', () => {
+    expect(todayStatus(week, [exception('2027-06-14', 'Wigilia', '10:00:00', '14:00:00')], [], '2027-06-14')?.hours).toBe('10:00–14:00');
+    expect(todayStatus(week, [exception('2027-06-14')], [], '2027-06-14')?.hours).toBeNull();
+  });
+
+  it('§7: dzień blokady — tylko wpisy trwające dziś, godziny zostają', () => {
+    const later = { ...block, id: 'c2', starts_on: '2027-06-15', ends_on: '2027-06-15' };
+    expect(todayStatus(week, [], [block, later], '2027-06-14')).toEqual({ hours: '09:00–18:00', blocked: [block] });
+  });
+
+  it('AC-11: brak godzin na dziś → null (link „Godziny otwarcia”)', () => {
+    expect(todayStatus(week, [], [], '2027-06-15')).toBeNull();
+    expect(todayStatus([], [], [block], '2027-06-14')).toBeNull();
   });
 });

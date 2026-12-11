@@ -37,11 +37,12 @@ test.describe('kalendarz /', () => {
     await page.goto('/');
 
     const currentMonth = page.locator('section.calendar-month').first();
-    await expect(currentMonth.getByRole('heading', { level: 2 })).toHaveText(formatMonthHeading(todayInWarsaw()));
+    // SPEC-014 §6.7: miesiące jako H3 pod H2 „Kalendarz strzelnicy”
+    await expect(currentMonth.getByRole('heading', { level: 3 })).toHaveText(formatMonthHeading(todayInWarsaw()));
     await expect(currentMonth.locator('article').first()).toContainText(ongoing.name);
 
     const monthOfA = page.locator(`section[data-month="${a.starts_on.slice(0, 7)}"]`);
-    await expect(monthOfA.getByRole('heading', { level: 2 })).toHaveText(formatMonthHeading(a.starts_on));
+    await expect(monthOfA.getByRole('heading', { level: 3 })).toHaveText(formatMonthHeading(a.starts_on));
     const names = await monthOfA.locator('.entry-name').allTextContents();
     expect(names.indexOf('Zawody przykładowe A')).toBeGreaterThanOrEqual(0);
     expect(names.indexOf('Zawody przykładowe A')).toBeLessThan(names.indexOf('Wydarzenie przykładowe A'));

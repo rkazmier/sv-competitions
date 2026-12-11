@@ -43,8 +43,12 @@ const { navLabel, variant = 'light' } = Astro.props;
     backdrop-filter: saturate(1.2) blur(8px);
   }
 
+  /*
+   * Telefon: ciemny nagłówek nie jest przyklejony i ma zmienną wysokość (dwa wiersze), więc nie leży na hero —
+   * tło `dark` jak hero pod nim (ciągła ciemna powierzchnia). Od 48rem leży na hero (HomeHero) półprzezroczysty.
+   */
   .site-header-dark {
-    background: var(--color-header-bg-dark);
+    background: var(--color-dark);
     box-shadow: none;
     color: var(--color-on-dark);
   }
@@ -64,6 +68,12 @@ const { navLabel, variant = 'light' } = Astro.props;
     .site-header {
       position: sticky;
       top: 0;
+    }
+
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      .site-header-dark {
+        background: var(--color-header-bg-dark);
+      }
     }
   }
 
