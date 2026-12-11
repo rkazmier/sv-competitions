@@ -2,6 +2,7 @@
 /**
  * Nagłówek: logo jak na stronie głównej steel-valley.pl (znak + logotyp) + nawigacja (SPEC-001 §6.1).
  * Strony publiczne: link „Kalendarz”. Panel podaje własne menu w slocie (PanelLayout).
+ * SPEC-014 §6.6: wariant `light` (domyślny) i `dark` (tylko strona główna, leży na hero) — znak ten sam plik na obu tłach.
  */
 import { t } from '../i18n';
 import mark from '../assets/logo/steel-valley-znak-jasne-tlo.svg';
@@ -9,15 +10,17 @@ import mark from '../assets/logo/steel-valley-znak-jasne-tlo.svg';
 interface Props {
   /** Etykieta landmarku nawigacji */
   navLabel: string;
+  /** Powierzchnia nagłówka: `dark` tylko na stronie głównej (BaseLayout) */
+  variant?: 'light' | 'dark';
 }
 
-const { navLabel } = Astro.props;
+const { navLabel, variant = 'light' } = Astro.props;
 ---
-<header class="site-header">
+<header class:list={['site-header', { 'site-header-dark on-dark': variant === 'dark' }]} data-variant={variant}>
   <div class="container header-inner">
     <a class="brand" href="/" aria-label={t('layout.homeLabel')}>
       <img class="brand-mark" src={mark.src} width={mark.width} height={mark.height} alt="" />
-      <span class="wordmark">
+      <span class="wordmark" translate="no">
         <span class="wordmark-primary">{t('site.wordmarkPrimary')}</span>
         {' '}
         <span class="wordmark-secondary">{t('site.wordmarkSecondary')}</span>
@@ -36,7 +39,25 @@ const { navLabel } = Astro.props;
     z-index: 50;
     background: var(--color-header-bg);
     box-shadow: var(--shadow-header);
+    -webkit-backdrop-filter: saturate(1.2) blur(8px);
     backdrop-filter: saturate(1.2) blur(8px);
+  }
+
+  .site-header-dark {
+    background: var(--color-header-bg-dark);
+    box-shadow: none;
+    color: var(--color-on-dark);
+  }
+
+  /* AC-42: bez `backdrop-filter` tło nieprzezroczyste — tekst zachowuje kontrast AA */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .site-header {
+      background: var(--color-bg);
+    }
+
+    .site-header-dark {
+      background: var(--color-gunmetal);
+    }
   }
 
   @media (min-width: 48rem) {
@@ -79,27 +100,31 @@ const { navLabel } = Astro.props;
 
   .wordmark-primary {
     font-family: var(--font-heading);
-    font-weight: var(--font-weight-strong);
-    font-size: 1.1875rem;
-    letter-spacing: -0.01em;
+    font-weight: var(--font-weight-bold);
+    font-stretch: var(--font-stretch-heading);
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-display);
   }
 
+  /* „LONG RANGE” jako eyebrow (DESIGN.md „Typography”) */
   .wordmark-secondary {
-    margin-top: 2px;
-    font-size: 0.6875rem;
-    font-weight: var(--font-weight-strong);
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-eyebrow);
+    font-weight: var(--font-weight-medium);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
 
   .brand:hover .wordmark-primary {
-    color: var(--color-accent);
+    color: var(--color-accent-hover);
   }
 
   .site-nav :global(ul) {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0 var(--space-1);
     margin: 0 calc(-1 * var(--space-3));
     padding: 0;
@@ -117,6 +142,7 @@ const { navLabel } = Astro.props;
     font-weight: var(--font-weight-strong);
     text-decoration: none;
     border-radius: var(--radius-md);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
 
   .site-nav :global(.nav-button) {
@@ -129,7 +155,61 @@ const { navLabel } = Astro.props;
   .site-nav :global(a:hover),
   .site-nav :global(.nav-button:hover),
   .site-nav :global(a[aria-current='page']) {
-    color: var(--color-accent);
+    color: var(--color-text);
     background: var(--color-surface-alt);
+  }
+
+  /* ---- Wariant ciemny (strona główna) ---- */
+
+  .site-header-dark .brand,
+  .site-header-dark .site-nav :global(a),
+  .site-header-dark .site-nav :global(.nav-button) {
+    color: var(--color-on-dark);
+  }
+
+  /*
+   * Przyklejony nagłówek (`dark` 70 %) bywa nad jasną treścią — `on-dark-label` ma wtedy ok. 2,4:1.
+   * `on-dark` zachowuje ≥ 4,5:1 także nad białym tłem (test: tokens.test.ts).
+   */
+  .site-header-dark .wordmark-secondary {
+    color: var(--color-on-dark);
+  }
+
+  /* Hover: mosiężna linia zamiast mosiężnego tekstu (tekst mosiężny nad jasną treścią ma ok. 3:1) */
+  .site-header-dark .brand:hover .wordmark-primary {
+    color: var(--color-on-dark);
+    text-decoration: underline;
+    text-decoration-color: var(--color-highlight);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .site-header-dark .site-nav :global(a:hover),
+  .site-header-dark .site-nav :global(.nav-button:hover) {
+    color: var(--color-on-dark);
+    background: var(--color-line-dark);
+  }
+
+  /* Bieżąca pozycja: mosiężna linia pod spodem zamiast tła */
+  .site-header-dark .site-nav :global(a[aria-current='page']) {
+    color: var(--color-on-dark);
+    background: none;
+    text-decoration: underline;
+    text-decoration-color: var(--color-highlight);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45em;
+  }
+
+  /* „Zaloguj się” / „Moje konto” jako przycisk obrysowany na ciemnym (`.button` w `.on-dark`) */
+  .site-header-dark .site-nav :global([data-header-auth='guest'] a),
+  .site-header-dark .site-nav :global([data-header-auth='user'] a) {
+    margin-inline-start: var(--space-2);
+    border: var(--border-width) solid var(--color-line-dark-strong);
+  }
+
+  .site-header-dark .site-nav :global([data-header-auth='guest'] a:hover),
+  .site-header-dark .site-nav :global([data-header-auth='user'] a:hover) {
+    background: none;
+    border-color: var(--color-highlight);
   }
 </style>

@@ -15,7 +15,7 @@ for (const width of WIDTHS) {
       await expect(header.getByRole('link', { name: 'Strzelnica', exact: true })).toHaveAttribute('href', 'https://steel-valley.pl');
       await expect(header.getByRole('link', { name: 'Kalendarz' })).toHaveAttribute('href', '/');
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Kalendarz strzelnicy');
-      await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Strzelnica Steel Valley' })).toHaveAttribute(
+      await expect(page.getByRole('contentinfo').getByRole('link', { name: 'steel-valley.pl' })).toHaveAttribute(
         'href',
         'https://steel-valley.pl',
       );
@@ -88,4 +88,69 @@ test('SPEC-014 AC-4: Archivo, Inter i JetBrains Mono ładują się z /fonts/ tej
     expect(fontRequests.some((url) => url.endsWith(`/fonts/${file}`)), file).toBe(true);
   }
   expect(requests.filter((url) => !url.startsWith(origin))).toEqual([]);
+});
+
+test('SPEC-014 AC-35: stopka — marka, adres, e-mail (mailto) i podkreślone linki ≥ 44 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/oferta/');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByText('Steel Valley Long Range', { exact: true })).toBeVisible();
+  await expect(footer.getByText('Morawy Wielkie 67, 06-316')).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'rkazmierowski@gmail.com' })).toHaveAttribute(
+    'href',
+    'mailto:rkazmierowski@gmail.com',
+  );
+  const expected: [string, string][] = [
+    ['Regulamin strzelnicy', '/regulamin-strzelnicy/'],
+    ['Regulamin sprzedaży', '/regulamin-sprzedazy/'],
+    ['Polityka prywatności', '/polityka-prywatnosci/'],
+    ['Godziny otwarcia', '/oferta/#godziny'],
+    ['steel-valley.pl', 'https://steel-valley.pl'],
+  ];
+  for (const [name, href] of expected) {
+    await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+  }
+  for (const link of await footer.getByRole('link').all()) {
+    expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('SPEC-014 AC-38: focus 3 px — mosiądz na ciemnym nagłówku i w stopce, grafit na jasnym nagłówku', async ({ page }) => {
+  const focusRing = async (selector: string) => {
+    const target = page.locator(selector).first();
+    // Fokus z klawiatury (`:focus-visible`): fokus na element, potem Shift+Tab i Tab z powrotem
+    await target.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(target).toBeFocused();
+    return target.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { width: style.outlineWidth, color: style.outlineColor, offset: style.outlineOffset };
+    });
+  };
+  const brass = { width: '3px', color: 'rgb(201, 161, 90)', offset: '3px' }; // --color-highlight
+  const text = { width: '3px', color: 'rgb(18, 22, 26)', offset: '3px' }; // --color-text
+
+  await page.goto('/');
+  await expect(page.getByRole('banner')).toHaveAttribute('data-variant', 'dark');
+  expect(await focusRing('header .brand')).toEqual(brass);
+  expect(await focusRing('footer a')).toEqual(brass);
+
+  await page.goto('/oferta/');
+  await expect(page.getByRole('banner')).toHaveAttribute('data-variant', 'light');
+  expect(await focusRing('header .brand')).toEqual(text);
+});
+
+test('SPEC-014 AC-41: przyciski logowania i pozycje menu w ciemnym nagłówku ≥ 44 px', async ({ page }) => {
+  await page.goto('/');
+  const signIn = page.getByRole('banner').getByRole('link', { name: 'Zaloguj się' });
+  await expect(signIn).toBeVisible();
+  const border = await signIn.evaluate((el) => getComputedStyle(el).borderTopColor);
+  expect(border).toBe('rgb(58, 67, 77)'); // --color-line-dark-strong: obrysowany przycisk na ciemnym
+  for (const link of await page.locator('header a:visible').all()) {
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
 });

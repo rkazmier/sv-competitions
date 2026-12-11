@@ -94,9 +94,11 @@ test.describe('zalogowany', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Podsumowanie zamówienia');
     await expect(page.getByText(item.name, { exact: true })).toBeVisible();
     await expect(page.getByText('Ważny 1 rok od zakupu.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'regulamin sprzedaży' })).toHaveAttribute('href', '/regulamin-sprzedazy/');
+    // `main`: stopka też ma link „Regulamin sprzedaży” (SPEC-014 AC-35)
+    const termsLink = page.getByRole('main').getByRole('link', { name: 'regulamin sprzedaży' });
+    await expect(termsLink).toHaveAttribute('href', '/regulamin-sprzedazy/');
     // #154: regulamin w nowej karcie — zamówienie zostaje otwarte
-    await expect(page.getByRole('link', { name: 'regulamin sprzedaży' })).toHaveAttribute('target', '_blank');
+    await expect(termsLink).toHaveAttribute('target', '_blank');
 
     // SPEC-012 AC-2: przycisk nieaktywny do zaznaczenia checkboxa regulaminu, który przy karnecie zawiera zgodę (AC-1, AC-6).
     const pay = page.getByRole('button', { name: 'Zamawiam i płacę 120,00 zł' });

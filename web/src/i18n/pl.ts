@@ -526,8 +526,11 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     errorPhone: 'Podaj numer telefonu: 9–20 cyfr, mogą być spacje i „+” na początku.',
     errorPermitPair: 'Podaj numer decyzji razem z organem wydającym.',
   },
+  // SPEC-014 §6.6, AC-35; adres i e-mail — decyzja 5A (#222).
   footer: {
-    rangeLink: 'Strzelnica Steel Valley — steel-valley.pl',
+    address: 'Morawy Wielkie 67, 06-316',
+    email: 'rkazmierowski@gmail.com',
+    rangeLink: 'steel-valley.pl',
     copyright: '© {year} Steel Valley',
   },
   // SPEC-014 §6.8: publiczna strona /regulamin-strzelnicy/ (treść: rangeSign.rulesBody).
