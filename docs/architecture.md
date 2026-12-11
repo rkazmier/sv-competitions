@@ -60,7 +60,7 @@
 
 ## Frontend (`web/`)
 
-- `src/styles/tokens.css` — jedyne miejsce z kolorami, fontami, odstępami i promieniami (SPEC-001 §6.1); `base.css` — style bazowe.
+- `src/styles/tokens.css` — jedyne miejsce z kolorami, fontami, odstępami i promieniami (SPEC-001 §6.1, od SPEC-014 / ADR-0011: „Gunmetal & Brass” — powierzchnie jasne i ciemne `.on-dark`, fonty Archivo / Inter / JetBrains Mono); `base.css` — style bazowe. Opis dla ludzi i agentów: `DESIGN.md`.
 - `src/i18n/pl.ts` + `t('sekcja.klucz')` z `src/i18n/index.ts` — wszystkie teksty UI (test AC-3 wykrywa teksty wpisane w szablony `.astro`).
 - `src/layouts/BaseLayout.astro` (strony publiczne), `PanelLayout.astro` (menu panelu, `noindex`, bramka logowania).
 - `src/lib/supabase.ts` — klient Supabase w przeglądarce (`PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, PKCE,
@@ -70,7 +70,7 @@
   tylko adminowi; skrypty stron kalendarza i słowników pobierają dane dopiero po niej. Strony z `PanelLayout access="staff"`
   (książka, sprzedaż na miejscu) pokazują treść także obsłudze i pobierają dane po `requireStaff()`. Menu obsługi i admina — `PanelLayout.astro`.
 - Teksty prawne (SPEC-011): `/polityka-prywatnosci/` (treść w i18n `privacyPolicy`, link w `SiteFooter.astro` i pod klauzulą
-  w `PrivacyNotice.astro`), `/regulamin-sprzedazy/`. Klauzula `privacy.body` opisuje to samo przetwarzanie co polityka —
+  w `PrivacyNotice.astro`), `/regulamin-sprzedazy/`, `/regulamin-strzelnicy/` (SPEC-014: treść `rangeSign.rulesBody` przez `RangeRulesText`, ta sama co w książce pobytu). Klauzula `privacy.body` opisuje to samo przetwarzanie co polityka —
   zmiana dostawcy (hosting, e-mail, płatności) zmienia oba teksty i datę „Obowiązuje od”.
 - Konta (SPEC-002 AC-1…AC-6): `/rejestracja/`, `/logowanie/` (z „Nie pamiętam hasła”), `/logowanie/nowe-haslo/`, `/konto/`.
   Logika bez DOM w `src/lib/auth.ts` (`?next=` tylko ścieżki aplikacji, walidacja, mapowanie błędów Auth), wyspy w `src/lib/auth-ui.ts`.

@@ -232,6 +232,8 @@ Wydarzenia nie mają plików.
 
 ### 6.1 Wygląd
 
+> Paleta, fonty i promienie z tej sekcji zastępuje SPEC-014 („Gunmetal & Brass”, ADR-0011) — obowiązują wartości z `DESIGN.md` / `tokens.css`.
+
 Ta sama rodzina co landing-page: te same nazwy tokenów (`src/styles/tokens.css`), fonty Inter / Inter Display hostowane lokalnie,
 promienie 4/8/16 px, `--tap-target: 44px`, kontener 72rem, nagłówek 4rem, mobile-first od 320 px.
 Różnica — paleta jaśniejszej stali zamiast ciepłego beżu. Propozycja startowa (do akceptacji na zrzutach w PR zadania):
