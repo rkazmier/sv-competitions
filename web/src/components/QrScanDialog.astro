@@ -2,11 +2,17 @@
 /**
  * Okno skanera kodu QR (SPEC-005 AC-5): podgląd kamery, komunikat stanu, „Zamknij”.
  * Obsługa: `scanQrCode` w lib/qr-scanner.ts. Strony: `/panel/ksiazka/`, `/panel/sprzedaz/`.
+ * `titleId` — gdy na stronie są dwa okna (książka: wpis Obsługi i tryb samodzielny, SPEC-016).
  */
 import { t } from '../i18n';
+
+interface Props {
+  titleId?: string;
+}
+const { titleId = 'scan-title' } = Astro.props;
 ---
-<dialog class="scan-dialog" aria-labelledby="scan-title" data-scan-dialog>
-  <h2 id="scan-title">{t('scan.title')}</h2>
+<dialog class="scan-dialog" aria-labelledby={titleId} data-scan-dialog>
+  <h2 id={titleId}>{t('scan.title')}</h2>
   <video class="scan-video" muted playsinline aria-hidden="true"></video>
   <p role="status" data-scan-status></p>
   <form method="dialog">

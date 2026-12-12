@@ -1334,6 +1334,9 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     buy: 'Kup w Ofercie',
     buyHint: 'Po opłaceniu wróć do konta i kliknij „Wpisz się do książki”.',
     lost: 'Nie masz już uprawnień do samodzielnego wpisu — wpis nie został zapisany.',
+    ownCode: 'To Twój kod. Zeskanuj kod osoby towarzyszącej.',
+    companionIncomplete: 'Ta osoba ma niekompletne dane. Niech uzupełni je w swoim koncie albo wpisz ją jako osobę bez konta.',
+    selfEntryRequired: 'Najpierw wpisz siebie — osobę towarzyszącą dodasz po własnym wpisie.',
   },
   rangeHistory: {
     todayTitle: 'Dzisiejsze wpisy',

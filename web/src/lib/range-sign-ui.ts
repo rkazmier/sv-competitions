@@ -118,18 +118,29 @@ async function uploadSignature(supabase: SupabaseClient, request: Pick<EntryRequ
 
 /**
  * SPEC-016 AC-9: samodzielny wpis — plik podpisu, potem `create_self_range_log_entry` (osoba i Prowadzący = wywołujący,
- * ustalani w bazie; wpis i zużycie w jednej transakcji).
+ * ustalani w bazie; wpis i zużycie w jednej transakcji). AC-17: osoba towarzysząca (`companion`) — bez uprawnienia,
+ * z kontem (`profileId`) albo bez konta (`guest`); Prowadzący nadal = wywołujący.
  */
 export async function saveSelfRangeEntry(
   supabase: SupabaseClient,
-  request: Pick<EntryRequest, 'id' | 'path' | 'png' | 'passId'>,
+  request: Pick<EntryRequest, 'id' | 'path' | 'png' | 'passId'> & Partial<Pick<EntryRequest, 'companion' | 'profileId' | 'guest'>>,
 ): Promise<{ entered_at: string } | { error: { message?: string } }> {
   if (!(await uploadSignature(supabase, request))) return { error: { message: 'upload_failed' } };
-  const { data, error } = await supabase.rpc('create_self_range_log_entry', {
-    p_id: request.id,
-    p_signature_path: request.path,
-    p_user_pass_id: request.passId,
-  });
+  const { data, error } = await supabase.rpc(
+    'create_self_range_log_entry',
+    request.companion
+      ? {
+          p_id: request.id,
+          p_signature_path: request.path,
+          p_is_companion: true,
+          p_profile_id: request.profileId ?? null,
+          p_full_name: request.guest?.full_name ?? null,
+          p_permit_number: request.guest?.permit_number ?? null,
+          p_permit_authority: request.guest?.permit_authority ?? null,
+          p_address: request.guest?.address ?? null,
+        }
+      : { p_id: request.id, p_signature_path: request.path, p_user_pass_id: request.passId },
+  );
   const row = ((data ?? []) as { entered_at: string }[])[0];
   return error || !row ? { error: error ?? {} } : row;
 }

@@ -72,7 +72,7 @@ export async function mountRangeEntry(root: HTMLElement): Promise<void> {
   const save = query<HTMLButtonElement>(sign, '[data-save]');
   const signError = query(sign, '[data-sign-error]');
   const done = query(root, '[data-done]');
-  const dialog = query<HTMLDialogElement>(document, '[data-scan-dialog]');
+  const dialog = query<HTMLDialogElement>(root, '[data-scan-dialog]');
 
   const { supabase, role } = await requireRangeLog();
   const isDuty = role === 'duty';

@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n';
-import { isSelfEntryLost, selfSaveErrorKey, todayOwnEntry } from './range-self-entry';
+import { companionScanErrorKey, isSelfEntryLost, selfSaveErrorKey, todayOwnEntry } from './range-self-entry';
 
-// SPEC-016 US-1, US-2 (UI): logika bez DOM i struktura stron. Zachowanie: tests/e2e/range-self-entry.spec.ts;
+// SPEC-016 US-1…US-3 (UI): logika bez DOM i struktura stron. Zachowanie: tests/e2e/range-self-entry.spec.ts;
 // reguły bazy: supabase/tests (pgTAP, #245).
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 const book = read('../pages/panel/ksiazka/index.astro');
@@ -103,5 +103,53 @@ describe('struktura UI (SPEC-016 §6)', () => {
     expect(done).toContain('role="status"');
     expect(done).toContain("t('rangeSelfEntry.back')");
     expect(done).not.toContain('rangeEntry.nextPerson');
+  });
+});
+
+describe('osoba towarzysząca (SPEC-016 US-3)', () => {
+  const ready = { is_range_ready: true, is_self: false };
+
+  it('AC-13: tylko „Skanuj kod QR” i „Osoba bez konta” — bez wyszukiwarki i uzupełniania danych', () => {
+    const find = self.slice(self.indexOf('data-self-find'), self.indexOf('data-self-guest '));
+    expect(find).toContain("t('rangeEntry.scan')");
+    expect(find).toContain("t('rangeSign.guest')");
+    expect(find).toContain('role="alert"');
+    for (const absent of ['type="search"', 'sales.search', "t('rangeEntry.complete')", 'data-complete']) {
+      expect(self).not.toContain(absent);
+    }
+    // AC-5, AC-11: „Dodaj osobę towarzyszącą” w ostrzeżeniu i w potwierdzeniu.
+    expect(self.match(/data-self-add-companion>\{t\('rangeSign\.addCompanion'\)\}/g)).toHaveLength(2);
+  });
+
+  it('AC-14: gotowe konto → podpis; nieznany, własny kod i braki danych → komunikat', () => {
+    expect(companionScanErrorKey(ready, null)).toBeNull();
+    expect(t(companionScanErrorKey(undefined, null)!)).toBe('Nie znaleziono konta dla tego kodu.');
+    expect(t(companionScanErrorKey({ ...ready, is_self: true }, null)!)).toBe('To Twój kod. Zeskanuj kod osoby towarzyszącej.');
+    expect(t(companionScanErrorKey({ ...ready, is_range_ready: false }, null)!)).toBe(
+      'Ta osoba ma niekompletne dane. Niech uzupełni je w swoim koncie albo wpisz ją jako osobę bez konta.',
+    );
+    expect(companionScanErrorKey(undefined, { message: 'boom' })).toBe('rangeEntry.qrError');
+  });
+
+  it('AC-15: osoba bez konta — pola jak SPEC-005 AC-18 i klauzula informacyjna przed podpisem', () => {
+    const guest = self.slice(self.indexOf('data-self-guest '), self.indexOf('data-self-sign'));
+    expect(guest).toContain('completeFields.map');
+    expect(guest).toContain('`sg-${field.name}`');
+    const sign = self.slice(self.indexOf('data-self-sign'), self.indexOf('data-self-done'));
+    expect(sign).toMatch(/data-self-notice hidden>[\s\S]*<PrivacyNoticeText \/>/);
+  });
+
+  it('AC-16: podpis osoby towarzyszącej w trybie „podaj urządzenie” — bez „Wróć do konta” nad krokami', () => {
+    expect(book).toContain(':global(body.handover .self-back)');
+    expect(self).toContain('<p class="self-back">');
+    expect(self).toContain('<QrScanDialog titleId="self-scan-title" />');
+  });
+
+  it('AC-14, AC-18: błędy zapisu osoby towarzyszącej', () => {
+    expect(t(selfSaveErrorKey({ message: 'self_entry_required' }))).toBe(
+      'Najpierw wpisz siebie — osobę towarzyszącą dodasz po własnym wpisie.',
+    );
+    expect(selfSaveErrorKey({ message: 'companion_is_self' })).toBe('rangeSelfEntry.ownCode');
+    expect(selfSaveErrorKey({ message: 'person_data_incomplete' })).toBe('rangeSelfEntry.companionIncomplete');
   });
 });
