@@ -505,7 +505,8 @@
     `create_self_range_log_entry(id, signature_path, user_pass_id?, is_companion?, profile_id?, full_name?, permit_number?,
     permit_authority?, address?)` — osoba = `auth.uid()` (albo osoba towarzysząca po własnym dzisiejszym wpisie), Prowadzący =
     zgłoszenie wywołującego; błędy dodatkowe `invalid_person`, `companion_is_self`, `self_entry_required`. Wspólna logika zapisu
-    z `create_range_log_entry` w funkcji wewnętrznej. `signatures` `insert`: `can_keep_range_log() or is_self_entry_officer()`.
+    z `create_range_log_entry` w funkcji wewnętrznej `range_log_write_entry(...)` (bez `execute` dla klientów; dostęp sprawdza
+    funkcja wywołująca), Prowadzący z `my_self_entry_officer_id()` (wewnętrzna). `signatures` `insert`: `can_keep_range_log() or is_self_entry_officer()`.
     Bramka panelu: stan `self` na `/panel/ksiazka/?tryb=samodzielny`.
   - `create_range_log_entry(id, signature_path, range_officer_id, profile_id?, user_pass_id?, is_companion?, full_name?,
     permit_number?, permit_authority?, address?)` — obsługa; w jednej transakcji: plik podpisu istnieje, prowadzący „na liście”,
