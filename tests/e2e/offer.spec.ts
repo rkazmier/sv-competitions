@@ -63,7 +63,8 @@ test('AC-5: grupy produktów z ceną, opisem i informacjami o ważności', async
   await page.goto('/oferta/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oferta');
 
-  const entriesItem = page.getByRole('region', { name: 'Karnety ilościowe' }).getByRole('listitem').filter({ hasText: entries.name });
+  // SPEC-014 AC-18: grupy jako karty „Karnet” i „Wejście jednorazowe” (desktop).
+  const entriesItem = page.getByRole('region', { name: 'Karnet', exact: true }).getByRole('listitem').filter({ hasText: entries.name });
   await expect(entriesItem).toContainText('120,00 zł');
   await expect(entriesItem).toContainText('Wejścia na dowolną oś.');
   await expect(entriesItem).toContainText('Ważny 1 rok od zakupu.');
@@ -71,7 +72,7 @@ test('AC-5: grupy produktów z ceną, opisem i informacjami o ważności', async
   // Karnety czasowe usunięte z Oferty — bez ich grupy.
   await expect(page.getByRole('region', { name: 'Karnety czasowe' })).toHaveCount(0);
 
-  const singleItem = page.getByRole('region', { name: 'Wejścia jednorazowe' }).getByRole('listitem').filter({ hasText: weekend.name });
+  const singleItem = page.getByRole('region', { name: 'Wejście jednorazowe' }).getByRole('listitem').filter({ hasText: weekend.name });
   await expect(singleItem).toContainText('Tylko w soboty i niedziele.');
   await expect(page.getByRole('banner').getByRole('link', { name: 'Oferta' })).toHaveAttribute('href', '/oferta/');
 });
@@ -82,6 +83,134 @@ test('AC-6: „Kup” bez logowania → logowanie z powrotem do podsumowania', a
   await offerItem(page, item.name).getByRole('link', { name: `Kup: ${item.name}` }).click();
   await expect(page).toHaveURL(/\/logowanie\/\?next=/);
   expect(new URL(page.url()).searchParams.get('next')).toBe(`/oferta/zamowienie/?product=${item.id}`);
+});
+
+// ===== SPEC-014 §6.9: Oferta w kierunku „Gunmetal & Brass” =====
+
+const PHONE = { width: 390, height: 700 };
+
+test('SPEC-014 AC-18: desktop — trzy karty, Karnet ciemny z celownikiem, Wejściówki do kalendarza, godziny pod spodem', async ({ page }) => {
+  const weekday = await product('single_entry', 2500, { day_type: 'weekday' });
+  const weekend = await product('single_entry', 4000);
+  const first = await product('entries', 12000);
+  const second = await product('entries', 50000, { entries: 50 });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/oferta/');
+  const main = page.getByRole('main');
+  await expect(main.getByText('02 — Oferta', { exact: true })).toBeVisible();
+
+  const single = main.getByRole('region', { name: 'Wejście jednorazowe' });
+  await expect(offerItem(page, weekday.name)).toContainText('25,00 zł');
+  await expect(offerItem(page, weekend.name)).toContainText('40,00 zł');
+  await expect(single.getByRole('link', { name: `Kup: ${weekday.name}` })).toHaveText('Kup wejście');
+
+  const pass = main.getByRole('region', { name: 'Karnet', exact: true });
+  await expect(pass).toHaveCSS('background-color', 'rgb(23, 27, 32)'); // --color-gunmetal
+  await expect(pass.locator('svg.reticle')).toHaveAttribute('aria-hidden', 'true');
+  for (const item of [first, second]) {
+    await expect(pass.getByRole('link', { name: `Kup: ${item.name}` })).toHaveText('Kup karnet');
+  }
+  await expect(offerItem(page, second.name)).toContainText('500,00 zł');
+
+  const tickets = main.getByRole('region', { name: 'Wejściówki' });
+  await expect(tickets).toContainText('Wejściówki na płatne wydarzenia kupisz przy wydarzeniu w kalendarzu.');
+  await expect(tickets.getByRole('link', { name: 'Zobacz kalendarz' })).toHaveAttribute('href', '/#kalendarz');
+
+  // Trzy karty w jednym rzędzie, godziny otwarcia pod nimi; na desktopie bez radio-kart.
+  const boxes = await Promise.all([single, pass, tickets].map(async (card) => (await card.boundingBox())!));
+  expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
+  const hours = (await page.locator('#godziny').boundingBox())!;
+  expect(hours.y).toBeGreaterThan(Math.max(...boxes.map((box) => box.y + box.height)));
+  await expect(page.getByRole('radio')).toHaveCount(0);
+});
+
+test('SPEC-014 AC-19, AC-20: telefon — radio-karty bez zaznaczenia, wybór → pasek „Przejdź do płatności · kwota”', async ({ page }) => {
+  const item = await product('entries', 12000, { description: 'Wejścia na dowolną oś.' });
+  await page.setViewportSize(PHONE);
+  await page.goto('/oferta/');
+  const group = page.getByRole('group', { name: 'Wybierz produkt' });
+  await expect(group.getByRole('radio').first()).toBeVisible();
+  await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Karnet', exact: true })).toBeHidden(); // karty tylko na desktopie
+  const checkout = page.getByRole('link', { name: /^Przejdź do płatności/ });
+  await expect(checkout).toBeHidden();
+
+  const radio = group.getByRole('radio', { name: new RegExp(item.name) });
+  const card = group.locator('label.radio-card').filter({ hasText: item.name });
+  expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(72);
+  await expect(card).toContainText('Wejścia na dowolną oś.');
+  await card.click(); // cała karta to etykieta
+  await expect(radio).toBeChecked();
+  await expect(card).toHaveCSS('background-color', 'rgb(18, 22, 26)'); // --color-accent
+  await expect(checkout).toBeVisible();
+  await expect(checkout).toHaveText('Przejdź do płatności · 120,00 zł');
+  // Niezalogowany — przez logowanie z `?next=` (jak „Kup”); zgody i faktura zostają na podsumowaniu.
+  await checkout.click();
+  await expect(page).toHaveURL(/\/logowanie\/\?next=/);
+  expect(new URL(page.url()).searchParams.get('next')).toBe(`/oferta/zamowienie/?product=${item.id}`);
+});
+
+test('SPEC-014 AC-21: pasek przyklejony do dołu ekranu, na końcu strony nie zasłania treści ani stopki', async ({ page }) => {
+  for (let i = 0; i < 6; i += 1) await product('single_entry', 3000 + i);
+  await page.setViewportSize(PHONE);
+  await page.goto('/oferta/');
+  await page.getByRole('group', { name: 'Wybierz produkt' }).getByRole('radio').first().check();
+  const bar = page.locator('[data-bar]');
+  await expect(bar).toBeVisible();
+  // Na górze strony pasek leży na dole ekranu (lista jest dłuższa niż ekran).
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const stuck = (await bar.boundingBox())!;
+  expect(Math.round(stuck.y + stuck.height)).toBe(PHONE.height);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const end = (await bar.boundingBox())!;
+  const footer = (await page.getByRole('contentinfo').boundingBox())!;
+  const lastCard = (await page.locator('label.radio-card').last().boundingBox())!;
+  expect(end.y + end.height).toBeLessThanOrEqual(footer.y);
+  expect(end.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height);
+});
+
+test('SPEC-014 AC-22: klawiatura — strzałki zmieniają wybór, focus na karcie, przycisk zaraz po grupie', async ({ page }) => {
+  await product('entries', 12000);
+  await product('entries', 13000);
+  await page.setViewportSize(PHONE);
+  await page.goto('/oferta/');
+  const radios = page.getByRole('group', { name: 'Wybierz produkt' }).getByRole('radio');
+  await expect(radios.first()).toBeVisible();
+  await radios.first().focus();
+  await page.keyboard.press('Space');
+  await expect(radios.first()).toBeChecked();
+  await page.keyboard.press('ArrowDown');
+  await expect(radios.nth(1)).toBeChecked();
+  await expect(radios.nth(1)).toBeFocused();
+  const outline = await page.locator('label.radio-card').nth(1).evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(outline).not.toBe('none');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /^Przejdź do płatności/ })).toBeFocused();
+});
+
+test('SPEC-014 AC-23: wczytywanie, błąd i brak produktów — te same komunikaty', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/rest/v1/products*', async (route) => {
+    await held;
+    await route.fulfill({ json: [] });
+  });
+  await page.goto('/oferta/');
+  await expect(page.getByRole('status').filter({ hasText: 'Wczytywanie oferty…' })).toBeVisible();
+  release();
+  await expect(page.locator('[data-picker-empty]')).toBeVisible();
+  await expect(page.locator('[data-picker-empty]')).toHaveText('Brak produktów w tej grupie.');
+  await expect(page.getByRole('group', { name: 'Wybierz produkt' })).toBeHidden();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole('region', { name: 'Karnet', exact: true })).toContainText('Brak produktów w tej grupie.');
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.route('**/rest/v1/products*', (route) => route.fulfill({ status: 500, json: { message: 'boom' } }));
+  await page.reload();
+  await expect(page.getByRole('alert').filter({ hasText: 'Nie udało się wczytać oferty. Odśwież stronę.' })).toBeVisible();
 });
 
 test.describe('zalogowany', () => {

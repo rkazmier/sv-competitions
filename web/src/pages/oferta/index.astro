@@ -1,33 +1,60 @@
 ---
 /**
- * Oferta (SPEC-003 AC-5, AC-6): grupy produktów z ceną, opisem i informacjami o ważności.
+ * Oferta (SPEC-003 AC-5, AC-6; SPEC-014 §6.9, AC-18…AC-23). Desktop (≥ 60rem): trzy karty — Wejście jednorazowe,
+ * Karnet (ciemna z celownikiem), Wejściówki. Telefon: radio-karty + przyklejony pasek „Przejdź do płatności”.
  * Produkty pobierane w przeglądarce (ceny zawsze aktualne, bez `site-rebuild`) — lib/offer-ui.ts.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Reticle from '../../components/Reticle.astro';
 import { t } from '../../i18n';
-import { PRODUCT_KINDS } from '../../lib/products';
 ---
 <BaseLayout title={t('offer.title')}>
   <section class="section">
     <div class="container offer-layout">
       <div class="offer" data-offer>
-        <h1>{t('offer.title')}</h1>
+        <div class="offer-head">
+          <p class="section-number">{t('offer.sectionNumber')}</p>
+          <h1 class="offer-title">{t('offer.title')}</h1>
+        </div>
         <p class="lead">{t('offer.intro')}</p>
         <p role="status" data-loading>{t('offer.loading')}</p>
         <p class="message-error" role="alert" data-load-error hidden>{t('offer.loadError')}</p>
-        <div class="offer-groups" data-groups hidden>
-          {
-            PRODUCT_KINDS.map((kind) => (
-              <section aria-labelledby={`offer-${kind}`}>
-                <h2 id={`offer-${kind}`}>{t(`products.groups.${kind}`)}</h2>
-                <p class="hint" data-empty={kind}>{t('offer.empty')}</p>
-                <ul class="offer-list" data-group={kind}></ul>
-              </section>
-            ))
-          }
+
+        <!-- AC-18: desktop — trzy karty (na telefonie `display: none`) -->
+        <div class="offer-cards" data-cards hidden>
+          <section class="card offer-card" aria-labelledby="offer-single_entry">
+            <h2 id="offer-single_entry">{t('offer.singleTitle')}</h2>
+            <p class="hint" data-empty="single_entry">{t('offer.empty')}</p>
+            <ul class="offer-rows" data-group="single_entry"></ul>
+          </section>
+          <section class="card-dark on-dark offer-card offer-card-pass" aria-labelledby="offer-entries">
+            <Reticle class="offer-reticle" size="3rem" />
+            <h2 id="offer-entries">{t('offer.passTitle')}</h2>
+            <p class="hint" data-empty="entries">{t('offer.empty')}</p>
+            <ul class="offer-rows" data-group="entries"></ul>
+          </section>
+          <section class="card offer-card" aria-labelledby="offer-tickets">
+            <h2 id="offer-tickets">{t('offer.ticketsTitle')}</h2>
+            <p>{t('offer.ticketsText')}</p>
+            <a class="button" href="/#kalendarz">{t('offer.ticketsCta')}</a>
+          </section>
+        </div>
+
+        <!-- AC-19…AC-22: telefon — radio-karty; pasek zaraz po grupie (kolejność Tab), przyklejony do dołu ekranu -->
+        <div class="offer-picker" data-picker hidden>
+          <p class="hint" data-picker-empty hidden>{t('offer.empty')}</p>
+          <fieldset class="offer-choices" data-choices>
+            <legend>{t('offer.pickLegend')}</legend>
+            <div class="offer-radios" data-radios></div>
+          </fieldset>
+          <div class="sticky-bar offer-bar" data-bar hidden>
+            <a class="button button-primary" href="/oferta/" data-checkout>{t('offer.pickLegend')}</a>
+          </div>
+          <p class="hint">{t('offer.ticketsText')} <a href="/#kalendarz">{t('offer.ticketsCta')}</a></p>
         </div>
       </div>
-      <!-- SPEC-012 AC-37, AC-38: godziny otwarcia i dni blokady — pobierane w przeglądarce (lib/opening-hours-ui.ts). -->
+      <!-- SPEC-012 AC-37, AC-38: godziny otwarcia i dni blokady — pobierane w przeglądarce (lib/opening-hours-ui.ts).
+           SPEC-014 AC-18: pod ofertą na każdej szerokości. -->
       <section class="opening-hours-public" id="godziny" aria-labelledby="godziny-heading" data-opening-hours>
         <h2 id="godziny-heading">{t('openingHours.title')}</h2>
         <p role="status" data-hours-loading>{t('openingHours.loading')}</p>
@@ -54,40 +81,187 @@ import { PRODUCT_KINDS } from '../../lib/products';
     gap: var(--space-4);
   }
 
-  /* Grupy produktów wyraźnie oddzielone; nagłówek grupy → treść: --space-3 (DESIGN.md › Odstępy). */
-  .offer-groups {
-    display: grid;
-    gap: var(--space-7);
-    margin-top: var(--space-4);
+  .offer > *,
+  .offer-head > *,
+  .offer-card > *,
+  .offer-picker > * {
+    margin: 0;
   }
 
-  .offer-groups > section {
-    display: grid;
-    gap: var(--space-3);
+  .offer-head .section-number {
+    margin-bottom: var(--space-3);
   }
 
-  /* Wąskie ekrany: godziny otwarcia pod ofertą; szerokie: panel z prawej (przyklejony przy przewijaniu). */
+  .offer-title {
+    font-size: var(--text-h2-display);
+    line-height: var(--leading-display);
+  }
+
   .offer-layout {
     display: grid;
     gap: var(--space-7);
   }
 
-  @media (min-width: 64rem) {
-    .offer-layout {
-      grid-template-columns: minmax(0, 1fr) 20rem;
-      gap: var(--space-6);
-      align-items: start;
+  /* ---- AC-18: trzy karty (≥ 60rem) ---- */
+
+  .offer-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .offer-card {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+
+  .offer-card h2 {
+    font-size: var(--text-h3);
+  }
+
+  .offer-card .button {
+    justify-self: start;
+  }
+
+  /* Celownik w rogu karty „Karnet” — nagłówek nie wchodzi pod niego */
+  .offer-reticle {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .offer-card-pass h2 {
+    padding-inline-end: 3.5rem;
+  }
+
+  /* Kilka produktów w karcie — wiersze oddzielone linią */
+  .offer-rows {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .offer-row {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-top: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .offer-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .offer-row > * {
+    margin: 0;
+  }
+
+  .offer-row h3 {
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
+  }
+
+  .offer-price {
+    font-family: var(--font-mono);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .offer-card-pass .offer-row {
+    border-top-color: var(--color-line-dark);
+  }
+
+  .offer-card-pass .offer-price {
+    color: var(--color-brass-light);
+  }
+
+  .offer .offer-card-pass .hint {
+    color: var(--color-on-dark-muted);
+  }
+
+  /* ---- AC-19…AC-22: radio-karty i pasek (< 60rem) ---- */
+
+  .offer-picker {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .offer-choices {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .offer-choices legend {
+    margin-bottom: var(--space-3);
+    padding: 0;
+    font-weight: var(--font-weight-strong);
+  }
+
+  .offer-radios {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .radio-card-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .radio-card-name {
+    font-weight: var(--font-weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  /* Opis w jednej linii (pełny tekst zostaje w nazwie dostępnej radia) */
+  .radio-card-line {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .radio-card:has(:checked) .radio-card-line {
+    color: var(--color-on-accent);
+  }
+
+  .radio-card-price {
+    flex: none;
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pasek na całą szerokość ekranu (wychodzi poza padding kontenera) */
+  .offer-bar {
+    margin-inline: calc(-1 * var(--container-pad));
+  }
+
+  @media (max-width: 59.99rem) {
+    .offer-cards {
+      display: none;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .offer-picker {
+      display: none;
     }
 
     .opening-hours-public {
-      position: sticky;
-      top: calc(var(--header-height) + var(--space-4));
       padding: var(--space-4);
       background: var(--color-surface);
       border: var(--border-width) solid var(--color-border);
       border-radius: var(--radius-lg);
-      max-height: calc(100vh - var(--header-height) - 2 * var(--space-4));
-      overflow-y: auto;
     }
 
     .opening-hours-public h2 {
@@ -97,45 +271,6 @@ import { PRODUCT_KINDS } from '../../lib/products';
     .opening-hours-public h3 {
       font-size: var(--text-lg);
     }
-  }
-
-  .offer > *,
-  .offer-groups h2 {
-    margin: 0;
-  }
-
-  .offer-list {
-    display: grid;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  @media (min-width: 48rem) {
-    .offer-list {
-      grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    }
-  }
-
-  .offer-item {
-    display: grid;
-    gap: var(--space-2);
-    align-content: start;
-  }
-
-  .offer-item > * {
-    margin: 0;
-  }
-
-  .offer-item .button {
-    justify-self: start;
-  }
-
-  .offer-price {
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-strong);
-    font-variant-numeric: tabular-nums;
   }
 
   .opening-hours-public,
@@ -164,7 +299,6 @@ import { PRODUCT_KINDS } from '../../lib/products';
   }
 
   .offer .hint,
-  .offer-item .hint,
   .opening-hours-public .hint {
     color: var(--color-text-muted);
     font-size: var(--text-sm);

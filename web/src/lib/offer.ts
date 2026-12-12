@@ -55,6 +55,22 @@ export function productNotes(product: Pick<Product, 'kind' | 'day_type'>): Messa
   return notes;
 }
 
+/**
+ * SPEC-014 §6.9: jedna linia pod nazwą na radio-karcie (telefon) — opis produktu, a bez opisu najbardziej
+ * szczegółowa informacja z `productNotes` (dni wejścia jednorazowego, ważność karnetu).
+ */
+export function radioCardLine(product: Pick<Product, 'kind' | 'day_type' | 'description'>): string {
+  const description = product.description?.trim();
+  if (description) return description;
+  const keys = productNotes(product);
+  return t(keys[keys.length - 1]);
+}
+
+/** SPEC-014 AC-20: przycisk paska — „Przejdź do płatności · 120,00 zł” (kwota przez `Intl`). */
+export function checkoutLabel(price: number): string {
+  return t('offer.checkout', { amount: formatPrice(price) });
+}
+
 // ===== Regulamin i zgoda (SPEC-012 AC-1…AC-8) =====
 
 const warsawParts = new Intl.DateTimeFormat('en-GB', {
