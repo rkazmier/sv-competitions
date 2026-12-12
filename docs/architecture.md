@@ -499,6 +499,14 @@
     `staff_search_range_officers`) oraz w politykach `range_log` (dzisiejsze), `range_log_annotations` i `signatures` (`insert`).
     Ustawianie dyżurnego, grafik, sprzedaż, zatwierdzanie i odczyt tabel — bez zmian (`is_staff()` / `is_admin()`).
     Bramka panelu: stan `duty` (rola `user` + `rpc/is_range_duty_officer`) — tylko `/panel/ksiazka/`, bez „Zmień” i sprzedaży.
+  - Samodzielny wpis Prowadzącego (SPEC-016, ADR-0012, #244): `is_self_entry_officer()` (`security definer`, `execute` dla
+    `authenticated`) — zgłoszenie z konta wywołującego „na liście” i `is_range_ready`. Osobne funkcje (bez rozszerzania
+    `can_keep_range_log()`): `self_entry_passes()`, `self_find_companion_by_qr(token)`, `self_companion_entry_data(profile_id)`,
+    `create_self_range_log_entry(id, signature_path, user_pass_id?, is_companion?, profile_id?, full_name?, permit_number?,
+    permit_authority?, address?)` — osoba = `auth.uid()` (albo osoba towarzysząca po własnym dzisiejszym wpisie), Prowadzący =
+    zgłoszenie wywołującego; błędy dodatkowe `invalid_person`, `companion_is_self`, `self_entry_required`. Wspólna logika zapisu
+    z `create_range_log_entry` w funkcji wewnętrznej. `signatures` `insert`: `can_keep_range_log() or is_self_entry_officer()`.
+    Bramka panelu: stan `self` na `/panel/ksiazka/?tryb=samodzielny`.
   - `create_range_log_entry(id, signature_path, range_officer_id, profile_id?, user_pass_id?, is_companion?, full_name?,
     permit_number?, permit_authority?, address?)` — obsługa; w jednej transakcji: plik podpisu istnieje, prowadzący „na liście”,
     dane osoby (kopia z profilu albo podane dla osoby bez konta), uprawnienie `for update` + `pass_valid_on(dziś)`, wpis

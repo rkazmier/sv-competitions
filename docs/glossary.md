@@ -111,6 +111,7 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Dyżurny Prowadzący | `range_duty` | Prowadzący na dany dzień dla całej strzelnicy; domyślny Prowadzący każdego wpisu. Wynika ze zmiany w książce, dyżurnego zawodów / wydarzenia albo grafiku (w tej kolejności) |
 | Grafik dyżurów | `range_duty` (`source = schedule`) | Dyżurni ustawieni z wyprzedzeniem na kolejne dni (do 90), `/panel/dyzury/` |
 | Dostęp dyżurnego do książki | `can_keep_range_log` | Dyżurny Prowadzący z konta prowadzi wpisy w `/panel/ksiazka/` tylko w czasie dyżuru, bez zmiany dyżurnego i sprzedaży (SPEC-008) |
+| Samodzielny wpis Prowadzącego | `self_entry` (`is_self_entry_officer`) | Prowadzący z zatwierdzonymi uprawnieniami i „Gotowy do wpisu” wpisuje z `/konto/` siebie (z uprawnieniem) i osobę towarzyszącą; Prowadzący = on sam; bez dyżuru (SPEC-016) |
 | Dyżurny Prowadzący zawodów / wydarzenia | `duty_range_officer_id` | Opcjonalny dyżurny na wszystkie dni zawodów lub wydarzenia; ma pierwszeństwo przed grafikiem |
 | Nr legitymacji | `license_number` | Numer legitymacji prowadzącego strzelanie |
 | Instytucja | `institution` | Wydawca legitymacji prowadzącego: PZSS, LOK, PZŁ, Inne (z nazwą wpisaną ręcznie — `institution_other`) |
