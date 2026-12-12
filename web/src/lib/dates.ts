@@ -22,6 +22,13 @@ export function formatDate(value: string): string {
   return fullFormat.format(parse(value));
 }
 
+const shortFormat = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+
+/** `2027-03-12` → `12.03.2027` (karta karnetu, SPEC-014 §6.10) */
+export function formatShortDate(value: string): string {
+  return shortFormat.format(parse(value));
+}
+
 /**
  * Termin wpisu:
  * - jeden dzień (brak końca lub koniec = początek): `14 czerwca 2027`,

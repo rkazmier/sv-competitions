@@ -43,6 +43,7 @@ import { PRODUCT_KINDS, formatPrice, groupProducts, type Product } from './produ
 import { extensionsByPass, extensionText, type PassExtension } from './range-closures';
 import { entryPassText, usageHistory, type MyRangeEntry } from './range-history';
 import { BILLING_COLUMNS, invoiceStatus, type InvoiceDetails } from './invoice';
+import { renderPassCard, renderPassCardError } from './pass-card-ui';
 import { bindInvoiceFields } from './invoice-ui';
 import { functionErrorCode, getSupabase } from './supabase';
 import { COMMENT_MAX, isCommentValid, withdrawalErrorKey, withdrawalQuote, withdrawalStatement, type MyWithdrawal } from './withdrawal';
@@ -515,9 +516,12 @@ export async function renderPassesAndPayments(supabase: SupabaseClient, userId: 
   ]);
   if (passes.error || orders.error || entries.error || extensions.error || withdrawals.error) {
     el(root, '[data-passes-error]').hidden = false;
+    renderPassCardError();
     return;
   }
   const { active, history } = splitPasses((passes.data ?? []) as unknown as UserPass[]);
+  // SPEC-014 AC-24…AC-28: karta karnetu w ciemnym pasmie.
+  renderPassCard(active);
   const extended = extensionsByPass((extensions.data ?? []) as PassExtension[]);
   const item = (pass: UserPass, isActive: boolean) => passItem(pass, isActive, extended.get(pass.id));
   el(root, '[data-passes]').replaceChildren(...active.map((pass) => item(pass, true)));

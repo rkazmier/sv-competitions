@@ -216,6 +216,9 @@ function showAccountState(state: 'ack' | 'ready' | 'error'): void {
   for (const section of document.querySelectorAll<HTMLElement>('[data-account-state]')) {
     section.hidden = section.dataset.accountState !== state;
   }
+  // SPEC-014 AC-31: ciemne pasmo tylko w stanie „ready” (klauzula i błąd na jasnym tle).
+  const band = document.querySelector<HTMLElement>('[data-account-band]');
+  if (band) band.hidden = state !== 'ready';
 }
 
 /** `/konto/` — klauzula przy pierwszym logowaniu Google (AC-3), potem `?next=` (AC-5) albo panel konta (AC-9…AC-15). */

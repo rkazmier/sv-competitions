@@ -219,6 +219,16 @@ components:
   site-footer:
     backgroundColor: "{colors.dark}"
     textColor: "{colors.on-dark}"
+  pass-card:
+    borderColor: "{colors.line-dark}"
+    textColor: "{colors.on-dark}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.5}"
+  pass-meter:
+    fillColor: "{colors.highlight}"
+    emptyColor: "{colors.line-dark}"
+    rounded: "{rounded.sm}"
+    height: "{spacing.2}"
 ---
 
 # DESIGN.md — SV Competitions
@@ -393,6 +403,12 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - Kalendarz (`#kalendarz`, jasny `{colors.bg}`) — `.section-number` „01 — Kalendarz strzelnicy” nad H2 „Kalendarz” (`--text-h2-display`, interlinia 1.0). Pod nim filtry: `.chip-row` w `role="group"` z `aria-label` („Wszystkie”, „Zawody Steel Valley”, kategorie wydarzeń alfabetycznie), ukryte (`hidden`) do uruchomienia skryptu — bez JS pełna lista. Wynik filtra w `role="status"` (`{colors.text-muted}`, `--text-sm`: „Pokazano 3 wpisy.”); brak wyników — „Brak wpisów w tej kategorii.” + `.button` „Pokaż wszystkie” (fokus wraca na „Wszystkie”). Miesiące bez widocznych wpisów znikają. Miesiąc: H3 + jedna `.card` (`ul`, padding 0) z wierszami.
 - Wiersz kalendarza (`CalendarCard`, `calendar-row`) — siatka: telefon `data | treść`, przycisk pod treścią (w kolumnie treści); od 60rem `data | treść | przycisk` (przycisk wyrównany do prawej). Wiersze oddziela linia `{colors.border-strong}` (tylko między widocznymi). Data: dzień `--text-date-day` (40 px) JetBrains Mono 500 `{colors.text}`, pod nim `.eyebrow` „cze · pon.” (`Intl`, `{colors.brass-text}`) — blok `aria-hidden`, bo pełny termin jest w mecie (`<time>`, Mono `--text-sm` `{colors.text-muted}`). Treść: `.tag-brand` „Zawody Steel Valley” albo `.tag` z kategorią (+ `.tag` „Odwołane” w `{colors.danger}`), nazwa `h4` w stylu `--text-h3`, dyscyplina/opis `{colors.text-muted}`. Przyciski w wierszach to `.button` (drugorzędne) — w sekcji z wieloma wierszami nie ma jednego przycisku głównego. Wariant `standalone` (podgląd w panelu): wiersz sam ma tło, linię `{colors.border}` i `{rounded.lg}` karty. Wzorzec: lista wydarzeń w stylu agendy (Linear — wiersze oddzielone linią zamiast osobnych kart).
 - `RangeStatusBar` — `<section aria-label>` na `{colors.gunmetal}` z liniami `{colors.line-dark}`, `<dl>`: telefon 1 kolumna (linie między pozycjami), od 48rem 4 kolumny (linie pionowe). Etykiety jak eyebrow (`{colors.on-dark-label}`), wartości `{colors.on-dark}`. „Dziś” uzupełnia skrypt (`aria-live="polite"`): kropka `{colors.open}` + „Otwarte · 09:00–18:00” / „Zamknięte” / „ — <nazwa blokady>” (link); bez JS i przy błędzie — link „Godziny otwarcia”. Linki min. 44 px.
+
+### Moje konto (SPEC-014 §6.10)
+- Pasmo konta — `{colors.dark}` + `.on-dark` na pełną szerokość, kontener 30rem: H1 „Moje konto”, karta karnetu, pod nią `.button-primary` (mosiądz, na całą szerokość) „Pokaż kod na pełnym ekranie” i `<nav>` z pozycjami-linkami („Historia wejść”, „Płatności i faktury”) min. 44 px, oddzielonymi linią `{colors.line-dark}`. Pasmo widać tylko w stanie „ready” (przy wczytywaniu — karta-szkielet, pulsuje tylko bez `prefers-reduced-motion: reduce`); klauzula, „Co uzupełnić…” i błąd są na jasnym tle niżej.
+- `pass-card` — `.card-dark` z jedynym gradientem w aplikacji (`linear-gradient(135deg, gunmetal, dark)`), padding `--space-5`, `Reticle` 3rem w prawym górnym rogu (tekst ma odstęp od celownika). Kolejno: nazwa uprawnienia (`h2`, `--text-h3`), licznik „Pozostało 7 z 10 wejść” (Mono `--text-h2`, `tabular-nums`), `pass-meter`, link „+ n inne uprawnienia” (44 px), „Ważny do 12.03.2027” (Mono, `{colors.on-dark-muted}`), pole QR `{colors.surface}` z `{rounded.md}` i paddingiem `--space-4`. Wejście jednorazowe / wejściówka: zamiast licznika i paska tekst rodzaju w `{colors.on-dark-muted}`. Bez uprawnień: „Brak aktywnego karnetu” + `.button` „Kup karnet” (jeden przycisk główny w pasmie).
+- `pass-meter` — 10 segmentów w siatce (`gap: --space-1`), wysokość `--space-2`, `{rounded.sm}`; wypełnione `{colors.highlight}`, puste `{colors.line-dark}`. Zawsze `aria-hidden="true"` — informację niesie licznik. Wzorzec: Linear (stan budowany kolorem i linią na ciemnym, bez cienia).
+- Okno pełnoekranowe kodu ma pod „Zamknij” akcje „Drukuj” i „Wygeneruj nowy kod”.
 
 ### Pasek akcji
 - `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Stoi w treści zaraz po grupie wyboru (kolejność Tab: grupa → przycisk paska) i rezerwuje w niej własną wysokość — przykleja się do dołu ekranu, dopóki grupa jest widoczna, a na końcu strony leży nad dalszą treścią i stopką, niczego nie zasłaniając. Widoczny pasek ustawia `scroll-padding-bottom` (nie zasłania fokusu). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano. Na telefonie wychodzi poza padding `.container` (pełna szerokość ekranu).

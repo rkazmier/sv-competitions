@@ -3,7 +3,8 @@
  * Konto użytkownika (SPEC-002 §6) — cel po zalogowaniu i po linku potwierdzającym e-mail (AC-1, AC-3, AC-5).
  * Klauzula przy pierwszym logowaniu (Google), potem: braki lub gotowość do wpisu (AC-9, AC-10), kod QR (AC-12…AC-15),
  * „Twoje dane” + „Edytuj dane” (AC-7). Karnety, historia karnetów i płatności, „Przedłuż karnet” — SPEC-003 AC-12…AC-15
- * (lib/offer-ui.ts). „Historia wejść” i historia zużycia karnetu — SPEC-005 AC-24, AC-25. Kod QR zaraz po statusie — na telefonie obsługa skanuje z ekranu.
+ * (lib/offer-ui.ts). „Historia wejść” i historia zużycia karnetu — SPEC-005 AC-24, AC-25.
+ * SPEC-014 §6.10: ciemne pasmo na górze z kartą karnetu i kodem QR (lib/pass-card-ui.ts) — na telefonie obsługa skanuje z ekranu.
  * W „Twoje dane” uprawnienia prowadzącego z konta (SPEC-007 US-1, US-3) — lib/range-officer-account-ui.ts.
  * Logika: lib/auth-ui.ts (sesja, klauzula), lib/account-ui.ts (panel).
  */
@@ -11,7 +12,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PrivacyNotice from '../../components/PrivacyNotice.astro';
 import OfficerFields from '../../components/OfficerFields.astro';
 import { t } from '../../i18n';
+import Reticle from '../../components/Reticle.astro';
 import { OFFER_PAGE } from '../../lib/offer';
+import { METER_SEGMENTS } from '../../lib/pass-card';
 
 const fields = [
   ['full_name', t('profile.fullName')],
@@ -23,9 +26,49 @@ const fields = [
 ] as const;
 ---
 <BaseLayout title={t('account.title')} indexable={false}>
-  <section class="section">
+  <!--
+    SPEC-014 §6.10 (AC-24…AC-30): ciemne pasmo na górze — szkielet przy wczytywaniu, karta karnetu w stanie „ready”.
+    Klauzula i błąd: pasmo ukryte, stany na jasnym tle (AC-31) — showAccountState w lib/auth-ui.ts.
+  -->
+  <div class="account-band on-dark" data-account-band>
+    <div class="container account-band-inner">
+      <div class="account-band-loading" data-account-state="loading">
+        <p role="status">{t('account.loading')}</p>
+        <div class="pass-card pass-card-skeleton" aria-hidden="true"></div>
+      </div>
+      <div class="account-band-ready" data-account-state="ready" hidden>
+        <h1>{t('account.title')}</h1>
+        <div class="card-dark pass-card" data-pass-card aria-busy="true">
+          <Reticle class="pass-card-reticle" size="3rem" />
+          <div class="pass-card-text" data-pass-details hidden>
+            <h2 class="pass-card-name" data-pass-name></h2>
+            <p class="pass-card-count" data-pass-count hidden></p>
+            <div class="pass-meter" aria-hidden="true" data-pass-meter hidden>
+              {Array.from({ length: METER_SEGMENTS }, () => <span></span>)}
+            </div>
+            <p class="pass-card-kind" data-pass-kind hidden></p>
+            <a class="pass-card-others" href="#passes-heading" data-pass-others hidden></a>
+            <p class="pass-card-valid" data-pass-valid></p>
+          </div>
+          <div class="pass-card-text" data-pass-none hidden>
+            <h2 class="pass-card-name">{t('account.passNone')}</h2>
+            <a class="button" href={OFFER_PAGE}>{t('account.passBuy')}</a>
+          </div>
+          <div class="pass-card-qr qr" data-qr></div>
+        </div>
+        <button type="button" class="button button-primary" data-qr-fullscreen>{t('account.qrShowFullscreen')}</button>
+        <nav aria-label={t('account.bandLinks')}>
+          <ul class="account-band-links">
+            <li><a href="#entries-heading">{t('account.linkEntries')}</a></li>
+            <li><a href="#payments-heading">{t('account.linkPayments')}</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <section class="section account-section">
     <div class="container auth account-page">
-      <p role="status" data-account-state="loading">{t('panel.loading')}</p>
       <div class="card" data-account-state="ack" hidden>
         <p>{t('privacy.ackIntro')}</p>
         <PrivacyNotice headingId="ack-heading" />
@@ -33,26 +76,12 @@ const fields = [
         <button type="button" class="button button-primary" data-ack>{t('privacy.ack')}</button>
       </div>
       <div class="account" data-account-state="ready" hidden>
-        <h1>{t('account.title')}</h1>
-
         <div class="card account-missing" data-missing hidden>
           <h2>{t('account.missingTitle')}</h2>
           <ul></ul>
           <a class="button button-primary" href="/konto/dane/">{t('account.completeData')}</a>
         </div>
         <p class="account-ready" data-ready hidden>{t('account.ready')}</p>
-
-        <section class="card account-qr" aria-labelledby="qr-heading">
-          <h2 id="qr-heading">{t('account.qrTitle')}</h2>
-          <p class="hint">{t('account.qrIntro')}</p>
-          <div class="qr" data-qr></div>
-          <div class="button-row">
-            <button type="button" class="button" data-qr-fullscreen>{t('account.qrFullscreen')}</button>
-            <button type="button" class="button" data-qr-print>{t('account.qrPrint')}</button>
-            <button type="button" class="button" data-qr-rotate>{t('account.qrRotate')}</button>
-          </div>
-          <p role="status" data-qr-status></p>
-        </section>
 
         <div class="account-passes" data-passes-root>
           <section class="card" aria-labelledby="passes-heading">
@@ -162,9 +191,16 @@ const fields = [
     </div>
   </section>
 
+  <!-- AC-13 (SPEC-002), SPEC-014 AC-29: pełny ekran; „Drukuj” i „Wygeneruj nowy kod” przeniesione tu z dawnego bloku QR -->
   <dialog class="qr-fullscreen" data-qr-dialog aria-label={t('account.qrLabel')}>
     <div class="qr" data-qr></div>
+    <p class="qr-fullscreen-hint">{t('account.qrIntro')}</p>
     <button type="button" class="button button-primary" data-close>{t('account.close')}</button>
+    <div class="button-row">
+      <button type="button" class="button" data-qr-print>{t('account.qrPrint')}</button>
+      <button type="button" class="button" data-qr-rotate>{t('account.qrRotate')}</button>
+    </div>
+    <p role="status" data-qr-status></p>
   </dialog>
 
   <!-- SPEC-007 AC-2: formularz zgłoszenia / edycji uprawnień prowadzącego (poza .auth — tam margin: 0 psuje środkowanie okna) -->
@@ -217,6 +253,169 @@ const fields = [
 </BaseLayout>
 
 <style is:global>
+  /* ---- SPEC-014 §6.10: ciemne pasmo z kartą karnetu ---- */
+  .account-band {
+    padding-block: var(--space-6) var(--space-7);
+    background: var(--color-dark);
+  }
+
+  .account-band[hidden] {
+    display: none;
+  }
+
+  .container.account-band-inner {
+    max-width: calc(30rem + 2 * var(--container-pad));
+  }
+
+  .account-band-loading,
+  .account-band-ready {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .account-band-loading > *,
+  .account-band-ready > * {
+    margin: 0;
+  }
+
+  .account-band h1 {
+    color: var(--color-on-dark);
+    overflow-wrap: anywhere;
+  }
+
+  /* Jedyny gradient w aplikacji (DESIGN.md „Elevation & Depth”) */
+  .pass-card {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    background: linear-gradient(135deg, var(--color-gunmetal), var(--color-dark));
+    border: var(--border-width) solid var(--color-line-dark);
+    border-radius: var(--radius-lg);
+  }
+
+  .pass-card-reticle {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+  }
+
+  .pass-card-text {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    /* nazwa i licznik nie wchodzą pod celownik */
+    padding-inline-end: 3.5rem;
+  }
+
+  .pass-card-text > * {
+    margin: 0;
+  }
+
+  .pass-card-name {
+    font-size: var(--text-h3);
+    color: var(--color-on-dark);
+    overflow-wrap: anywhere;
+  }
+
+  .pass-card-count {
+    font-family: var(--font-mono);
+    font-size: var(--text-h2);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-tight);
+    color: var(--color-on-dark);
+  }
+
+  .pass-card-kind {
+    color: var(--color-on-dark-muted);
+  }
+
+  .pass-card-valid {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-dark-muted);
+  }
+
+  .pass-card-others {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+  }
+
+  /* AC-26: 10 segmentów — wypełnione `highlight`, puste `line-dark` (dekoracyjne, informację niesie tekst) */
+  .pass-meter {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: var(--space-1);
+    width: 100%;
+  }
+
+  .pass-meter[hidden] {
+    display: none;
+  }
+
+  .pass-meter span {
+    height: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-line-dark);
+  }
+
+  .pass-meter span[data-on] {
+    background: var(--color-highlight);
+  }
+
+  /* Kod QR zawsze czarny na białym (czytniki) */
+  .pass-card-qr {
+    width: min(18rem, 100%);
+    justify-self: center;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+  }
+
+  .account-band .button-primary {
+    width: 100%;
+  }
+
+  /* AC-30: pozycje-linki min. 44 px, oddzielone linią */
+  .account-band-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .account-band-links li + li {
+    border-top: var(--border-width) solid var(--color-line-dark);
+  }
+
+  .account-band-links a {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap-target);
+  }
+
+  /* §6.10: karta-szkielet przy wczytywaniu; pulsuje tylko bez `prefers-reduced-motion: reduce` */
+  .pass-card-skeleton {
+    min-height: 24rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pass-card-skeleton {
+      animation: pass-card-pulse 1.6s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes pass-card-pulse {
+    to {
+      opacity: 0.6;
+    }
+  }
+
+  /* Pasmo nad jasnymi sekcjami — bez pełnego odstępu sekcji */
+  .account-band:not([hidden]) + .account-section {
+    padding-block-start: var(--space-6);
+  }
+
   .account,
   .account .card {
     display: grid;
@@ -325,7 +524,6 @@ const fields = [
       gap: var(--space-4);
     }
 
-    .account > h1,
     .account > .account-missing,
     .account > .account-ready,
     .account .account-full {
@@ -388,10 +586,6 @@ const fields = [
     display: block;
     width: 100%;
     height: auto;
-  }
-
-  .account-qr .qr {
-    width: min(18rem, 100%);
   }
 
   .account-data {
@@ -463,7 +657,8 @@ const fields = [
     height: 100dvh;
     max-height: none;
     margin: 0;
-    padding: var(--space-4);
+    padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right))
+      max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
     border: 0;
     background: var(--color-surface);
   }
@@ -480,7 +675,21 @@ const fields = [
   }
 
   .qr-fullscreen .qr {
-    width: min(90vw, calc(100dvh - 8rem));
+    width: min(90vw, calc(100dvh - 16rem));
+  }
+
+  .qr-fullscreen > * {
+    margin: 0;
+  }
+
+  .qr-fullscreen-hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .qr-fullscreen .button-row {
+    justify-content: center;
   }
 
   .qr-print {

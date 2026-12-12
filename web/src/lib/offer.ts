@@ -147,6 +147,8 @@ export interface UserPass {
   status: 'active' | 'used_up' | 'cancelled';
   entries_total: number | null;
   entries_left: number | null;
+  /** Wejście jednorazowe: dzień powszedni / weekend (SPEC-014 AC-27); pozostałe — `null` */
+  day_type?: 'weekend' | 'weekday' | null;
   valid_until: string | null;
   expires_on: string;
   created_at: string;
@@ -155,7 +157,7 @@ export interface UserPass {
 }
 
 export const PASS_COLUMNS =
-  'id, kind, status, entries_total, entries_left, valid_until, expires_on, created_at, ' +
+  'id, kind, status, entries_total, entries_left, day_type, valid_until, expires_on, created_at, ' +
   'orders(item_name), pass_usages(id, used_on, created_at, reverted_at)';
 
 /** Data pierwszego użycia: najwcześniejsze niecofnięte zużycie. */
