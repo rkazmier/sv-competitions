@@ -217,8 +217,11 @@ select is(
 );
 
 -- Współbieżność (§7): blokada wiersza uprawnienia do końca transakcji; ostatnie wejście zużywa tylko jeden wpis.
+-- Zapis wydzielony do `range_log_write_entry` (SPEC-016, ADR-0012) — wspólny dla wpisu Obsługi i samodzielnego.
 select ok(
   pg_get_functiondef('public.create_range_log_entry(uuid, text, uuid, uuid, uuid, boolean, text, text, text, text)'::regprocedure)
+    ~ 'public\.range_log_write_entry\('
+  and pg_get_functiondef('public.range_log_write_entry(uuid, text, uuid, uuid, uuid, boolean, text, text, text, text)'::regprocedure)
     ~ 'from public\.user_passes p where p\.id = p_user_pass_id for update',
   '§7: create_range_log_entry blokuje wiersz uprawnienia (for update) przed sprawdzeniem ważności'
 );
