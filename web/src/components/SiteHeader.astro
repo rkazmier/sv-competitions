@@ -2,10 +2,12 @@
 /**
  * Nagłówek: logo jak na stronie głównej steel-valley.pl (znak + logotyp) + nawigacja (SPEC-001 §6.1).
  * Strony publiczne: link „Kalendarz”. Panel podaje własne menu w slocie (PanelLayout).
- * SPEC-014 §6.6: wariant `light` (domyślny) i `dark` (tylko strona główna, leży na hero) — znak ten sam plik na obu tłach.
+ * SPEC-014 §6.6: wariant `light` (domyślny) i `dark` (tylko strona główna, leży na hero).
+ * SPEC-015 §6.1: znak w dwóch plikach — `light` → `…-jasne-tlo.svg`, `dark` → `…-ciemne-tlo.svg` (bez filtrów CSS).
  */
 import { t } from '../i18n';
-import mark from '../assets/logo/steel-valley-znak-jasne-tlo.svg';
+import markDark from '../assets/logo/steel-valley-znak-ciemne-tlo.svg';
+import markLight from '../assets/logo/steel-valley-znak-jasne-tlo.svg';
 
 interface Props {
   /** Etykieta landmarku nawigacji */
@@ -15,6 +17,7 @@ interface Props {
 }
 
 const { navLabel, variant = 'light' } = Astro.props;
+const mark = variant === 'dark' ? markDark : markLight;
 ---
 <header class:list={['site-header', { 'site-header-dark on-dark': variant === 'dark' }]} data-variant={variant}>
   <div class="container header-inner">

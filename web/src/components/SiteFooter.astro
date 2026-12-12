@@ -4,8 +4,10 @@
  * regulamin sprzedaży, polityka prywatności (SPEC-011 AC-5, AC-6), godziny otwarcia (SPEC-012 AC-38), steel-valley.pl (SPEC-001 §6.1).
  * Telefon: jedna kolumna; od 48rem dwie (marka + adres | linki).
  * Linki jako zwykła lista, bez landmarku `<nav>`: wystarcza `contentinfo`, a panel ma własne menu (AC-37 — selektory bez zmian).
+ * SPEC-015 §6.2: znak (plik na ciemne tło, stopka jest zawsze ciemna) obok nazwy, `alt=""` — nazwa jest obok tekstem.
  */
 import { t } from '../i18n';
+import mark from '../assets/logo/steel-valley-znak-ciemne-tlo.svg';
 
 const year = new Date().getFullYear();
 const email = t('footer.email');
@@ -20,7 +22,10 @@ const links: [href: string, label: string][] = [
 <footer class="site-footer on-dark">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <p class="footer-name" translate="no">{t('site.name')}</p>
+      <div class="footer-title">
+        <img class="footer-mark" src={mark.src} width={mark.width} height={mark.height} alt="" loading="lazy" />
+        <p class="footer-name" translate="no">{t('site.name')}</p>
+      </div>
       <address>
         <span class="footer-address">{t('footer.address')}</span>
         <a href={`mailto:${email}`} translate="no">{email}</a>
@@ -61,8 +66,21 @@ const links: [href: string, label: string][] = [
     margin: 0;
   }
 
-  .footer-name {
+  .footer-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     margin-bottom: var(--space-2);
+  }
+
+  .footer-mark {
+    display: block;
+    flex-shrink: 0;
+    height: 2.5rem;
+    width: auto;
+  }
+
+  .footer-name {
     font-family: var(--font-heading);
     font-size: var(--text-h3);
     font-weight: var(--font-weight-bold);
