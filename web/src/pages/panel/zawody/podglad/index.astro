@@ -29,10 +29,12 @@ import { t } from '../../../../i18n';
     margin: 0;
   }
 
+  /* SPEC-014 AC-36: w panelu brak ciemnych powierzchni poza stopką */
   .preview-bar {
     padding: var(--space-3) var(--space-4);
-    background: var(--color-dark);
-    color: var(--color-on-dark);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    border: var(--border-width) solid var(--color-border-strong);
     font-weight: var(--font-weight-strong);
     border-radius: var(--radius-md);
   }
