@@ -2,7 +2,7 @@
 
 - Status: szkic (merge = zatwierdzenie)
 - Issue z pomysłem: #238
-- Zadania: # (sekcja 11)
+- Zadania: #239
 - Zmienia: SPEC-014 §2 („Nowy logotyp / znak — poza zakresem”) i §7 („ten sam plik na ciemnym i jasnym tle”), `DESIGN.md` (Nawigacja, nowa sekcja „Znak”, Don't)
 
 ## 1. Cel
@@ -118,7 +118,7 @@ Pytania otwarte: brak.
 
 ## 11. Zadania (kolejność realizacji)
 
-1. # — Nowy znak: pliki SVG, `SiteHeader` (2 pliki), znak w `SiteFooter`, favicon.svg/.ico, testy (AC-1…AC-11).
+1. #239 — Nowy znak: pliki SVG, `SiteHeader` (2 pliki), znak w `SiteFooter`, favicon.svg/.ico, testy (AC-1…AC-11).
 
 ## Załącznik A — pliki znaku (treść 1:1)
 
