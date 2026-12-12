@@ -106,6 +106,77 @@ describe('nagłówek (SPEC-014 §6.6)', () => {
   });
 });
 
+describe('znak marki (SPEC-015)', () => {
+  /** Wszystkie <img> znaku w HTML (nagłówek: `.brand-mark`, stopka: `.footer-mark`) */
+  const markImgs = (html: string, cls: string) => [...html.matchAll(new RegExp(`<img class="${cls}"[^>]*>`, 'g'))].map((m) => m[0]);
+  const renderPage = (path: string) => container.renderToString(BaseLayout, { request: new Request(`https://example.test${path}`) });
+
+  it('AC-4: nagłówek `light` (strony poza / i panel) pokazuje plik na jasne tło', async () => {
+    const light = await container.renderToString(SiteHeader, { props: { navLabel: 'Menu' } });
+    const [img] = markImgs(light, 'brand-mark');
+    expect(img).toMatch(/src="[^"]*\/steel-valley-znak-jasne-tlo\.svg[^"]*"/);
+    for (const path of ['/oferta/', '/konto/']) {
+      expect(markImgs(await renderPage(path), 'brand-mark')[0], path).toContain('steel-valley-znak-jasne-tlo');
+    }
+  });
+
+  it('AC-5: nagłówek `dark` (/) pokazuje plik na ciemne tło', async () => {
+    const dark = await container.renderToString(SiteHeader, { props: { navLabel: 'Menu', variant: 'dark' } });
+    expect(markImgs(dark, 'brand-mark')).toHaveLength(1);
+    expect(markImgs(dark, 'brand-mark')[0]).toMatch(/src="[^"]*\/steel-valley-znak-ciemne-tlo\.svg[^"]*"/);
+    expect(markImgs(await renderPage('/'), 'brand-mark')[0]).toContain('steel-valley-znak-ciemne-tlo');
+  });
+
+  it('AC-6: stopka pokazuje plik na ciemne tło obok nazwy', async () => {
+    const html = await container.renderToString(SiteFooter);
+    expect(html).toMatch(
+      /<div class="footer-title"[^>]*>\s*<img class="footer-mark" src="[^"]*\/steel-valley-znak-ciemne-tlo\.svg[^"]*"[^>]*>\s*<p class="footer-name"[^>]*>Steel Valley Long Range<\/p>/,
+    );
+    const title = rule(footerSource, '.footer-title');
+    expect(title).toContain('display: flex');
+    expect(title).toContain('align-items: center');
+    expect(title).toContain('gap: var(--space-3)');
+  });
+
+  it('AC-7: znak 2.5rem, szerokość auto, bez filter; nigdzie < 24 px', () => {
+    for (const [source, selector] of [
+      [headerSource, '.brand-mark'],
+      [footerSource, '.footer-mark'],
+    ] as const) {
+      const css = rule(source, selector);
+      expect(css, selector).toContain('height: 2.5rem');
+      expect(css, selector).toContain('width: auto');
+      expect(css, selector).not.toMatch(/(^|[^-])filter/);
+    }
+    // Żadna reguła znaku (także w media query) nie zmienia jego rozmiaru ani nie dodaje filtra
+    for (const source of [headerSource, footerSource]) {
+      for (const match of source.matchAll(/\.(?:brand|footer)-mark[^{]*\{([^}]*)\}/g)) {
+        expect(match[1]).not.toContain('filter');
+        const heights = [...match[1].matchAll(/(?:^|[\s;])(?:min-|max-)?height:\s*([^;]+);/g)].map((m) => m[1].trim());
+        expect(heights).toEqual(['2.5rem']);
+      }
+    }
+  });
+
+  it('AC-9: linki ikon w <head> bez zmian', async () => {
+    const html = await renderPage('/oferta/');
+    const icons = [...html.matchAll(/<link rel="icon"[^>]*>/g)].map((m) => m[0]);
+    expect(icons).toEqual(['<link rel="icon" href="/favicon.ico" sizes="32x32">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">']);
+    expect(html).not.toMatch(/apple-touch-icon|rel="manifest"/);
+  });
+
+  it('AC-10, AC-11: <img> znaku z alt="" oraz width/height; etykieta linku marki bez zmian', async () => {
+    const header = await container.renderToString(SiteHeader, { props: { navLabel: 'Menu' } });
+    expect(header).toContain(`<a class="brand" href="/" aria-label="${t('layout.homeLabel')}"`);
+    const footer = await container.renderToString(SiteFooter);
+    for (const img of [...markImgs(header, 'brand-mark'), ...markImgs(footer, 'footer-mark')]) {
+      expect(img).toContain('alt=""');
+      expect(img).toMatch(/width="120"/);
+      expect(img).toMatch(/height="120"/);
+    }
+  });
+});
+
 describe('fokus i pola dotyku (SPEC-014 AC-38, AC-41)', () => {
   it('AC-38: obrys 3 px, offset 3 px — `text` na jasnym, `highlight` na ciemnym', () => {
     expect(tokensCss).toContain('--focus-ring: 3px solid var(--color-text);');
