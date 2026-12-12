@@ -15,6 +15,7 @@ import { t } from '../../i18n';
 import Reticle from '../../components/Reticle.astro';
 import { OFFER_PAGE } from '../../lib/offer';
 import { METER_SEGMENTS } from '../../lib/pass-card';
+import { SELF_ENTRY_URL } from '../../lib/panel';
 
 const fields = [
   ['full_name', t('profile.fullName')],
@@ -57,6 +58,8 @@ const fields = [
           <div class="pass-card-qr qr" data-qr></div>
         </div>
         <button type="button" class="button button-primary" data-qr-fullscreen>{t('account.qrShowFullscreen')}</button>
+        <!-- SPEC-016 AC-1, AC-2: tylko Prowadzący z uprawnieniami (`rpc/is_self_entry_officer`); dochodzi pod przyciskiem po sprawdzeniu -->
+        <a class="button account-band-self" href={SELF_ENTRY_URL} data-self-entry-link hidden>{t('rangeSelfEntry.open')}</a>
         <nav aria-label={t('account.bandLinks')}>
           <ul class="account-band-links">
             <li><a href="#entries-heading">{t('account.linkEntries')}</a></li>
@@ -373,7 +376,8 @@ const fields = [
     border-radius: var(--radius-md);
   }
 
-  .account-band .button-primary {
+  .account-band .button-primary,
+  .account-band .account-band-self {
     width: 100%;
   }
 

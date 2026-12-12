@@ -108,17 +108,38 @@ export interface EntryRequest {
   guest: EntryPerson | null;
 }
 
+/** Plik podpisu do prywatnego bucketu; ponowienie po udanym wysłaniu („już istnieje”) też jest sukcesem. */
+async function uploadSignature(supabase: SupabaseClient, request: Pick<EntryRequest, 'path' | 'png'>): Promise<boolean> {
+  const upload = await supabase.storage
+    .from('signatures')
+    .upload(request.path, request.png, { contentType: 'image/png', upsert: false });
+  return !upload.error || isAlreadyUploaded(upload.error as { message?: string; statusCode?: string });
+}
+
+/**
+ * SPEC-016 AC-9: samodzielny wpis — plik podpisu, potem `create_self_range_log_entry` (osoba i Prowadzący = wywołujący,
+ * ustalani w bazie; wpis i zużycie w jednej transakcji).
+ */
+export async function saveSelfRangeEntry(
+  supabase: SupabaseClient,
+  request: Pick<EntryRequest, 'id' | 'path' | 'png' | 'passId'>,
+): Promise<{ entered_at: string } | { error: { message?: string } }> {
+  if (!(await uploadSignature(supabase, request))) return { error: { message: 'upload_failed' } };
+  const { data, error } = await supabase.rpc('create_self_range_log_entry', {
+    p_id: request.id,
+    p_signature_path: request.path,
+    p_user_pass_id: request.passId,
+  });
+  const row = ((data ?? []) as { entered_at: string }[])[0];
+  return error || !row ? { error: error ?? {} } : row;
+}
+
 /** AC-15, AC-16: plik podpisu, potem wpis i zużycie w jednej transakcji `create_range_log_entry`. */
 export async function saveRangeEntry(
   supabase: SupabaseClient,
   request: EntryRequest,
 ): Promise<{ entered_at: string } | { error: { message?: string } }> {
-  const upload = await supabase.storage
-    .from('signatures')
-    .upload(request.path, request.png, { contentType: 'image/png', upsert: false });
-  if (upload.error && !isAlreadyUploaded(upload.error as { message?: string; statusCode?: string })) {
-    return { error: { message: 'upload_failed' } };
-  }
+  if (!(await uploadSignature(supabase, request))) return { error: { message: 'upload_failed' } };
   const { data, error } = await supabase.rpc('create_range_log_entry', {
     p_id: request.id,
     p_signature_path: request.path,

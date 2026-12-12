@@ -7,6 +7,7 @@
  * lib/range-today-ui.ts).
  * SPEC-008: także dyżurny Prowadzący z konta (`access="duty"`) — bez „Zmień” przy dyżurnym, bez wyboru dyżurnego
  * i bez sprzedaży na miejscu (AC-2, AC-8); utrata dyżuru w trakcie — komunikat i „Odśwież” (AC-14).
+ * SPEC-016: `?tryb=samodzielny` — slot `self`, własny wpis Prowadzącego z uprawnieniami (lib/range-self-entry-ui.ts).
  */
 import PanelLayout from '../../../layouts/PanelLayout.astro';
 import AnnotationForm from '../../../components/AnnotationForm.astro';
@@ -16,6 +17,7 @@ import RangeRulesText from '../../../components/RangeRulesText.astro';
 import PrivacyNoticeText from '../../../components/PrivacyNoticeText.astro';
 import { t } from '../../../i18n';
 import { ON_SITE_METHODS, SEARCH_MIN_LENGTH } from '../../../lib/on-site-sales';
+import { OFFER_PAGE } from '../../../lib/offer';
 
 const completeFields = [
   { name: 'full_name', label: t('profile.fullName'), autocomplete: 'name' },
@@ -222,12 +224,75 @@ const completeFields = [
       </li>
     </template>
   </div>
+
+  <!-- SPEC-016 §6: samodzielny wpis Prowadzącego z uprawnieniami (`?tryb=samodzielny`) — bez menu, te same komponenty. -->
+  <div slot="self" class="range-log stack" data-self-entry>
+    <h1>{t('rangeSelfEntry.title')}</h1>
+    <p><a class="back-link" href="/konto/">{t('rangeSelfEntry.back')}</a></p>
+    <p role="status" data-self-loading>{t('rangeSelfEntry.loading')}</p>
+
+    <section class="card stack" data-self-lost hidden>
+      <p class="message-error" role="alert" tabindex="-1" data-self-lost-text>{t('rangeSelfEntry.lost')}</p>
+      <a class="button button-primary" href="/konto/">{t('rangeSelfEntry.back')}</a>
+    </section>
+
+    <section class="card stack" data-self-today hidden>
+      <p class="message-error" role="alert" tabindex="-1" data-self-today-text></p>
+      <button type="button" class="button button-primary" data-self-continue>{t('rangeEntry.continue')}</button>
+    </section>
+
+    <section class="card stack" aria-labelledby="self-pass-heading" data-self-pass hidden>
+      <h2 id="self-pass-heading" tabindex="-1" data-self-name></h2>
+      <p class="message-error" role="status" data-self-blocked hidden></p>
+      <fieldset data-self-passes hidden>
+        <legend>{t('rangeEntry.passesLegend')}</legend>
+        <div class="stack" data-self-pass-list></div>
+      </fieldset>
+      <p class="message-error" role="alert" data-self-passes-error hidden>{t('rangeEntry.passesError')}</p>
+      <div class="stack" data-self-no-pass hidden>
+        <p>{t('rangeEntry.noPass')}</p>
+        <a class="button button-primary" href={OFFER_PAGE}>{t('rangeSelfEntry.buy')}</a>
+        <p class="hint">{t('rangeSelfEntry.buyHint')}</p>
+      </div>
+      <button type="button" class="button button-primary" data-self-next hidden>{t('rangeEntry.next')}</button>
+    </section>
+
+    <section class="card stack" aria-labelledby="self-sign-heading" data-self-sign hidden>
+      <h2 id="self-sign-heading" tabindex="-1">{t('rangeSign.heading')}</h2>
+      <p class="shift-officer">{t('rangeSign.officerLabel')} <strong data-self-field="officer"></strong></p>
+      <dl class="entry-data">
+        <dt>{t('rangeSign.dateTime')}</dt><dd data-self-field="time"></dd>
+        <dt>{t('profile.fullName')}</dt><dd data-self-field="name"></dd>
+        <dt>{t('rangeSign.permitOrAddress')}</dt><dd data-self-field="permit"></dd>
+        <dt>{t('rangeEntry.passesLegend')}</dt><dd data-self-field="pass"></dd>
+      </dl>
+      <p id="self-sign-hint"><strong>{t('rangeSign.confirm')}</strong></p>
+      <canvas class="signature" role="img" aria-label={t('rangeSign.padLabel')} aria-describedby="self-sign-hint" data-self-pad></canvas>
+      <p class="message-error" role="alert" data-self-sign-error hidden></p>
+      <div class="button-row">
+        <button type="button" class="button button-primary" data-self-save disabled>{t('rangeSign.save')}</button>
+        <button type="button" class="button" data-self-clear>{t('rangeSign.clear')}</button>
+        <button type="button" class="button" data-self-other-pass hidden>{t('rangeSign.otherPass')}</button>
+        <button type="button" class="button" data-self-cancel>{t('rangeSign.cancel')}</button>
+      </div>
+      <section class="scroll-box" aria-labelledby="self-rules-heading" tabindex="0">
+        <h3 id="self-rules-heading">{t('rangeSign.rulesHeading')}</h3>
+        <RangeRulesText />
+      </section>
+    </section>
+
+    <section class="card stack" data-self-done hidden>
+      <p role="status" tabindex="-1" data-self-done-text></p>
+      <a class="button button-primary" href="/konto/">{t('rangeSelfEntry.back')}</a>
+    </section>
+  </div>
 </PanelLayout>
 
 <script>
   import { mountRangeLog } from '../../../lib/range-log-ui';
   import { mountRangeEntry } from '../../../lib/range-entry-ui';
   import { mountRangeToday } from '../../../lib/range-today-ui';
+  import { mountSelfEntry } from '../../../lib/range-self-entry-ui';
 
   const root = document.querySelector<HTMLElement>('[data-range-log]');
   if (root) {
@@ -235,6 +300,9 @@ const completeFields = [
     void mountRangeEntry(root);
     void mountRangeToday(root);
   }
+  // SPEC-016: tryb samodzielny — wyspa czeka na stan `self` bramki (lib/panel.ts).
+  const self = document.querySelector<HTMLElement>('[data-self-entry]');
+  if (self) void mountSelfEntry(self);
 </script>
 
 <style>
@@ -326,6 +394,8 @@ const completeFields = [
 
   .entry-data dd {
     margin: 0;
+    /* długie imię i nazwisko / adres bez poziomego przewijania na 320 px */
+    overflow-wrap: anywhere;
   }
 
   .scroll-box {
@@ -373,6 +443,13 @@ const completeFields = [
   .today-entry ul {
     margin: 0;
     padding-left: var(--space-5);
+  }
+
+  /* SPEC-016: „Wróć do konta” nad krokami — pole dotyku min. 44 px. */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
   }
 
   [role='status']:empty {

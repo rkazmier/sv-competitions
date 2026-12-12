@@ -86,6 +86,10 @@ export function renderAccount(supabase: SupabaseClient, user: User, profile: Acc
   void renderPassesAndPayments(supabase, user.id);
   // SPEC-007 US-1, US-3: uprawnienia prowadzącego z konta w „Twoje dane”.
   void mountRangeOfficerAccount(supabase, profile.full_name);
+  // SPEC-016 AC-1, AC-2: „Wpisz się do książki” tylko dla Prowadzącego z uprawnieniami; błąd = brak przycisku.
+  void supabase.rpc('is_self_entry_officer').then(({ data, error }) => {
+    el(document, '[data-self-entry-link]').hidden = Boolean(error) || data !== true;
+  });
 
   // AC-15: nowy kod po potwierdzeniu; stary przestaje działać od razu (rotate_qr_token w bazie).
   const rotate = el<HTMLButtonElement>(document, '[data-qr-rotate]');

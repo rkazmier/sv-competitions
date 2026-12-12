@@ -9,6 +9,7 @@
  * sprzedaż — SPEC-003 US-5) pokazują treść także obsłudze i pobierają dane po `await requireStaff()`.
  * `access="duty"` (książka — SPEC-008) — także dyżurnemu Prowadzącemu z konta (menu tylko „Książka”, `requireRangeLog()`).
  * `forbiddenNote` — dopisek pod „Nie masz uprawnień do panelu.” (SPEC-008 AC-3).
+ * Slot `self` (książka — SPEC-016): tryb samodzielnego wpisu, bez menu; bez uprawnień — dopisek AC-3 i „Wróć do konta”.
  */
 import BaseLayout from './BaseLayout.astro';
 import { t } from '../i18n';
@@ -21,6 +22,10 @@ interface Props {
 }
 
 const { title, access = 'admin', forbiddenNote } = Astro.props;
+// SPEC-016 §6: slot `self` — tryb samodzielnego wpisu Prowadzącego (`?tryb=samodzielny`, stany `self` / `selfForbidden`).
+const hasSelf = Astro.slots.has('self');
+/** Część bloku „brak uprawnień” widoczna tylko w danym stanie — potrzebne wyłącznie na stronie ze slotem `self`. */
+const selfPart = (state: string) => (hasSelf ? state : undefined);
 const contentStates = { admin: 'admin', staff: 'admin staff', duty: 'admin staff duty' }[access];
 const salesItem = { href: '/panel/sprzedaz/', label: t('panel.menu.sales') };
 const rangeLogItem = { href: '/panel/ksiazka/', label: t('panel.menu.rangeLog') };
@@ -93,14 +98,23 @@ const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : unde
         <p>{t('panel.signInIntro')}</p>
         <button type="button" class="button button-primary" data-sign-in>{t('panel.signIn')}</button>
       </div>
-      <div data-panel-state="forbidden" hidden>
+      <!-- SPEC-016 AC-3: `selfForbidden` — ten sam blok z innym dopiskiem i „Wróć do konta” (części przełącza bramka). -->
+      <div data-panel-state={hasSelf ? 'forbidden selfForbidden' : 'forbidden'} hidden>
         <h1>{t('panel.title')}</h1>
         <p>{t('panel.forbidden')}</p>
-        {forbiddenNote && <p data-forbidden-note>{forbiddenNote}</p>}
-        <div class="button-row">
+        {forbiddenNote && <p data-forbidden-note data-panel-state={selfPart('forbidden')}>{forbiddenNote}</p>}
+        <div class="button-row" data-panel-state={selfPart('forbidden')}>
           <a class="button button-primary" href="/konto/">{t('panel.goToAccount')}</a>
           <button type="button" class="button" data-sign-out>{t('panel.signOut')}</button>
         </div>
+        {
+          hasSelf && (
+            <Fragment>
+              <p data-panel-state="selfForbidden" hidden>{t('rangeSelfEntry.forbiddenNote')}</p>
+              <a class="button button-primary" href="/konto/" data-panel-state="selfForbidden" hidden>{t('rangeSelfEntry.back')}</a>
+            </Fragment>
+          )
+        }
       </div>
       {
         access === 'admin' && (
@@ -117,6 +131,13 @@ const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : unde
       <div data-panel-state={contentStates} hidden>
         <slot />
       </div>
+      {
+        hasSelf && (
+          <div data-panel-state="self" hidden>
+            <slot name="self" />
+          </div>
+        )
+      }
     </div>
   </section>
 </BaseLayout>
