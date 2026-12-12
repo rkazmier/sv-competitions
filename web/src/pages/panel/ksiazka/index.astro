@@ -7,7 +7,8 @@
  * lib/range-today-ui.ts).
  * SPEC-008: także dyżurny Prowadzący z konta (`access="duty"`) — bez „Zmień” przy dyżurnym, bez wyboru dyżurnego
  * i bez sprzedaży na miejscu (AC-2, AC-8); utrata dyżuru w trakcie — komunikat i „Odśwież” (AC-14).
- * SPEC-016: `?tryb=samodzielny` — slot `self`, własny wpis Prowadzącego z uprawnieniami (lib/range-self-entry-ui.ts).
+ * SPEC-016: `?tryb=samodzielny` — slot `self`, własny wpis Prowadzącego z uprawnieniami i jego osoba
+ * towarzysząca — kod QR albo osoba bez konta (lib/range-self-entry-ui.ts).
  */
 import PanelLayout from '../../../layouts/PanelLayout.astro';
 import AnnotationForm from '../../../components/AnnotationForm.astro';
@@ -228,7 +229,7 @@ const completeFields = [
   <!-- SPEC-016 §6: samodzielny wpis Prowadzącego z uprawnieniami (`?tryb=samodzielny`) — bez menu, te same komponenty. -->
   <div slot="self" class="range-log stack" data-self-entry>
     <h1>{t('rangeSelfEntry.title')}</h1>
-    <p><a class="back-link" href="/konto/">{t('rangeSelfEntry.back')}</a></p>
+    <p class="self-back"><a class="back-link" href="/konto/">{t('rangeSelfEntry.back')}</a></p>
     <p role="status" data-self-loading>{t('rangeSelfEntry.loading')}</p>
 
     <section class="card stack" data-self-lost hidden>
@@ -238,8 +239,37 @@ const completeFields = [
 
     <section class="card stack" data-self-today hidden>
       <p class="message-error" role="alert" tabindex="-1" data-self-today-text></p>
-      <button type="button" class="button button-primary" data-self-continue>{t('rangeEntry.continue')}</button>
+      <div class="button-row">
+        <button type="button" class="button button-primary" data-self-continue>{t('rangeEntry.continue')}</button>
+        <button type="button" class="button" data-self-add-companion>{t('rangeSign.addCompanion')}</button>
+      </div>
     </section>
+
+    <!-- SPEC-016 US-3: osoba towarzysząca — tylko jej kod QR albo „Osoba bez konta” (bez wyszukiwarki, AC-13). -->
+    <section class="card stack" aria-labelledby="self-find-heading" data-self-find hidden>
+      <h2 id="self-find-heading" tabindex="-1">{t('rangeEntry.findHeading')}</h2>
+      <p class="tag">{t('rangeSign.companionNote')}</p>
+      <button type="button" class="button button-primary" data-self-scan>{t('rangeEntry.scan')}</button>
+      <button type="button" class="button" data-self-guest-open>{t('rangeSign.guest')}</button>
+      <p class="message-error" role="alert" tabindex="-1" data-self-find-error hidden></p>
+    </section>
+
+    <form class="card stack" aria-labelledby="self-guest-heading" data-self-guest hidden novalidate>
+      <h2 id="self-guest-heading" tabindex="-1">{t('rangeSign.guest')}</h2>
+      <p class="hint">{t('rangeEntry.completeHint')}</p>
+      {completeFields.map((field) => (
+        <div class="auth-form">
+          <label class="field-label" for={`sg-${field.name}`}>{field.label}{field.name === 'full_name' ? ' *' : ''}</label>
+          <input class="input" id={`sg-${field.name}`} name={field.name} autocomplete="off" aria-describedby={`sg-${field.name}-error`} />
+          <p class="message-error" id={`sg-${field.name}-error`} data-error-for={field.name} hidden></p>
+        </div>
+      ))}
+      <p class="message-error" role="alert" data-self-guest-error hidden></p>
+      <div class="button-row">
+        <button type="submit" class="button button-primary">{t('rangeEntry.next')}</button>
+        <button type="button" class="button" data-self-find-back>{t('rangeEntry.otherPerson')}</button>
+      </div>
+    </form>
 
     <section class="card stack" aria-labelledby="self-pass-heading" data-self-pass hidden>
       <h2 id="self-pass-heading" tabindex="-1" data-self-name></h2>
@@ -266,6 +296,10 @@ const completeFields = [
         <dt>{t('rangeSign.permitOrAddress')}</dt><dd data-self-field="permit"></dd>
         <dt>{t('rangeEntry.passesLegend')}</dt><dd data-self-field="pass"></dd>
       </dl>
+      <section class="scroll-box" aria-labelledby="self-notice-heading" tabindex="0" data-self-notice hidden>
+        <h3 id="self-notice-heading">{t('rangeSign.noticeHeading')}</h3>
+        <PrivacyNoticeText />
+      </section>
       <p id="self-sign-hint"><strong>{t('rangeSign.confirm')}</strong></p>
       <canvas class="signature" role="img" aria-label={t('rangeSign.padLabel')} aria-describedby="self-sign-hint" data-self-pad></canvas>
       <p class="message-error" role="alert" data-self-sign-error hidden></p>
@@ -283,8 +317,12 @@ const completeFields = [
 
     <section class="card stack" data-self-done hidden>
       <p role="status" tabindex="-1" data-self-done-text></p>
-      <a class="button button-primary" href="/konto/">{t('rangeSelfEntry.back')}</a>
+      <div class="button-row">
+        <button type="button" class="button button-primary" data-self-add-companion>{t('rangeSign.addCompanion')}</button>
+        <a class="button" href="/konto/">{t('rangeSelfEntry.back')}</a>
+      </div>
     </section>
+    <QrScanDialog titleId="self-scan-title" />
   </div>
 </PanelLayout>
 
@@ -423,6 +461,7 @@ const completeFields = [
   :global(body.handover .site-header),
   :global(body.handover .site-footer),
   :global(body.handover .shift-bar),
+  :global(body.handover .self-back),
   :global(body.handover .today) {
     display: none;
   }

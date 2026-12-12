@@ -110,7 +110,7 @@ test.describe('obsługa — podpis i zapis wpisu', () => {
 
     // AC-20: osoba towarzysząca (bez konta) — bez kroku uprawnienia, własny podpis, bez powiązania.
     await page.getByRole('button', { name: 'Dodaj osobę towarzyszącą' }).click();
-    await expect(page.getByText('Osoba towarzysząca — bez zużycia uprawnienia')).toBeVisible();
+    await expect(page.locator('[data-find]').getByText('Osoba towarzysząca — bez zużycia uprawnienia')).toBeVisible();
     await page.getByRole('button', { name: 'Osoba bez konta' }).click();
     const companion = unique('Anna Towarzysząca');
     await guestForm(page).getByLabel('Imię i nazwisko *').fill(companion);
