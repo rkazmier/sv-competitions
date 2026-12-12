@@ -95,8 +95,9 @@ Bez zmian. Zmiana dotyczy wyłącznie wyglądu i jednej nowej strony publicznej 
 - **AC-20**: Given zaznaczam radio-kartę, When wybór się zmienia, Then karta ma tło `accent` (grafit) z mosiężną kropką, a dolny pasek pokazuje
   przycisk „Przejdź do płatności · 120,00 zł” (kwota z produktu, `Intl`), który prowadzi do `orderPath(productId)`
   (niezalogowany — przez logowanie z `?next=`, jak dziś `buyHref`). Zgody i faktura zostają na podsumowaniu (decyzja 2A).
-- **AC-21**: Given pasek przyklejony, When przewijam do końca strony, Then nie zasłania ostatniej treści ani stopki (dolny `padding` strony
-  = wysokość paska) i uwzględnia `env(safe-area-inset-bottom)`.
+- **AC-21**: Given pasek przyklejony, When przewijam do końca strony, Then nie zasłania ostatniej treści ani stopki: pasek stoi w treści
+  zaraz po grupie radio i rezerwuje w niej własną wysokość. Jest przyklejony do dołu ekranu, dopóki lista jest widoczna, a na końcu
+  strony leży pod listą, nad godzinami otwarcia i stopką. Uwzględnia `env(safe-area-inset-bottom)`.
 - **AC-22**: Given klawiatura, When przechodzę Tabem, Then strzałki zmieniają wybór w grupie radio (natywne zachowanie), focus jest widoczny
   na karcie, a przycisk w pasku jest osiągalny zaraz po grupie.
 - **AC-23**: Given oferta się wczytuje / błąd / brak produktów, When patrzę, Then widzę te same komunikaty co dziś (`offer.*`) w nowym wyglądzie.
@@ -319,7 +320,7 @@ Teksty nowe (klucze w `pl.ts`, sekcja `home`): `eyebrow`, `titleLead`, `titleAcc
   2. „Karnet” — `.card-dark` z `Reticle` w rogu, ceny `brass-light` Mono, przycisk primary (mosiądz) „Kup karnet”.
   3. „Wejściówki” — `.card`, tekst „Wejściówki na płatne wydarzenia kupisz przy wydarzeniu w kalendarzu.” + `.button` „Zobacz kalendarz” (`/#kalendarz`).
 - **Telefon (< 60rem)**: `fieldset` z `legend` „Wybierz produkt” i `.radio-card` dla każdego produktu (nazwa, opis 1 linia, cena Mono po prawej);
-  `.sticky-bar` z AC-20…22. Wejściówki — zwykły link pod listą.
+  `.sticky-bar` z AC-20…22, umieszczony w DOM bezpośrednio po `fieldset` (AC-21, AC-22). Wejściówki — zwykły link pod listą.
 - Godziny otwarcia (`#godziny`) i reszta strony bez zmian treści.
 
 ### 6.10 Moje konto
