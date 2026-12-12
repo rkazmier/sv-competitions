@@ -136,3 +136,4 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Karta karnetu | `pass card` | Ciemna karta w Moim koncie: uprawnienie wygasające najwcześniej, licznik wejść, ważność, kod QR konta |
 | Filtr kategorii | `category filter` (`.chip`) | Pigułka nad kalendarzem zawężająca wpisy do zawodów Steel Valley albo jednej kategorii wydarzeń |
 | Powierzchnia ciemna / jasna | `on-dark` / domyślna | Tryb wyglądu wynikający z miejsca: ciemny w częściach wizerunkowych, jasny w roboczych |
+| Znak (marki) | `brand mark` (`.brand-mark`, `assets/logo/`) | Graficzny symbol Steel Valley (wieniec z bruzd i dno pocisku, SPEC-015) obok logotypu; osobny plik na ciemne i na jasne tło |
