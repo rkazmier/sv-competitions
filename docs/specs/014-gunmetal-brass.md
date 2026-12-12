@@ -32,7 +32,7 @@ jasna stal w częściach roboczych (formularze, Oferta, konto, panel, książka 
 - Zmiana przepływu płatności: podsumowanie `/oferta/zamowienie/`, zgody i faktura zostają jak w SPEC-003/SPEC-012 (decyzja 2A).
 - Tryb ciemny całej aplikacji / `prefers-color-scheme` — powierzchnie ciemne i jasne są stałe dla danego miejsca.
 - Zmiany w bazie danych, Edge Functions, RLS — brak.
-- Nowy logotyp / znak — używamy istniejącego `steel-valley-znak-jasne-tlo.svg` także na ciemnym tle (szara tarcza `#7a848d` odcina się od `ink` ok. 5:1, krzyż leży na tarczy) — bez przerabiania pliku.
+- Nowy logotyp / znak — używamy istniejącego `steel-valley-znak-jasne-tlo.svg` także na ciemnym tle (szara tarcza `#7a848d` odcina się od `ink` ok. 5:1, krzyż leży na tarczy) — bez przerabiania pliku. **Zmienione przez SPEC-015 (#238):** nowy znak, osobne pliki na ciemne i jasne tło.
 - Wersja angielska tekstów (klucze w `pl.ts` gotowe jak dotąd).
 
 ## 3. Role i uprawnienia
@@ -339,7 +339,7 @@ Tylko podmiana tokenów i fontów (wynika z §6.1–6.3 automatycznie). Implemen
 
 ## 7. Przypadki brzegowe
 
-- Znak na ciemnym tle: ten sam plik co na jasnym (§2); nie zmieniamy kolorów znaku filtrem CSS.
+- Znak na ciemnym tle: ~~ten sam plik co na jasnym (§2)~~ — zmienione przez SPEC-015: osobny plik `…-ciemne-tlo.svg`; nie zmieniamy kolorów znaku filtrem CSS.
 - Archivo bez osi `wdth` w przeglądarce / font się nie wczytał: nagłówki w Inter 600, układ nie może się rozpaść (H1 z `overflow-wrap: anywhere` dla długich słów na 320 px).
 - Długa nazwa zawodów w karcie hero: maks. 3 linie (`line-clamp`); pełną nazwę zobaczy się po przejściu „Szczegóły zawodów →”.
 - Zawody wielodniowe trwające dziś: to „najbliższe” zawody (wpis „dziś” widoczny cały dzień, jak w kalendarzu).

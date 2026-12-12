@@ -404,12 +404,22 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - Godziny otwarcia (`#godziny`) pod ofertą; od 60rem w `.card`-owym obramowaniu.
 
 ### Nawigacja
-- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, cały tekst (także „LONG RANGE”) `{colors.on-dark}` — nie `on-dark-label`, bo przyklejony nagłówek bywa nad jasną treścią i półprzezroczyste tło daje wtedy < 4,5:1, bieżąca pozycja — linia `{colors.highlight}` pod spodem, „Zaloguj się” / „Moje konto” obrysowane jak `.button` na ciemnym; `theme-color` = `{colors.dark}`. Znak ten sam plik na obu tłach. Bez `backdrop-filter` tło nieprzezroczyste (`{colors.bg}` / `{colors.gunmetal}`).
+- `SiteHeader` — znak + logotyp („Steel Valley” / „LONG RANGE”), menu z linkami 44 px (Inter). Wariant `light` (domyślny): bieżąca strona `aria-current="page"` + tło `{colors.surface-alt}`. Wariant `dark` (tylko strona główna, leży na hero): `--color-header-bg-dark`, cały tekst (także „LONG RANGE”) `{colors.on-dark}` — nie `on-dark-label`, bo przyklejony nagłówek bywa nad jasną treścią i półprzezroczyste tło daje wtedy < 4,5:1, bieżąca pozycja — linia `{colors.highlight}` pod spodem, „Zaloguj się” / „Moje konto” obrysowane jak `.button` na ciemnym; `theme-color` = `{colors.dark}`. Znak: `light` — `steel-valley-znak-jasne-tlo.svg`, `dark` — `steel-valley-znak-ciemne-tlo.svg` (patrz „Znak”). Bez `backdrop-filter` tło nieprzezroczyste (`{colors.bg}` / `{colors.gunmetal}`).
 - Ciemny wariant w BaseLayout włącza się automatycznie na `/` (prop `variant` w `SiteHeader`).
 - `PanelLayout` — menu panelu w tym samym nagłówku (slot `nav`).
-- `SiteFooter` — `{colors.dark}` + `.on-dark`, „Steel Valley Long Range” w Archivo 700 (`--text-h3`), adres i e-mail (`mailto:`) w `<address>`, linki (Regulamin strzelnicy, Regulamin sprzedaży, Polityka prywatności, Godziny otwarcia, steel-valley.pl) podkreślone, min. 44 px (hover grubsze podkreślenie), copyright `{colors.on-dark-label}`; focus `{colors.highlight}`. Telefon: jedna kolumna; od 48rem dwie (marka + adres | linki).
+- `SiteFooter` — `{colors.dark}` + `.on-dark`, znak (`…-ciemne-tlo.svg`, 2.5rem, `alt=""`) + „Steel Valley Long Range” w Archivo 700 (`--text-h3`), adres i e-mail (`mailto:`) w `<address>`, linki (Regulamin strzelnicy, Regulamin sprzedaży, Polityka prywatności, Godziny otwarcia, steel-valley.pl) podkreślone, min. 44 px (hover grubsze podkreślenie), copyright `{colors.on-dark-label}`; focus `{colors.highlight}`. Telefon: jedna kolumna; od 48rem dwie (marka + adres | linki).
 - `Reticle.astro` — celownik (patrz „Motywy dekoracyjne”); props `class` (pozycja w rogu karty) i `size` (domyślnie 4rem). Ukryty przy druku.
 - Link „Przejdź do treści” jako pierwszy element strony.
+
+### Znak (SPEC-015)
+Wieniec z sześciu skręconych mosiężnych elementów (bruzdy gwintu) i dno pocisku z kropką w środku. Dwa pliki w `web/src/assets/logo/`:
+- `steel-valley-znak-ciemne-tlo.svg` — na `{colors.dark}` / `{colors.gunmetal}` / `--color-header-bg-dark` (dno `#D9DEE3`, kropka `{colors.signal}`): nagłówek `dark`, stopka;
+- `steel-valley-znak-jasne-tlo.svg` — na `{colors.bg}` / `{colors.surface}` / `--color-header-bg` (dno `#2C343D`, kropka biała): nagłówek `light`, panel.
+- Na ciemnym tle zawsze plik `…-ciemne-tlo.svg`, na jasnym `…-jasne-tlo.svg`; bez filtrów CSS i bez zmiany kolorów.
+- Znak zawsze z kropką. Kolory znaku: `{colors.highlight}` (brass `#C9A15A`), `{colors.signal}` (`#E0482E`) i dwa odcienie dna — wyjątek od zasady „surowe kolory tylko w `tokens.css`”, jak wszystkie pliki w `assets/logo/`.
+- Najmniejszy rozmiar w interfejsie: 24 px (`1.5rem`); w nagłówku i stopce 2.5rem. Poniżej 24 px — tylko `web/public/favicon.svg` (wersja z grafitowym tłem, głębszymi wyciskami i większą kropką); `favicon.ico` 32×32 generowany z `favicon.svg`.
+- `<img>` znaku zawsze z `width`/`height` i `alt=""` — nazwę niesie logotyp tekstowy lub etykieta linku.
+- Logotyp obok znaku bez zmian: Archivo „Steel Valley” + eyebrow „LONG RANGE”.
 
 ### Focus
 - `:focus-visible` — obrys 3 px, offset 3 px: na jasnym `{colors.text}` (`--focus-ring`), na ciemnym `{colors.highlight}` (`--focus-ring-dark`).
@@ -439,7 +449,8 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - Nie używaj `{colors.highlight}` ani `{colors.brass-light}` jako tekstu na jasnym tle, ani `{colors.brass-text}` na ciemnym.
 - Nie używaj `{colors.signal}` ani `{colors.open}` jako tekstu ani jedynego nośnika informacji.
 - Nie dodawaj motywów dekoracyjnych (celownik, poziomice, linijka) ani ciemnych powierzchni w panelu i książce pobytu.
-- Nie zmieniaj kolorów znaku filtrem CSS.
+- Nie zmieniaj kolorów znaku filtrem CSS i nie używaj pliku na jasne tło na ciemnym (i odwrotnie).
+- Nie pokazuj znaku mniejszego niż 24 px ani bez kropki.
 - Nie usuwaj obrysu focus (`outline: none`) bez zamiennika.
 - Nie pisz `transition: all` — wymieniaj właściwości; animuj tylko `transform`/`opacity`/kolory i respektuj `prefers-reduced-motion` (bez animacji przy `reduce`).
 - Nie blokuj powiększania (`maximum-scale`, `user-scalable=no`) i wklejania do pól.

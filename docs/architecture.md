@@ -61,6 +61,7 @@
 ## Frontend (`web/`)
 
 - `src/styles/tokens.css` — jedyne miejsce z kolorami, fontami, odstępami i promieniami (SPEC-001 §6.1, od SPEC-014 / ADR-0011: „Gunmetal & Brass” — powierzchnie jasne i ciemne `.on-dark`, fonty Archivo / Inter / JetBrains Mono); `base.css` — style bazowe. Opis dla ludzi i agentów: `DESIGN.md`.
+- `src/assets/logo/` — znak marki (SPEC-015): `steel-valley-znak-ciemne-tlo.svg` (nagłówek `dark`, stopka) i `steel-valley-znak-jasne-tlo.svg` (nagłówek `light`); `public/favicon.svg` + `favicon.ico` (32×32, generowany z SVG).
 - `src/i18n/pl.ts` + `t('sekcja.klucz')` z `src/i18n/index.ts` — wszystkie teksty UI (test AC-3 wykrywa teksty wpisane w szablony `.astro`).
 - `src/layouts/BaseLayout.astro` (strony publiczne), `PanelLayout.astro` (menu panelu, `noindex`, bramka logowania).
 - `src/lib/supabase.ts` — klient Supabase w przeglądarce (`PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, PKCE,
