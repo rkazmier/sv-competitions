@@ -43,6 +43,8 @@ Zgłoszeń z kont nie edytuje admin ani Obsługa (dane wpisuje właściciel kont
 
 > Od SPEC-008 (#128) dyżurny Prowadzący z konta prowadzi w dniu dyżuru wpisy w `/panel/ksiazka/`, ale nie zmienia dyżurnego ani grafiku.
 
+> Od SPEC-016 (#244) zatwierdzony Prowadzący z konta może sam wpisać się do książki (i osobę towarzyszącą) z `/konto/`, niezależnie od dyżuru.
+
 ## 4. Historyjki i kryteria akceptacji
 
 ### US-1: Jako użytkownik z legitymacją chcę zgłosić uprawnienia prowadzącego z konta

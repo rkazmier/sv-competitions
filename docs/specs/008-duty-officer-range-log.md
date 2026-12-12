@@ -22,6 +22,7 @@ w książce).
 - Wejście do książki z `/konto/` („Twoje dane”).
 
 **Poza zakresem:**
+- Samodzielny wpis Prowadzącego niebędącego dyżurnym — SPEC-016 (#244).
 - Zmiana dyżurnego: „Zmień” przy „Prowadzący strzelanie: …”, ekran „Kto prowadzi dziś strzelanie?”, grafik `/panel/dyzury/`, dyżurny zawodów i wydarzeń.
 - Sprzedaż na miejscu (`/panel/sprzedaz/`, „Sprzedaj na miejscu” w książce), zamówienia, zwroty, anulowanie.
 - Zatwierdzanie zgłoszeń prowadzących (`/panel/prowadzacy/`), przegląd całej książki i eksport (`/panel/ksiazka/przeglad/` — admin).

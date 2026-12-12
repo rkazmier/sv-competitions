@@ -114,6 +114,7 @@ Bez zmian. Zmiana dotyczy wyłącznie wyglądu i jednej nowej strony publicznej 
 - **AC-28**: Given brak aktywnych uprawnień, When otwieram konto, Then karta pokazuje „Brak aktywnego karnetu”, kod QR (identyfikuje konto,
   potrzebny także przy zakupie na miejscu) i przycisk „Kup karnet” do `/oferta/`.
 - **AC-29**: Given karta, When klikam „Pokaż kod na pełnym ekranie”, Then otwiera się obecne okno pełnoekranowe (`data-qr-dialog`) — bez zmian działania.
+  > Od SPEC-016 (#244) pod tym przyciskiem Prowadzący z uprawnieniami widzi drugorzędny „Wpisz się do książki”.
 - **AC-30**: Given pasmo, When patrzę pod kartą, Then są pozycje-linki „Historia wejść” (`#entries-heading`) i „Płatności i faktury”
   (`#payments-heading`), każda min. 44 px; niżej jasne sekcje: Twoje dane, karnety z historią, płatności, wejścia — układ jak dziś (decyzja 3A).
 - **AC-31**: Given profil niekompletny lub nie potwierdzona klauzula, When otwieram konto, Then stany „Uzupełnij dane” / klauzula pokazują się

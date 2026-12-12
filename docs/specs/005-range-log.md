@@ -41,6 +41,8 @@ Podpis zawsze składa osobiście osoba wpisywana.
 
 > Od SPEC-008 (#128) wpisy jak Obsługa (bez sprzedaży na miejscu) prowadzi też dyżurny Prowadzący z konta w dniu dyżuru.
 
+> Od SPEC-016 (#244) Prowadzący z zatwierdzonymi uprawnieniami wpisuje z `/konto/` siebie i osobę towarzyszącą (Prowadzący = on sam), bez Obsługi i dyżuru.
+
 ## 4. Historyjki i kryteria akceptacji
 
 ### US-1: Jako admin chcę prowadzić listę prowadzących strzelanie
