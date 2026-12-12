@@ -1,7 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DUTY_LINK_KEY, parseDutyMemory } from './duty-link';
-import { DUTY_HOME, PANEL_HOME, pageState, resolvePanelState, stateForRole } from './panel';
+import {
+  DUTY_HOME,
+  PANEL_HOME,
+  SELF_ENTRY_URL,
+  isSelfEntryRequest,
+  pageState,
+  resolvePanelState,
+  resolveSelfEntryState,
+  stateForRole,
+} from './panel';
 
 /** Minimalny klient: sesja i odpowiedź `profiles.select('role')`. */
 function client(options: {
@@ -82,6 +91,37 @@ describe('dyżurny Prowadzący z konta w panelu (SPEC-008)', () => {
   it('inne stany bez zmian', () => {
     expect(pageState('staff', false, PANEL_HOME)).toEqual({ state: 'staff' });
     expect(pageState('forbidden', true, DUTY_HOME)).toEqual({ state: 'forbidden' });
+  });
+});
+
+describe('samodzielny wpis Prowadzącego w bramce panelu (SPEC-016)', () => {
+  /** Klient z wynikiem `is_self_entry_officer` (sesja jak wyżej). */
+  const selfClient = (result: boolean | 'error', session = true) =>
+    ({
+      auth: { getSession: () => Promise.resolve({ data: { session: session ? { user: { id: 'u1' } } : null }, error: null }) },
+      rpc: (name: string) =>
+        Promise.resolve(
+          name === 'is_self_entry_officer' && result !== 'error' ? { data: result, error: null } : { data: null, error: new Error('x') },
+        ),
+    }) as unknown as SupabaseClient;
+
+  it('AC-1, AC-4: tryb tylko na /panel/ksiazka/ z ?tryb=samodzielny; inne strony ignorują parametr', () => {
+    expect(SELF_ENTRY_URL).toBe('/panel/ksiazka/?tryb=samodzielny');
+    expect(isSelfEntryRequest(DUTY_HOME, '?tryb=samodzielny')).toBe(true);
+    expect(isSelfEntryRequest(DUTY_HOME, '')).toBe(false);
+    expect(isSelfEntryRequest(DUTY_HOME, '?tryb=inny')).toBe(false);
+    expect(isSelfEntryRequest('/panel/sprzedaz/', '?tryb=samodzielny')).toBe(false);
+    expect(isSelfEntryRequest('/panel/ksiazka/przeglad/', '?tryb=samodzielny')).toBe(false);
+  });
+
+  it('AC-4: is_self_entry_officer = true → stan self (dla każdej roli — rola nie jest sprawdzana)', async () => {
+    expect(await resolveSelfEntryState(selfClient(true))).toBe('self');
+  });
+
+  it('AC-3: false → selfForbidden; brak sesji → logowanie; błąd sieci → błąd', async () => {
+    expect(await resolveSelfEntryState(selfClient(false))).toBe('selfForbidden');
+    expect(await resolveSelfEntryState(selfClient(true, false))).toBe('signedOut');
+    expect(await resolveSelfEntryState(selfClient('error'))).toBe('error');
   });
 });
 

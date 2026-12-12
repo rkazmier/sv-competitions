@@ -1323,6 +1323,18 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     done: 'Wpisano do książki: {name}, {time}.',
     addCompanion: 'Dodaj osobę towarzyszącą',
   },
+  // SPEC-016 §6: samodzielny wpis Prowadzącego z uprawnieniami (z `/konto/`).
+  rangeSelfEntry: {
+    open: 'Wpisz się do książki',
+    title: 'Samodzielny wpis do książki',
+    back: 'Wróć do konta',
+    forbiddenNote: 'Samodzielny wpis wymaga zatwierdzonych uprawnień prowadzącego i kompletnych danych w „Twoje dane”.',
+    todayWarning: 'Masz dziś wpis o {time}. Kontynuować?',
+    loading: 'Wczytywanie…',
+    buy: 'Kup w Ofercie',
+    buyHint: 'Po opłaceniu wróć do konta i kliknij „Wpisz się do książki”.',
+    lost: 'Nie masz już uprawnień do samodzielnego wpisu — wpis nie został zapisany.',
+  },
   rangeHistory: {
     todayTitle: 'Dzisiejsze wpisy',
     todayEmpty: 'Dziś nie ma jeszcze wpisów.',

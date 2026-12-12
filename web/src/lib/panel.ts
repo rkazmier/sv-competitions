@@ -10,6 +10,8 @@
  * - `duty` — rola `user`, która jest teraz dyżurnym Prowadzącym (`rpc/is_range_duty_officer`, SPEC-008 AC-2…AC-4):
  *   menu tylko „Książka”, treść tylko stron `PanelLayout access="duty"` (`/panel/ksiazka/`); `/panel/` przekierowuje
  *   do książki, pozostałe strony — `forbidden`. Uprawnienia i tak sprawdza baza przy każdym wywołaniu.
+ * - `self` — `/panel/ksiazka/?tryb=samodzielny` i `rpc/is_self_entry_officer` = `true` (dowolna rola, SPEC-016 AC-4):
+ *   bez menu, treść slotu `self` w PanelLayout; `selfForbidden` — ten adres bez uprawnień (AC-3).
  * - `error` — błąd sieci przy sprawdzaniu roli.
  *
  * Rola z `profiles` (to samo źródło co RLS — `is_staff()` / `is_admin()`), nie z claimu JWT.
@@ -18,7 +20,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { forgetDuty, rememberDuty } from './duty-link-ui';
 import { getSupabase } from './supabase';
 
-export type PanelState = 'loading' | 'signedOut' | 'forbidden' | 'staff' | 'admin' | 'duty' | 'error';
+export type PanelState =
+  | 'loading'
+  | 'signedOut'
+  | 'forbidden'
+  | 'staff'
+  | 'admin'
+  | 'duty'
+  | 'self'
+  | 'selfForbidden'
+  | 'error';
 
 /** Rola konta → stan panelu (hierarchia admin ⊃ staff ⊃ user). */
 export function stateForRole(role: unknown): PanelState {
@@ -40,6 +51,23 @@ export function pageState(state: PanelState, dutyAllowed: boolean, pathname: str
   if (state !== 'duty' || dutyAllowed) return { state };
   if (pathname === PANEL_HOME) return { state: 'loading', redirect: DUTY_HOME };
   return { state: 'forbidden' };
+}
+
+/** SPEC-016 §6: tryb samodzielnego wpisu Prowadzącego — tylko książka z `?tryb=samodzielny`; inne strony ignorują parametr. */
+export const SELF_ENTRY_URL = `${DUTY_HOME}?tryb=samodzielny`;
+
+export function isSelfEntryRequest(pathname: string, search: string): boolean {
+  return pathname === DUTY_HOME && new URLSearchParams(search).get('tryb') === 'samodzielny';
+}
+
+/** SPEC-016 AC-3, AC-4: stan trybu samodzielnego — niezależnie od roli i dyżuru liczy się tylko wynik bazy. */
+export async function resolveSelfEntryState(supabase: SupabaseClient): Promise<PanelState> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) return 'error';
+  if (!sessionData.session) return 'signedOut';
+  const { data, error } = await supabase.rpc('is_self_entry_officer');
+  if (error) return 'error';
+  return data === true ? 'self' : 'selfForbidden';
 }
 
 export async function resolvePanelState(supabase: SupabaseClient): Promise<PanelState> {
@@ -106,6 +134,11 @@ function startPanel(): Promise<{ supabase: SupabaseClient; state: PanelState }> 
       return new Promise<never>(() => {});
     }
     bindButtons(supabase);
+    if (isSelfEntryRequest(window.location.pathname, window.location.search)) {
+      const selfState = await resolveSelfEntryState(supabase).catch((): PanelState => 'error');
+      show(selfState);
+      return { supabase, state: selfState };
+    }
     const resolved = await resolvePanelState(supabase).catch((): PanelState => 'error');
     const dutyAllowed = Boolean(document.querySelector('[data-panel-state~="duty"]'));
     const { state, redirect } = pageState(resolved, dutyAllowed, window.location.pathname);
@@ -144,6 +177,13 @@ export async function requireRangeLog(): Promise<{ supabase: SupabaseClient; rol
   const { supabase, state } = await startPanel();
   if (state !== 'admin' && state !== 'staff' && state !== 'duty') return new Promise<never>(() => {});
   return { supabase, role: state };
+}
+
+/** SPEC-016: samodzielny wpis Prowadzącego z uprawnieniami (stan `self`); dla innych stanów obietnica się nie spełnia. */
+export async function requireSelfEntry(): Promise<SupabaseClient> {
+  const { supabase, state } = await startPanel();
+  if (state !== 'self') return new Promise<never>(() => {});
+  return supabase;
 }
 
 /** Pokazuje stan błędu wczytywania (np. gdy zapytanie strony się nie powiodło). */
