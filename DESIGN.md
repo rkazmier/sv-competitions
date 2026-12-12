@@ -333,11 +333,11 @@ Kolory surowe (`#rrggbb`, `rgb(`) istnieją wyłącznie w `tokens.css` (i w plik
 
 ### Responsywność
 - Mobile-first: style bazowe dla 320 px, rozszerzenia przez `@media (min-width: …)`.
-- Brak poziomego przewijania strony na 320 px. Szerokie tabele i rzędy pigułek przewijają się w swoim kontenerze.
+- Brak poziomego przewijania strony na 320 px. Szerokie tabele i rzędy pigułek przewijają się w swoim kontenerze. Kontener tabeli to `.table-scroll` (lub `.table-wrap`) — ma `contain: inline-size`, więc szerokość tabeli nie rozpycha karty ani siatki strony. Kolumny siatek z polami formularza: `minmax(0, 1fr)`, nie `1fr`.
 - Pola dotyku min. `44px` (`--tap-target`); przyciski główne w hero, Ofercie i pasku akcji min. `48px` (`--tap-target-lg`).
 - Nagłówek przyklejony (`sticky`); `scroll-padding-top` uwzględnia jego wysokość, żeby fokus i kotwice nie chowały się pod nim.
 - Respektuj `env(safe-area-inset-*)` w elementach przyklejonych do krawędzi ekranu (pełnoekranowy kod QR, `.sticky-bar`).
-- Druk (`@media print`): ciemne powierzchnie drukują się jako białe z czarnym tekstem.
+- Druk (`@media print`): ciemne powierzchnie drukują się jako białe z czarnym tekstem — w `.on-dark` / `.card-dark` tokeny ciemnego trybu (`dark`, `gunmetal`, `glass-dark`, `on-dark*`, `highlight`, `brass-light`, `line-dark*`) są przemapowane na jasne, więc nowe komponenty na tych tokenach drukują się poprawnie bez własnych reguł. Motywy dekoracyjne (poziomice, celownik, linijka) są ukryte.
 
 ## Elevation & Depth
 

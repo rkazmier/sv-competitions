@@ -102,7 +102,7 @@ const weekFields = WEEKDAYS.map((weekday) => ({ suffix: `-${weekday}`, label: we
   .opening-hours .hours-row {
     display: grid;
     gap: var(--space-2);
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* pola godzin nie rozpychają karty na 320 px */
     align-items: center;
   }
 
@@ -112,7 +112,7 @@ const weekFields = WEEKDAYS.map((weekday) => ({ suffix: `-${weekday}`, label: we
 
   @media (min-width: 40rem) {
     .opening-hours .hours-row {
-      grid-template-columns: 9rem 10rem 1fr 1fr;
+      grid-template-columns: 9rem 10rem repeat(2, minmax(0, 1fr));
     }
 
     .opening-hours .hours-row .field-label {

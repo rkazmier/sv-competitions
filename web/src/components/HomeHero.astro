@@ -106,6 +106,13 @@ const { next } = Astro.props;
     pointer-events: none;
   }
 
+  /* §7: poziomice jak celownik i linijka — nie są drukowane */
+  @media print {
+    .hero-contours {
+      display: none;
+    }
+  }
+
   .hero-inner {
     position: relative;
     display: grid;

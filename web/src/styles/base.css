@@ -85,6 +85,7 @@ h3 {
 
 h1 {
   font-size: var(--text-h1);
+  overflow-wrap: anywhere; /* §7: długie słowa na 320 px, także przy foncie zastępczym */
 }
 
 h2 {
@@ -426,6 +427,15 @@ a:hover {
   border-radius: var(--radius-pill);
 }
 
+/*
+ * Tabele przewijane poziomo (panel, książka, konto): szerokość tabeli nie rozpycha karty ani siatki strony
+ * na 320 px / przy powiększeniu 200 % — przewija się tylko kontener tabeli (`contain` zeruje jego min-content).
+ */
+.table-scroll,
+.table-wrap {
+  contain: inline-size;
+}
+
 /* Rząd pigułek: na telefonie przewija się poziomo w swoim kontenerze, nie strona */
 .chip-row {
   display: flex;
@@ -510,10 +520,28 @@ html:has(.sticky-bar:not([hidden])) {
 
 /* §7: druk — ciemne powierzchnie jako białe z czarnym tekstem */
 @media print {
+  /*
+   * Tokeny ciemnego trybu przemapowane na jasne — działa też dla stylów komponentów (hero, pasek statusu,
+   * stopka, pasmo konta, karta Karnetu), bo wszystkie korzystają z tych samych zmiennych.
+   */
   .on-dark,
   .card-dark {
+    --color-dark: var(--color-surface);
+    --color-gunmetal: var(--color-surface);
+    --color-glass-dark: var(--color-surface);
+    --color-header-bg-dark: var(--color-surface);
+    --color-line-dark: var(--color-border);
+    --color-line-dark-strong: var(--color-border-strong);
+    --color-on-dark: var(--color-text);
+    --color-on-dark-muted: var(--color-text);
+    --color-on-dark-label: var(--color-text);
+    --color-highlight: var(--color-text);
+    --color-brass-light: var(--color-text);
+
     background: var(--color-surface) !important;
     color: var(--color-text) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
   }
 
   .on-dark a:not(.button),
