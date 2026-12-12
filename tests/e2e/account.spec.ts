@@ -33,6 +33,15 @@ async function profileRow(id: string) {
 }
 
 const form = (page: Page) => page.locator('form[data-profile]');
+const FULLSCREEN = 'Pokaż kod na pełnym ekranie';
+
+/** Okno pełnoekranowe z kodem — tam są „Drukuj” i „Wygeneruj nowy kod” (SPEC-014 §6.10). */
+async function openFullscreen(page: Page) {
+  await page.getByRole('button', { name: FULLSCREEN }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kod QR konta' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
 
 test('AC-9: puste konto → blok „Co uzupełnić…” z listą braków i „Uzupełnij dane”; kod QR nadal widoczny', async ({ page }) => {
   await newAccount(page);
@@ -139,20 +148,22 @@ test('AC-12: kod QR jako SVG w przeglądarce (bez usług zewnętrznych) z przyci
   });
   await newAccount(page);
   await page.goto('/konto/');
-  const section = page.getByRole('region', { name: 'Twój kod QR' });
-  await expect(section.locator('svg[role="img"]')).toBeVisible();
-  for (const name of ['Pełny ekran', 'Drukuj', 'Wygeneruj nowy kod']) {
-    await expect(section.getByRole('button', { name })).toBeVisible();
+  // SPEC-014 §6.10: kod na karcie karnetu, „Drukuj” i „Wygeneruj nowy kod” w oknie pełnoekranowym.
+  await expect(page.locator('[data-pass-card] svg[role="img"]')).toBeVisible();
+  await page.getByRole('button', { name: FULLSCREEN }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kod QR konta' });
+  for (const name of ['Drukuj', 'Wygeneruj nowy kod']) {
+    await expect(dialog.getByRole('button', { name })).toBeVisible();
   }
   expect(foreign).toEqual([]);
 });
 
-test('AC-13: „Pełny ekran” → kod na cały ekran, białe tło; zamknięcie „Zamknij” i gestem wstecz', async ({ page }) => {
+test('AC-13, SPEC-014 AC-29: „Pokaż kod na pełnym ekranie” → kod na cały ekran, białe tło; zamknięcie „Zamknij” i gestem wstecz', async ({ page }) => {
   await newAccount(page);
   await page.goto('/konto/');
   const dialog = page.getByRole('dialog', { name: 'Kod QR konta' });
 
-  await page.getByRole('button', { name: 'Pełny ekran' }).click();
+  await page.getByRole('button', { name: FULLSCREEN }).click();
   await expect(dialog).toBeVisible();
   const viewport = page.viewportSize()!;
   const box = (await dialog.boundingBox())!;
@@ -163,7 +174,7 @@ test('AC-13: „Pełny ekran” → kod na cały ekran, białe tło; zamknięcie
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/konto\/$/);
 
-  await page.getByRole('button', { name: 'Pełny ekran' }).click();
+  await page.getByRole('button', { name: FULLSCREEN }).click();
   await expect(dialog).toBeVisible();
   await page.goBack();
   await expect(dialog).toBeHidden();
@@ -175,7 +186,7 @@ test('AC-13: przeładowanie przy pełnym ekranie nie zostawia wpisu w historii �
   await newAccount(page);
   await page.goto('/');
   await page.goto('/konto/');
-  await page.getByRole('button', { name: 'Pełny ekran' }).click();
+  await page.getByRole('button', { name: FULLSCREEN }).click();
   await expect(page.getByRole('dialog', { name: 'Kod QR konta' })).toBeVisible();
 
   await page.reload();
@@ -192,7 +203,7 @@ test('AC-14: „Drukuj” → wydruk z kodem (min. 4 cm) i imieniem i nazwiskiem
   });
   await newAccount(page, { full_name: 'Jan Kowalski' });
   await page.goto('/konto/');
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await (await openFullscreen(page)).getByRole('button', { name: 'Drukuj' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'true');
 
   await page.emulateMedia({ media: 'print' });
@@ -210,19 +221,20 @@ test('AC-15: „Wygeneruj nowy kod” po potwierdzeniu → nowy qr_token, stary 
   const { id } = await newAccount(page);
   await page.goto('/konto/');
   const before = (await profileRow(id)).qr_token as string;
-  const svg = page.getByRole('region', { name: 'Twój kod QR' }).locator('svg');
+  const svg = page.locator('[data-pass-card] [data-qr] svg');
   const oldSvg = await svg.innerHTML();
+  const fullscreen = await openFullscreen(page);
 
   page.once('dialog', (dialog) => {
     expect(dialog.message()).toBe('Stary kod przestanie działać, także wydrukowany. Kontynuować?');
     void dialog.dismiss();
   });
-  await page.getByRole('button', { name: 'Wygeneruj nowy kod' }).click();
+  await fullscreen.getByRole('button', { name: 'Wygeneruj nowy kod' }).click();
   expect((await profileRow(id)).qr_token).toBe(before);
 
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Wygeneruj nowy kod' }).click();
-  await expect(page.getByText('Wygenerowano nowy kod. Stary przestał działać.')).toBeVisible();
+  await fullscreen.getByRole('button', { name: 'Wygeneruj nowy kod' }).click();
+  await expect(fullscreen.getByText('Wygenerowano nowy kod. Stary przestał działać.')).toBeVisible();
   await expect.poll(() => svg.innerHTML()).not.toBe(oldSvg);
 
   const after = (await profileRow(id)).qr_token as string;
