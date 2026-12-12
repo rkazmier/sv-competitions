@@ -26,7 +26,7 @@ const { title, access = 'admin', forbiddenNote } = Astro.props;
 const hasSelf = Astro.slots.has('self');
 /** Część bloku „brak uprawnień” widoczna tylko w danym stanie — potrzebne wyłącznie na stronie ze slotem `self`. */
 const selfPart = (state: string) => (hasSelf ? state : undefined);
-const contentStates ={ admin: 'admin', staff: 'admin staff', duty: 'admin staff duty' }[access];
+const contentStates = { admin: 'admin', staff: 'admin staff', duty: 'admin staff duty' }[access];
 const salesItem = { href: '/panel/sprzedaz/', label: t('panel.menu.sales') };
 const rangeLogItem = { href: '/panel/ksiazka/', label: t('panel.menu.rangeLog') };
 // SPEC-007 AC-7: „Prowadzący (n)” — liczba zgłoszeń z kont do zatwierdzenia; także w menu obsługi (AC-10).
