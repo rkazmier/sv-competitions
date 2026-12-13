@@ -16,8 +16,10 @@ for (const width of WIDTHS) {
       await expect(header.getByRole('link', { name: 'Kalendarz' })).toHaveAttribute('href', '/');
       // SPEC-014 AC-6: H1 w hero; kalendarz jest sekcją H2
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Precyzja, która zaczyna się daleko stąd.');
-      // SPEC-014 §6.7.4: H2 „Kalendarz” pod numerem sekcji „01 — Kalendarz strzelnicy”
+      // SPEC-014 §6.7.4, SPEC-017 AC-1, AC-5: H2 „Kalendarz” bez numeru sekcji; region nazwany nagłówkiem
       await expect(page.getByRole('main').getByRole('heading', { level: 2, name: 'Kalendarz', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Kalendarz', exact: true })).toHaveAttribute('id', 'kalendarz');
+      await expect(page.getByText(/01\s— Kalendarz strzelnicy/)).toHaveCount(0);
       await expect(page.getByRole('contentinfo').getByRole('link', { name: 'steel-valley.pl' })).toHaveAttribute(
         'href',
         'https://steel-valley.pl',

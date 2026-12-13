@@ -30,10 +30,7 @@ const filters = calendarFilters(months);
   <RangeStatusBar monthCount={currentMonthCount(months, today)} />
   <section class="section calendar-section" id="kalendarz" aria-labelledby="kalendarz-title">
     <div class="container calendar">
-      <div class="calendar-head">
-        <p class="section-number">{t('home.sectionNumber')}</p>
-        <h2 id="kalendarz-title" class="calendar-title">{t('home.title')}</h2>
-      </div>
+      <h2 id="kalendarz-title" class="calendar-title">{t('home.title')}</h2>
       {months.length === 0 && <p class="lead" data-calendar-empty>{t('home.empty')}</p>}
       {months.length > 0 && (
         <div class="calendar-filters" data-calendar-filters hidden>
@@ -76,7 +73,6 @@ const filters = calendarFilters(months);
 
   .calendar > *,
   .calendar-month > *,
-  .calendar-head > *,
   .calendar-filters > * {
     margin: 0;
   }
@@ -84,10 +80,6 @@ const filters = calendarFilters(months);
   .calendar-title {
     font-size: var(--text-h2-display);
     line-height: var(--leading-display);
-  }
-
-  .calendar-head .section-number {
-    margin-bottom: var(--space-3);
   }
 
   .calendar-filters {

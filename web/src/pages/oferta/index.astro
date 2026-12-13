@@ -12,10 +12,7 @@ import { t } from '../../i18n';
   <section class="section">
     <div class="container offer-layout">
       <div class="offer" data-offer>
-        <div class="offer-head">
-          <p class="section-number">{t('offer.sectionNumber')}</p>
-          <h1 class="offer-title">{t('offer.title')}</h1>
-        </div>
+        <h1 class="offer-title">{t('offer.title')}</h1>
         <p class="lead">{t('offer.intro')}</p>
         <p role="status" data-loading>{t('offer.loading')}</p>
         <p class="message-error" role="alert" data-load-error hidden>{t('offer.loadError')}</p>
@@ -82,14 +79,9 @@ import { t } from '../../i18n';
   }
 
   .offer > *,
-  .offer-head > *,
   .offer-card > *,
   .offer-picker > * {
     margin: 0;
-  }
-
-  .offer-head .section-number {
-    margin-bottom: var(--space-3);
   }
 
   .offer-title {
