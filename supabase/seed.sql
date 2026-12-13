@@ -14,19 +14,19 @@ insert into public.rulebooks (id, title, file_path, file_size) values
    'rulebooks/5eed0000-0000-4000-8000-000000000003.pdf', 1024);
 
 insert into public.competitions
-  (id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status)
+  (id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status, ticket_price)
 values
   ('5eed0000-0000-4000-8000-0000000000c1', 'Zawody przykładowe A', '5eed0000-0000-4000-8000-000000000001',
    current_date + 30, current_date + 31,
    E'Pierwszy akapit opisu zawodów przykładowych.\nDruga linia tego samego akapitu.\n\nDrugi akapit z <b>HTML</b>, który ma się wyświetlić jako tekst.',
    '5eed0000-0000-4000-8000-000000000003',
-   'matchbooks/5eed0000-0000-4000-8000-0000000000c1/5eed0000-0000-4000-8000-000000000004.pdf', 'published'),
+   'matchbooks/5eed0000-0000-4000-8000-0000000000c1/5eed0000-0000-4000-8000-000000000004.pdf', 'published', 15000),
   ('5eed0000-0000-4000-8000-0000000000c2', 'Zawody przykładowe B', '5eed0000-0000-4000-8000-000000000001',
-   current_date + 60, null, null, '5eed0000-0000-4000-8000-000000000003', null, 'published'),
+   current_date + 60, null, null, '5eed0000-0000-4000-8000-000000000003', null, 'published', 15000),
   ('5eed0000-0000-4000-8000-0000000000c3', 'Zawody przykładowe minione', '5eed0000-0000-4000-8000-000000000001',
-   current_date - 30, null, 'Zawody, które już się odbyły.', '5eed0000-0000-4000-8000-000000000003', null, 'published'),
+   current_date - 30, null, 'Zawody, które już się odbyły.', '5eed0000-0000-4000-8000-000000000003', null, 'published', 15000),
   ('5eed0000-0000-4000-8000-0000000000c4', 'Zawody przykładowe szkic', '5eed0000-0000-4000-8000-000000000001',
-   current_date + 30, null, null, null, null, 'draft');
+   current_date + 30, null, null, null, null, 'draft', null);
 
 insert into public.schedule_items (competition_id, day, "time", description) values
   ('5eed0000-0000-4000-8000-0000000000c1', current_date + 30, '09:00', 'Odprawa'),

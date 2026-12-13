@@ -79,7 +79,7 @@ test.describe('organizator', () => {
     const { data: d } = await db.from('disciplines').insert({ name: unique('Dyscyplina R') }).select('id').single();
     const inserted = await db.from('competitions').insert([
       { name: unique('Zawody R1'), discipline_id: d!.id, starts_on: '2031-05-01', rulebook_id: id, status: 'draft' },
-      { name: unique('Zawody R2'), discipline_id: d!.id, starts_on: '2031-05-02', rulebook_id: id, status: 'published' },
+      { name: unique('Zawody R2'), discipline_id: d!.id, starts_on: '2031-05-02', rulebook_id: id, status: 'published', ticket_price: 5000 },
     ]);
     expect(inserted.error).toBeNull();
 

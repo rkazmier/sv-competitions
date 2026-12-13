@@ -556,6 +556,15 @@
   Frontend: formularz wydarzenia (tryb, cena, limit), karta w kalendarzu „Wejściówka: 50,00 zł” + „Kup wejściówkę”
   (`/oferta/zamowienie/?event=`); wolne miejsca, „Wyprzedane” i „Sprzedaż zakończona.” liczone w przeglądarce
   (`lib/event-tickets-ui.ts`), bo kalendarz jest statyczny.
+- `competitions` — wejściówki na zawody (SPEC-018 §5, ADR-0013, #257): `ticket_price` (grosze 1–1 000 000), `capacity` (1–1000,
+  `null` = bez limitu), `external_url` (`^https?://`, ≤ 2000) — odczyt publiczny. `check competitions_published_needs_price`:
+  opublikowane ⇒ cena (szkic bez ceny poprawny). `orders.competition_id` (`orders_one_item`: dokładnie jedno z `product_id`,
+  `calendar_event_id`, `competition_id`), `user_passes.competition_id` (`event_ticket` ⇒ dokładnie jedno z `calendar_event_id`,
+  `competition_id`), oba FK `on delete restrict`. `competition_seats_left(competition_id)` — `anon`, jak `event_seats_left`
+  (`null` — bez limitu lub szkic). Wyzwalacz `competitions_tickets_guard`: przy zamówieniach `paid` zmiana `ticket_price`,
+  `published → draft` i `delete` → `P0001 competition_has_tickets`, `capacity` poniżej liczby opłaconych → `P0001 capacity_below_sold`.
+  Migracja `20261213100000_competition_tickets` (decyzja 3B): opublikowane zawody bez ceny → `draft` (`slug`, `published_at` bez zmian)
+  + `audit_log` `competition_unpublish` (`reason: ticket_price_missing`). Sprzedaż, ważność i odwołanie — #259, #261, #262.
 - Custom Access Token Hook `public.custom_access_token_hook` (claim `app_role` = `user` / `staff` / `admin`, tylko UI) — lokalnie włączony w `config.toml`,
   w projektach Supabase włączany ręcznie w panelu (Authentication → Hooks).
 

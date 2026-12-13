@@ -39,7 +39,7 @@ async function seedCompetition(fields: Record<string, unknown> = {}): Promise<{ 
   const { data: discipline } = await db.from('disciplines').insert({ name: unique('Dyscyplina P') }).select('id').single();
   const { data, error } = await db
     .from('competitions')
-    .insert({ name: unique('Zawody P'), discipline_id: discipline!.id, starts_on: '2031-07-10', ...fields })
+    .insert({ name: unique('Zawody P'), discipline_id: discipline!.id, starts_on: '2031-07-10', ticket_price: 5000, ...fields })
     .select('id, name')
     .single();
   expect(error).toBeNull();
