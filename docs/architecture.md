@@ -54,6 +54,8 @@
 - Zadania cykliczne: `pg_cron` (ADR-0006); okresy przechowywania jako funkcje SQL zmieniane przez PR.
 - Strony publiczne generowane przy budowaniu, panel pobiera dane w przeglądarce; przebudowa po zmianach (ADR-0003).
 - Kalendarz strzelnicy = zawody (`competitions`) + wydarzenia (`calendar_events`) w osobnych tabelach, łączone we frontendzie (`CalendarEntry`).
+- Wejściówki na zawody (SPEC-018, ADR-0013 — do realizacji): zawody zawsze płatne (`ticket_price`, `capacity`, `external_url`, odwołanie `cancelled_at`);
+  zamówienie i uprawnienie wskazują cel przez `competition_id` (obok `product_id` / `calendar_event_id`), rodzaj uprawnienia `event_ticket` bez zmian.
 - Daty wpisów (zawody, wydarzenia) i harmonogram w czasie lokalnym strzelnicy (`date`/`time`), znaczniki zapisu w `timestamptz`.
 - Kwoty w groszach (`integer`), czas w UTC (`timestamptz`), prezentacja w strefie Europe/Warsaw.
 - Status płatności zmienia wyłącznie `payments-notify` po weryfikacji podpisu JWS, sprawdzeniu kwoty i idempotencji.
@@ -660,7 +662,7 @@ Szczegóły kolumn i polityk RLS — w specyfikacjach (SPEC-001 kalendarz; SPEC-
 ```
 auth.users 1──1 profiles (role: user | staff | admin; dane do książki; qr_token)   — SPEC-002
 profiles 1──0..1 billing_details                                                  — SPEC-004
-profiles 1──* orders *──0..1 products | calendar_events (wejściówka)              — SPEC-003
+profiles 1──* orders *──0..1 products | calendar_events | competitions (wejściówka) — SPEC-003 / SPEC-018
 orders 1──1 user_passes 1──* pass_usages 0..1──1 range_log                        — SPEC-003 / SPEC-005
 orders 1──0..1 order_grants (prezent: powód, notatka anulowania)                  — SPEC-010
 range_officers 1──* range_log 1──* range_log_annotations                          — SPEC-005
@@ -682,7 +684,7 @@ Storage bucket documents: rulebooks/<uuid>.pdf, matchbooks/<competition_id>/<uui
 | Tabela | Zawiera | Dane osobowe | Odczyt publiczny |
 | --- | --- | --- | --- |
 | `profiles` | rola, dane do książki, `qr_token` | tak | nie (własny wiersz; obsługa i admin — wszystkie) |
-| `audit_log` | dziennik zmian (`profile_update`, `role_change`, `account_delete`, `order_refund`, `pass_usage_revert`, `range_log_export`, `invoice_issued`, `invoice_unmarked`, `range_officer_review` — SPEC-007, `pass_grant`, `pass_grant_cancel` — SPEC-010, `event_cancel`, `range_closure`, `email_resend` — SPEC-012) | tak | nie (admin) |
+| `audit_log` | dziennik zmian (`profile_update`, `role_change`, `account_delete`, `order_refund`, `pass_usage_revert`, `range_log_export`, `invoice_issued`, `invoice_unmarked`, `range_officer_review` — SPEC-007, `pass_grant`, `pass_grant_cancel` — SPEC-010, `event_cancel`, `range_closure`, `email_resend` — SPEC-012, `competition_cancel`, `competition_unpublish` — SPEC-018) | tak | nie (admin) |
 | `products` | produkty Oferty | nie | tylko aktywne |
 | `orders` | zamówienia (+ kopia danych faktury) | tak | nie (własne; obsługa, admin) |
 | `payment_notifications` | idempotencja powiadomień Tpay | nie | nie |
@@ -696,7 +698,7 @@ Storage bucket documents: rulebooks/<uuid>.pdf, matchbooks/<competition_id>/<uui
 | `disciplines` | lista dyscyplin | nie | tak |
 | `event_categories` | kategorie wydarzeń | nie | tak |
 | `rulebooks` | biblioteka regulaminów PDF | `created_by` | tylko używane w opublikowanych zawodach, bez `created_by` |
-| `competitions` | zawody (`draft` / `published`) | `created_by` | tylko opublikowane, bez `created_by` |
+| `competitions` | zawody (`draft` / `published`; cena, limit, link, odwołanie — SPEC-018) | `created_by`, `cancelled_by` | tylko opublikowane, bez `created_by`, `cancelled_by` |
 | `schedule_items` | punkty harmonogramu | nie | tylko opublikowanych zawodów |
 | `calendar_events` | wydarzenia w kalendarzu (`draft` / `published`; tryb `external` / `free` / `paid` — SPEC-003; odwołanie, `blocks_passes` — SPEC-012) | `created_by`, `cancelled_by` | tylko opublikowane, bez `created_by`, `cancelled_by` |
 | `sales_terms_versions` | wersje regulaminu sprzedaży (SPEC-012) | nie | tak |

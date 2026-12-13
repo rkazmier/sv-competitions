@@ -9,7 +9,7 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Wydarzenie | `calendar_event` | Wpis o czymś, co odbywa się na strzelnicy: nazwa, termin, opis, kategoria, link zewnętrzny ze szczegółami |
 | Kategoria wydarzenia | `event_category` | Rodzaj wydarzenia z listy prowadzonej w panelu |
 | Link do szczegółów | `external_url` | Adres strony organizatora wydarzenia (spoza aplikacji) |
-| Zawody | `competition` | Wpis w kalendarzu organizowany przez Steel Valley: termin (data początku, opcjonalnie końca), dyscyplina, regulamin, matchbook, harmonogram; później także zapisy, opłata i wyniki |
+| Zawody | `competition` | Wpis w kalendarzu organizowany przez Steel Valley: termin (data początku, opcjonalnie końca), dyscyplina, regulamin, matchbook, harmonogram; płatne — wejściówka przez Ofertę (SPEC-018); później także zapisy i wyniki |
 | Szkic | `draft` | Stan zawodów lub wydarzenia widocznego tylko dla organizatora |
 | Opublikowane | `published` | Stan zawodów lub wydarzenia widocznego publicznie |
 | Regulamin | `rulebook` | Dokument PDF w bibliotece regulaminów; wybierany przy zawodach, wymagany do publikacji |
@@ -52,7 +52,9 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Produkt | `product` | Pozycja Oferty z ceną ustawianą przez admina |
 | Karnet ilościowy | `entries` | Produkt na N wejść; każde wejście zmniejsza licznik o 1 |
 | Wejście jednorazowe | `single_entry` | Jedno wejście w wariancie weekend (sob.–niedz.) lub dzień powszedni (pn–pt) |
-| Wejściówka | `event_ticket` | Uprawnienie wejścia na płatne wydarzenie Steel Valley w dniach wydarzenia |
+| Wejściówka | `event_ticket` | Uprawnienie wejścia na płatne wydarzenie Steel Valley albo na zawody, ważne w ich dniach (zawody — `competition_id`, SPEC-018) |
+| Cena wejściówki | `ticket_price` | Cena wejściówki na płatne wydarzenie lub zawody (grosze); przy zawodach wymagana do publikacji (SPEC-018) |
+| Limit miejsc | `capacity` | Maksymalna liczba wejściówek (1–1000); puste — bez limitu |
 | Tryb wydarzenia | `access_mode` | `external` (zewnętrzne), `free` (otwarte, bezpłatne), `paid` (płatne przez Ofertę) |
 | Zamówienie | `order` | Zakup jednego produktu lub wejściówki; płatność Tpay albo na miejscu |
 | Numer zamówienia | `order_number` | Czytelny numer zamówienia `SV-RRRR-NNNNNN` (rok utworzenia, licznik ciągły; SPEC-006); nie jest numerem faktury |
@@ -77,6 +79,7 @@ Nazwy w kodzie (EN) i w interfejsie (PL). Analityk uzupełnia słownik przy każ
 | Kolejka e-maili | `email_outbox` | E-maile aplikacji do wysłania przez SMTP sprzedawcy, z ponowieniami |
 | Potwierdzenie zamówienia | `order_paid` (e-mail) | E-mail po opłaceniu zamówienia online z regulaminem w PDF (trwały nośnik) |
 | Odwołane wydarzenie | `cancelled_at` | Wydarzenie oznaczone „Odwołane”; wszystkie wejściówki anulowane i zwrócone |
+| Odwołane zawody | `competitions.cancelled_at` | Zawody oznaczone „Odwołane” (SPEC-018); wszystkie wejściówki anulowane i zwrócone jak przy wydarzeniu |
 | Blokada karnetów | `blocks_passes` | Flaga zawodów/wydarzenia: w ich dniach karnety i wejścia jednorazowe nie obowiązują |
 | Zamknięcie strzelnicy | `range_closure` | Okres ponad 7 dni zamknięcia z przyczyn sprzedawcy; przedłuża ważność uprawnień o liczbę dni |
 | Godziny otwarcia | `opening_hours` | Godziny strzelnicy na dni tygodnia i wyjątki (`opening_hours_exceptions`); informacja publiczna |

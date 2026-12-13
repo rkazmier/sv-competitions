@@ -5,6 +5,7 @@
 - Zadania: #5, #6, #7, #8, #9, #10, #11, #15 (podział w sekcji 11); dla właściciela: #12, #13 (`owner-task`)
 - Zmiana zakresu 2026-11-13: aplikacja jest **kalendarzem strzelnicy** — wpisami są wydarzenia i zawody.
   Decyzje dotyczące kalendarza (P1–P6) w sekcji 10.
+- Zmiany: SPEC-018 (#256) — cena wejściówki, limit miejsc, link i odwołanie zawodów
 
 ## 1. Cel
 
