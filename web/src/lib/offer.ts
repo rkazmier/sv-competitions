@@ -6,6 +6,7 @@
 import { t, type MessageKey } from '../i18n';
 import { LOGIN_PAGE, withNext } from './auth';
 import { todayInWarsaw } from './calendar';
+import { formatShortDate, formatShortDateRange } from './dates';
 import { formatPrice, type Product } from './products';
 import type { PassUsage } from './range-history';
 import { salesTermsPdfPath, shortDay } from './sales-terms';
@@ -30,6 +31,10 @@ export const orderPath = (productId: string) => `${ORDER_PAGE}?product=${product
 
 /** Adres podsumowania zamówienia wejściówki (AC-17). */
 export const eventOrderPath = (eventId: string) => `${ORDER_PAGE}?event=${encodeURIComponent(eventId)}`;
+
+/** Adres podsumowania zamówienia wejściówki na zawody (SPEC-018 AC-12). */
+export const competitionOrderPath = (competitionId: string) =>
+  `${ORDER_PAGE}?competition=${encodeURIComponent(competitionId)}`;
 
 /**
  * Stan sprzedaży wejściówki (AC-17…AC-19): po ostatnim dniu wydarzenia (Europe/Warsaw) — zamknięta;
@@ -154,11 +159,26 @@ export interface UserPass {
   created_at: string;
   orders: { item_name: string } | null;
   pass_usages: PassUsage[];
+  /** SPEC-018 AC-20: wejściówka na zawody — dni zawodów z bazy (nie kopia z zakupu, §7). */
+  competition_id?: string | null;
+  competitions?: { starts_on: string; ends_on: string | null } | null;
 }
 
 export const PASS_COLUMNS =
-  'id, kind, status, entries_total, entries_left, day_type, valid_until, expires_on, created_at, ' +
-  'orders(item_name), pass_usages(id, used_on, created_at, reverted_at)';
+  'id, kind, status, entries_total, entries_left, day_type, valid_until, expires_on, created_at, competition_id, ' +
+  'orders(item_name), pass_usages(id, used_on, created_at, reverted_at), competitions(starts_on, ends_on)';
+
+/** SPEC-018 AC-20: dni zawodów wejściówki na zawody; pozostałe uprawnienia — `null`. */
+export function competitionDays(pass: UserPass): { starts_on: string; ends_on: string | null } | null {
+  return pass.kind === 'event_ticket' && pass.competition_id && pass.competitions ? pass.competitions : null;
+}
+
+/** SPEC-018 AC-12, AC-20: „Ważna w dniach zawodów: 14–15.06.2027.” (jeden dzień: „14.06.2027”). */
+export function competitionValidity(days: { starts_on: string; ends_on: string | null }): string {
+  const end = days.ends_on ?? days.starts_on;
+  const dates = end === days.starts_on ? formatShortDate(end) : formatShortDateRange(days.starts_on, end);
+  return t('offer.competitionValidity', { dates });
+}
 
 /** Data pierwszego użycia: najwcześniejsze niecofnięte zużycie. */
 export function firstUsedOn(pass: UserPass): string | null {
@@ -166,8 +186,13 @@ export function firstUsedOn(pass: UserPass): string | null {
   return days[0] ?? null;
 }
 
-/** „Ważny do” (AC-12): wejściówka — `valid_until`; pozostałe — `expires_on`. */
+/**
+ * „Ważny do” (AC-12): wejściówka — `valid_until`; pozostałe — `expires_on`.
+ * SPEC-018 AC-20: wejściówka na zawody — ostatni dzień zawodów z bazy.
+ */
 export function passValidTo(pass: UserPass): string {
+  const days = competitionDays(pass);
+  if (days) return days.ends_on ?? days.starts_on;
   return pass.kind === 'event_ticket' ? (pass.valid_until ?? pass.expires_on) : pass.expires_on;
 }
 

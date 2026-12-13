@@ -333,6 +333,10 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
     ticketName: 'Wejściówka: {name}',
     ticketValidity: 'Ważna w dniach wydarzenia: {dates}.',
     soldOut: 'Wejściówki zostały wyprzedane.',
+    // SPEC-018 AC-12, AC-16, AC-20: wejściówka na zawody.
+    competitionValidity: 'Ważna w dniach zawodów: {dates}.',
+    competitionNoWithdrawal: 'Wejściówki na zawody nie podlegają odstąpieniu od umowy.',
+    ticketUnavailable: 'Ta wejściówka nie jest już dostępna.',
   },
   invoice: {
     heading: 'Faktura',

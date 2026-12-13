@@ -565,6 +565,15 @@
   `published → draft` i `delete` → `P0001 competition_has_tickets`, `capacity` poniżej liczby opłaconych → `P0001 capacity_below_sold`.
   Migracja `20261213100000_competition_tickets` (decyzja 3B): opublikowane zawody bez ceny → `draft` (`slug`, `published_at` bez zmian)
   + `audit_log` `competition_unpublish` (`reason: ticket_price_missing`). Sprzedaż, ważność i odwołanie — #259, #261, #262.
+- Zakup online i ważność wejściówki na zawody (SPEC-018 AC-12…AC-20, #259, migracja `20261214100000_competition_ticket_purchase`):
+  wewnętrzna `ticket_target(event_id, competition_id)` (rodzaj `event` / `competition`, nazwa, pierwszy i ostatni dzień, odwołanie) —
+  wspólna dla `fulfil_order`, `pass_valid_on` i `mail_outbox_claim` (ADR-0013). `create_tpay_order(…, p_competition_id)`:
+  opublikowane zawody z ceną (`competition_unavailable`), `sales_closed`, `sold_out` z blokadą wiersza zawodów, `item_name`
+  „Wejściówka: <nazwa>”, bez zgody na 14 dni. `fulfil_order`: `event_ticket` z `competition_id`, `valid_until` = `expires_on` =
+  ostatni dzień. `pass_valid_on`: wejściówka na zawody ważna w dniach zawodów z bazy (zmiana terminu przenosi ważność), także w dniu
+  blokady karnetów; `passes_valid_on`, `passes_for_range_entry`, `self_entry_passes` korzystają z niej bez zmian. `mail_outbox_claim`
+  zwraca `entry_kind`; daty i nazwa (`event_*`) z celu wejściówki. `payments-create` przyjmuje `competition_id`.
+  Frontend: `/oferta/zamowienie/?competition=`, `/konto/` — „Ważna w dniach zawodów: 14–15.06.2027.” (`competitions(starts_on, ends_on)`).
 - Custom Access Token Hook `public.custom_access_token_hook` (claim `app_role` = `user` / `staff` / `admin`, tylko UI) — lokalnie włączony w `config.toml`,
   w projektach Supabase włączany ręcznie w panelu (Authentication → Hooks).
 

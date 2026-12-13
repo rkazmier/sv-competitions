@@ -34,6 +34,8 @@ export interface OutboxRow {
   invoice_status?: string | null;
   invoice_error_code?: string | null;
   admin_emails?: string[] | null;
+  /** SPEC-018 (ADR-0013): cel wejściówki — `event` / `competition`; `null` — produkt. */
+  entry_kind?: 'event' | 'competition' | null;
 }
 
 export interface Content {
@@ -100,8 +102,10 @@ export function termsPdfName(version: string): string {
 /** AC-10: treść potwierdzenia opłaconego zamówienia. `siteUrl` bez końcowego `/`. */
 export function orderPaidEmail(row: OutboxRow, siteUrl: string): Content {
   const number = row.order_number;
+  // SPEC-018 AC-17: wejściówka na zawody — „Ważna w dniach zawodów”.
+  const ticketDays = row.entry_kind === 'competition' ? 'email.orderPaid.competitionDays' : 'email.orderPaid.ticketDays';
   const validity = row.pass_kind === 'event_ticket' && row.event_starts_on
-    ? t('email.orderPaid.ticketDays', { dates: formatDayRange(row.event_starts_on, row.event_ends_on) })
+    ? t(ticketDays, { dates: formatDayRange(row.event_starts_on, row.event_ends_on) })
     : row.expires_on
     ? t('email.orderPaid.validUntil', { date: formatDay(row.expires_on) })
     : null;
