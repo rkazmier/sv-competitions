@@ -1086,6 +1086,8 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     kindEvent: 'Wydarzenie',
     statusDraft: 'Szkic',
     statusPublished: 'Opublikowane',
+    // SPEC-018 AC-31
+    needsTicketPrice: 'Uzupełnij cenę wejściówki',
     refreshSite: 'Odśwież stronę publiczną',
   },
   rebuild: {
@@ -1480,6 +1482,11 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     unpublished: 'Cofnięto publikację.',
     rulebookRequired: 'Aby opublikować zawody, wybierz regulamin.',
     confirmUnpublish: 'Czy na pewno cofnąć publikację zawodów „{name}”? Po odświeżeniu strony publicznej ich strona przestanie istnieć.',
+    // SPEC-018 US-1 (AC-1…AC-7): wejściówka na zawody. Cena i limit — klucze `calendarEvent.*`.
+    urlLabel: 'Link (opcjonalnie)',
+    urlHint: 'Np. wydarzenie na Facebooku albo strona z dodatkowymi informacjami.',
+    priceRequiredToPublish: 'Aby opublikować zawody, podaj cenę wejściówki.',
+    hasTickets: 'Zawody mają sprzedane wejściówki — zmiana niedostępna.',
   },
   // SPEC-012 US-8 (AC-40…AC-43): karnety nie obowiązują w dniach wydarzeń i zawodów.
   passBlocking: {

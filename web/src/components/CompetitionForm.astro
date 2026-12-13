@@ -4,8 +4,10 @@
  * Wspólny dla `/panel/zawody/nowe/` i `/panel/zawody/edytuj/?id=`; dane obsługuje lib/competition-form-ui.ts.
  * Matchbook i harmonogram wymagają `id` zawodów, więc pojawiają się po pierwszym zapisie.
  * Pole „Dyżurny Prowadzący (opcjonalnie)” — SPEC-007 US-7 (DutyOfficerField.astro).
+ * Cena, limit miejsc i link wejściówki — SPEC-018 US-1 (jak CalendarEventForm, bez wyboru trybu).
  */
 import { t } from '../i18n';
+import { EVENT_CAPACITY_MAX, EVENT_URL_MAX } from '../lib/calendar-events';
 import { COMPETITION_DESCRIPTION_MAX, COMPETITION_NAME_MAX, SCHEDULE_DESCRIPTION_MAX } from '../lib/competitions';
 import { PDF_MIME } from '../lib/rulebooks';
 import DutyOfficerField from './DutyOfficerField.astro';
@@ -49,6 +51,22 @@ const { mode } = Astro.props;
         <p class="message-error field-error" id="c-ends-error" data-error-for="ends_on" hidden></p>
       </div>
     </div>
+
+    <!-- SPEC-018 AC-1…AC-7: wejściówka na zawody (zawody zawsze płatne — bez wyboru trybu) -->
+    <label class="field-label" for="c-price">{t('calendarEvent.priceLabel')}</label>
+    <input class="input" id="c-price" name="ticket_price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="c-price-sold c-price-error" />
+    <p class="hint" id="c-price-sold" data-price-sold hidden>{t('competition.hasTickets')}</p>
+    <p class="message-error field-error" id="c-price-error" data-error-for="ticket_price" hidden></p>
+
+    <label class="field-label" for="c-capacity">{t('calendarEvent.capacityLabel')}</label>
+    <input autocomplete="off" class="input" id="c-capacity" name="capacity" type="number" min="1" max={EVENT_CAPACITY_MAX} step="1" inputmode="numeric" aria-describedby="c-capacity-hint c-capacity-error" />
+    <p class="hint" id="c-capacity-hint">{t('calendarEvent.capacityHint')}</p>
+    <p class="message-error field-error" id="c-capacity-error" data-error-for="capacity" hidden></p>
+
+    <label class="field-label" for="c-url">{t('competition.urlLabel')}</label>
+    <input class="input" id="c-url" name="external_url" type="url" inputmode="url" maxlength={EVENT_URL_MAX} autocomplete="off" spellcheck="false" aria-describedby="c-url-hint c-url-error" />
+    <p class="hint" id="c-url-hint">{t('competition.urlHint')}</p>
+    <p class="message-error field-error" id="c-url-error" data-error-for="external_url" hidden></p>
 
     <label class="field-label" for="c-description">{t('competition.descriptionLabel')}</label>
     <textarea autocomplete="off" class="input" id="c-description" name="description" rows="6" maxlength={COMPETITION_DESCRIPTION_MAX} aria-describedby="c-description-hint c-description-error"></textarea>

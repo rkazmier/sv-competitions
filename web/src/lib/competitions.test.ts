@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { needsRebuild } from './calendar-duty';
 import {
+  competitionTicketError,
+  needsTicketPrice,
   disciplineOptions,
   formatTime,
   isRulebookRequiredError,
@@ -23,10 +26,13 @@ const input: CompetitionInput = {
   ends_on: '',
   description: '',
   blocks_passes: true,
+  ticket_price: '150',
+  capacity: '',
+  external_url: '',
 };
 
 describe('zawody — formularz', () => {
-  it('AC-17: wystarczą nazwa, dyscyplina i data początku', () => {
+  it('AC-17: wystarczą nazwa, dyscyplina, data początku (i cena — SPEC-018 AC-2)', () => {
     expect(validateCompetition(input)).toEqual({});
     expect(toRow(input, '')).toEqual({
       name: 'Puchar Steel Valley',
@@ -36,6 +42,9 @@ describe('zawody — formularz', () => {
       description: null,
       rulebook_id: null,
       blocks_passes: true,
+      ticket_price: 15000,
+      capacity: null,
+      external_url: null,
     });
   });
 
@@ -57,6 +66,78 @@ describe('zawody — formularz', () => {
     expect(validateCompetition({ ...input, ends_on: '2027-06-13' }).ends_on).toBe('endBeforeStart');
     expect(validateCompetition({ ...input, ends_on: '2027-06-14' })).toEqual({});
     expect(validateCompetition({ ...input, ends_on: '2027-06-15' })).toEqual({});
+  });
+});
+
+describe('wejściówka na zawody (SPEC-018)', () => {
+  it('SPEC-018 AC-2: cena wymagana przy każdym zapisie, także szkicu', () => {
+    expect(validateCompetition({ ...input, ticket_price: ' ' }).ticket_price).toBe('required');
+  });
+
+  it('SPEC-018 AC-2: niepoprawna cena — nie liczba, ≤ 0, > 2 miejsca po przecinku, > 10 000 zł', () => {
+    for (const price of ['abc', '0', '-5', '49,999', '10000,01']) {
+      expect(validateCompetition({ ...input, ticket_price: price }).ticket_price, price).toBe('invalid');
+    }
+    for (const price of ['50', '49,99', '49.99', '10000']) {
+      expect(validateCompetition({ ...input, ticket_price: price }), price).toEqual({});
+    }
+    expect(toRow({ ...input, ticket_price: '49,99' }, '').ticket_price).toBe(4999);
+  });
+
+  it('SPEC-018 AC-3: limit 1–1000, puste pole — bez limitu (null)', () => {
+    for (const capacity of ['0', '1001', '1.5', 'abc', '-1']) {
+      expect(validateCompetition({ ...input, capacity }).capacity, capacity).toBe('invalid');
+    }
+    expect(validateCompetition({ ...input, capacity: '1000' })).toEqual({});
+    expect(toRow({ ...input, capacity: '12' }, '').capacity).toBe(12);
+    expect(toRow({ ...input, capacity: '' }, '').capacity).toBeNull();
+  });
+
+  it('SPEC-018 AC-4: link http(s):// do 2000 znaków; pusty — brak linku, nie blokuje publikacji', () => {
+    expect(validateCompetition({ ...input, external_url: 'www.facebook.com/x' }).external_url).toBe('invalid');
+    expect(validateCompetition({ ...input, external_url: `https://x.pl/${'a'.repeat(2000)}` }).external_url).toBe('invalid');
+    expect(validateCompetition({ ...input, external_url: ' https://facebook.com/events/1 ' })).toEqual({});
+    expect(toRow({ ...input, external_url: ' https://facebook.com/events/1 ' }, '').external_url).toBe(
+      'https://facebook.com/events/1',
+    );
+    expect(validateCompetition(input, 'published')).toEqual({});
+  });
+
+  it('SPEC-018 AC-5: publikacja bez ceny — osobny komunikat; check z bazy mapowany na cenę', () => {
+    expect(validateCompetition({ ...input, ticket_price: '' }, 'published').ticket_price).toBe('requiredToPublish');
+    expect(
+      competitionTicketError({
+        code: '23514',
+        message: 'new row for relation "competitions" violates check constraint "competitions_published_needs_price"',
+      }),
+    ).toEqual({ field: 'ticket_price', code: 'requiredToPublish' });
+  });
+
+  it('SPEC-018 AC-6, AC-7: blokady po sprzedaży z wyzwalacza', () => {
+    expect(competitionTicketError({ code: 'P0001', message: 'competition_has_tickets' })).toEqual({
+      field: 'ticket_price',
+      code: 'hasTickets',
+    });
+    expect(competitionTicketError({ code: 'P0001', message: 'capacity_below_sold' })).toEqual({
+      field: 'capacity',
+      code: 'belowSold',
+    });
+    expect(competitionTicketError({ code: '23514', message: 'competitions_ends_on_check' })).toBeNull();
+    expect(competitionTicketError(null)).toBeNull();
+  });
+
+  it('SPEC-018 AC-8: zmiana ceny, limitu lub linku opublikowanych zawodów uruchamia przebudowę', () => {
+    const saved = toRow(input, 'r1');
+    expect(needsRebuild(false, true, saved, toRow(input, 'r1'))).toBe(false);
+    for (const change of [{ ticket_price: '160' }, { capacity: '20' }, { external_url: 'https://x.pl' }]) {
+      expect(needsRebuild(false, true, saved, toRow({ ...input, ...change }, 'r1'))).toBe(true);
+    }
+  });
+
+  it('SPEC-018 AC-31: tag „Uzupełnij cenę wejściówki” tylko dla szkicu bez ceny', () => {
+    expect(needsTicketPrice({ status: 'draft', ticket_price: null })).toBe(true);
+    expect(needsTicketPrice({ status: 'draft', ticket_price: 5000 })).toBe(false);
+    expect(needsTicketPrice({ status: 'published', ticket_price: 5000 })).toBe(false);
   });
 });
 

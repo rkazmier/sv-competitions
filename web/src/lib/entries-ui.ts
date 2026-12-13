@@ -4,6 +4,7 @@
  */
 import { t } from '../i18n';
 import { sortEntries, type CalendarEntry, type EntryStatus } from './calendar';
+import { needsTicketPrice } from './competitions';
 import { formatDateRange } from './dates';
 import { requireAdmin, showLoadError } from './panel';
 import { rebuildAndDescribe } from './site-rebuild';
@@ -17,6 +18,7 @@ interface Row {
 }
 interface CompetitionRow extends Row {
   discipline: { name: string } | null;
+  ticket_price: number | null;
 }
 interface EventRow extends Row {
   category: { name: string } | null;
@@ -47,7 +49,7 @@ export async function mountEntries(): Promise<void> {
   });
   // Kolumny wymienione jawnie: `created_by` nie jest udostępniany klientom (docs/architecture.md).
   const [competitions, events] = await Promise.all([
-    supabase.from('competitions').select(`${BASE}, discipline:disciplines(name)`),
+    supabase.from('competitions').select(`${BASE}, ticket_price, discipline:disciplines(name)`),
     supabase.from('calendar_events').select(`${BASE}, category:event_categories(name)`),
   ]);
   if (competitions.error || events.error) return showLoadError();
@@ -62,8 +64,11 @@ export async function mountEntries(): Promise<void> {
     label: label ?? '',
   });
   // Bez wygenerowanych typów bazy klient zakłada tablicę dla osadzenia; relacja wiele-do-jednego zwraca obiekt.
+  const competitionRows = (competitions.data ?? []) as unknown as CompetitionRow[];
+  // SPEC-018 AC-31: szkice zawodów bez ceny (np. po migracji 3B) — do uzupełnienia przed publikacją.
+  const needsPrice = new Set(competitionRows.filter((row) => needsTicketPrice(row)).map((row) => row.id));
   const entries = sortEntries([
-    ...((competitions.data ?? []) as unknown as CompetitionRow[]).map((row) => toEntry('competition', row, row.discipline?.name)),
+    ...competitionRows.map((row) => toEntry('competition', row, row.discipline?.name)),
     ...((events.data ?? []) as unknown as EventRow[]).map((row) => toEntry('event', row, row.category?.name)),
   ]);
 
@@ -76,6 +81,7 @@ export async function mountEntries(): Promise<void> {
         entry.kind === 'competition' ? t('entries.kindCompetition') : t('entries.kindEvent');
       query<HTMLElement>(li, '[data-status]').textContent =
         entry.status === 'published' ? t('entries.statusPublished') : t('entries.statusDraft');
+      query<HTMLElement>(li, '[data-needs-price]').hidden = !(entry.kind === 'competition' && needsPrice.has(entry.id));
       const name = query<HTMLElement>(li, '[data-name]');
       const link = document.createElement('a');
       const editPath = entry.kind === 'competition' ? '/panel/zawody/edytuj/' : '/panel/wydarzenia/edytuj/';
