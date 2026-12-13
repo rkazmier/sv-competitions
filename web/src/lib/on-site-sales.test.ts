@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { dayTypeOf, itemArgs, saleErrorKey, saleItems, saleTime, saleTotals, type OnSiteSale, type TicketEvent } from './on-site-sales';
+import { t } from '../i18n';
+import {
+  dayTypeOf,
+  itemArgs,
+  mergeTickets,
+  saleErrorKey,
+  saleItems,
+  saleTime,
+  saleTotals,
+  withSeatsLeft,
+  type OnSiteSale,
+  type TicketEvent,
+} from './on-site-sales';
 
 const P = (id: string, fields: Record<string, unknown>) =>
   ({ id, name: id, price: 1000, kind: 'entries', day_type: null, is_active: true, ...fields }) as never;
@@ -55,10 +67,68 @@ describe('sprzedaż na miejscu (SPEC-003 US-5)', () => {
 
   it('AC-21: wartość pola → argumenty create_on_site_order', () => {
     const id = '00000000-0000-0000-0000-0000000000f1';
-    expect(itemArgs(`product:${id}`)).toEqual({ p_product_id: id, p_event_id: null });
-    expect(itemArgs(`event:${id}`)).toEqual({ p_product_id: null, p_event_id: id });
+    expect(itemArgs(`product:${id}`)).toEqual({ p_product_id: id, p_event_id: null, p_competition_id: null });
+    expect(itemArgs(`event:${id}`)).toEqual({ p_product_id: null, p_event_id: id, p_competition_id: null });
+    expect(itemArgs(`competition:${id}`)).toEqual({ p_product_id: null, p_event_id: null, p_competition_id: id });
     expect(itemArgs('')).toBeNull();
     expect(itemArgs('product:x')).toBeNull();
+  });
+
+  describe('SPEC-018 AC-21: wejściówki na zawody', () => {
+    const comp = (id: string, starts_on: string, ends_on: string | null, fields: Partial<TicketEvent> = {}) =>
+      ({ ...ev(id, starts_on, ends_on), target: 'competition', ...fields }) as TicketEvent;
+
+    it('AC-21: zawody obok wydarzeń, po dacie; z kontem — trwające i przyszłe, bez konta — tylko trwające dziś', () => {
+      const tickets = mergeTickets(
+        [ev('dzis', '2026-11-17', '2026-11-19')],
+        [{ ...ev('puchar', '2026-11-18', '2026-11-19') }, { ...ev('liga', '2026-11-25') }, { ...ev('stare', '2026-11-01') }],
+      );
+      const list = (guest: boolean) => saleItems([], tickets, '2026-11-18', guest, ticket).map((item) => item.value);
+      expect(list(false)).toEqual(['event:dzis', 'competition:puchar', 'competition:liga']);
+      expect(list(true)).toEqual(['event:dzis', 'competition:puchar']);
+    });
+
+    it('AC-21: z ceną i „wolne: N” / „wyprzedane”', () => {
+      const items = saleItems(
+        [],
+        [comp('a', '2026-11-18', null, { seats_left: 3 }), comp('b', '2026-11-18', null, { seats_left: 0 }), comp('c', '2026-11-18', null)],
+        '2026-11-18',
+        false,
+        ticket,
+      );
+      expect(items).toEqual([
+        { value: 'competition:a', name: 'Wejściówka: a', price: 5000, seats_left: 3, soldOut: false },
+        { value: 'competition:b', name: 'Wejściówka: b', price: 5000, seats_left: 0, soldOut: true },
+        { value: 'competition:c', name: 'Wejściówka: c', price: 5000 },
+      ]);
+      expect(t('sales.itemOptionSeats', { name: 'Wejściówka: a', price: '150,00 zł', count: 3 })).toBe(
+        'Wejściówka: a — 150,00 zł — wolne: 3',
+      );
+      expect(t('sales.itemOptionSoldOut', { name: 'Wejściówka: b', price: '150,00 zł' })).toBe('Wejściówka: b — 150,00 zł — wyprzedane');
+    });
+
+    it('AC-14: wolne miejsca z competition_seats_left / event_seats_left tylko przy limicie; błąd → bez liczby', async () => {
+      const calls: string[] = [];
+      const client = {
+        rpc: (fn: string, args: Record<string, string>) => {
+          calls.push(`${fn}:${Object.values(args).join()}`);
+          return Promise.resolve(fn === 'event_seats_left' ? { data: null, error: { message: 'x' } } : { data: 7, error: null });
+        },
+      };
+      const result = await withSeatsLeft(client, [
+        comp('a', '2026-11-18', null, { capacity: 10 }),
+        { ...ev('e', '2026-11-18'), capacity: 5 },
+        comp('b', '2026-11-18', null, { capacity: null }),
+      ]);
+      expect(result.map((r) => r.seats_left)).toEqual([7, null, null]);
+      expect(calls).toEqual(['competition_seats_left:a', 'event_seats_left:e']);
+    });
+
+    it('AC-21, AC-16: błędy bazy dla zawodów → komunikaty', () => {
+      expect(saleErrorKey({ message: 'competition_unavailable' })).toBe('offer.ticketUnavailable');
+      expect(saleErrorKey({ message: 'sold_out' })).toBe('sales.errorSoldOut');
+      expect(saleErrorKey({ message: 'sales_closed' })).toBe('sales.errorSalesClosed');
+    });
   });
 
   it('AC-21, AC-22: błędy bazy → komunikaty', () => {

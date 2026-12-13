@@ -574,6 +574,13 @@
   blokady karnetów; `passes_valid_on`, `passes_for_range_entry`, `self_entry_passes` korzystają z niej bez zmian. `mail_outbox_claim`
   zwraca `entry_kind`; daty i nazwa (`event_*`) z celu wejściówki. `payments-create` przyjmuje `competition_id`.
   Frontend: `/oferta/zamowienie/?competition=`, `/konto/` — „Ważna w dniach zawodów: 14–15.06.2027.” (`competitions(starts_on, ends_on)`).
+- Sprzedaż na miejscu, prezent i zamówienia w panelu dla wejściówki na zawody (SPEC-018 AC-14, AC-21…AC-23, #261, migracja
+  `20261215100000_competition_ticket_on_site_grant`): wewnętrzna `ticket_for_sale(event_id, competition_id)` — blokada wiersza celu,
+  `event_unavailable` / `competition_unavailable`, `sales_closed`, `sold_out` (`paid` + świeże `pending`) — wspólna dla
+  `create_on_site_order(…, p_competition_id)` i `grant_pass(…, p_competition_id)` (osoba bez konta — tylko w dniach zawodów).
+  `admin_list_orders(…, p_competition_id)` — filtr „Produkt”. `cancel_order` i `revert_order_refund` bez zmian (działają na zamówieniu).
+  Frontend: wartości pola wyboru `competition:<id>` obok `product:` / `event:` (`itemArgs` w `lib/on-site-sales.ts`); listy wejściówek
+  w `/panel/sprzedaz/` i `/panel/zamowienia/przyznaj/` z wolnymi miejscami (`competition_seats_left` / `event_seats_left`).
 - Custom Access Token Hook `public.custom_access_token_hook` (claim `app_role` = `user` / `staff` / `admin`, tylko UI) — lokalnie włączony w `config.toml`,
   w projektach Supabase włączany ręcznie w panelu (Authentication → Hooks).
 

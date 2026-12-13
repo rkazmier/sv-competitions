@@ -98,6 +98,7 @@ describe('AC-24: filtry zamówień', () => {
       p_method: 'on_site',
       p_product_id: ID,
       p_event_id: null,
+      p_competition_id: null,
       p_person: 'Jan',
     });
     expect(filterArgs({ from: 'x', to: '2026-13', status: 'drop', method: 'card', item: `event:${ID}`, person: '  ' })).toEqual({
@@ -107,7 +108,16 @@ describe('AC-24: filtry zamówień', () => {
       p_method: null,
       p_product_id: null,
       p_event_id: ID,
+      p_competition_id: null,
       p_person: null,
+    });
+  });
+
+  it('SPEC-018 AC-23: filtr „Produkt” — wejściówka na zawody → p_competition_id', () => {
+    expect(filterArgs({ from: '', to: '', status: '', method: '', item: `competition:${ID}`, person: '' })).toMatchObject({
+      p_product_id: null,
+      p_event_id: null,
+      p_competition_id: ID,
     });
   });
 
