@@ -188,7 +188,7 @@ Istniejące nazwy tokenów zostają (mniej zmian w komponentach); dochodzą nowe
 | `--color-on-dark-muted` | `#aeb6bf` | opisy na ciemnym |
 | `--color-on-dark-label` | `#8a949d` | etykiety / eyebrow na ciemnym |
 | `--color-highlight` | `#c9a15a` | `brass`: przycisk główny na ciemnym (tekst `dark`), tekst/eyebrow/linie na ciemnym, celownik, focus na ciemnym |
-| `--color-brass-text` | `#8a6420` | mosiądz jako tekst na jasnym (eyebrow, numer sekcji) |
+| `--color-brass-text` | `#8a6420` | mosiądz jako tekst na jasnym (eyebrow; numer sekcji usunięty w SPEC-017) |
 | `--color-brass-light` | `#e9c77f` | ceny na ciemnym, tekst tagu „Zawody Steel Valley” |
 | `--color-signal` | `#e0482e` | tylko kropka w środku celownika — nigdy tekst |
 | `--color-open` | `#6fcf97` | tylko kropka „otwarte” w pasku statusu, zawsze z tekstem obok |
@@ -266,7 +266,7 @@ budowane kolorem i linią zamiast cienia, pigułki filtrów), **Stripe** (radio-
 | `.radio-card` (nowy) | `<label>` z `<input type="radio">` w środku, min. 72 px, linia `border-strong`; `:has(:checked)` → `accent`, tekst `on-accent`, kropka `highlight` | — |
 | `.sticky-bar` (nowy) | `position: sticky; bottom: 0`, `surface`, linia u góry `border`, padding + `safe-area-inset-bottom` | — |
 | `.eyebrow` | Mono, wersaliki, `--tracking-wide`, kolor `brass-text` | kolor `on-dark-label` lub `highlight` |
-| `.section-number` (nowy) | „01 — Kalendarz strzelnicy”: Mono, `brass-text` | — |
+| ~~`.section-number`~~ (usunięty w SPEC-017, #252) | — | — |
 | `.reticle` (nowy, komponent `Reticle.astro`) | — | inline SVG: krzyż + 2 okręgi, linie `highlight` krycie 0.3, kropka `signal`; `aria-hidden` |
 
 ### 6.6 Nagłówek i stopka
@@ -302,12 +302,13 @@ Telefon (320 px), od góry:
 4. **Kalendarz** (`bg`, `id="kalendarz"`): `.section-number` „01 — Kalendarz strzelnicy”, H2 „Kalendarz” (`--text-h2-display`), filtry-pigułki (AC-13…16;
    na telefonie przewijane poziomo w swoim kontenerze z `scroll-snap`, bez przewijania strony), miesiące jako H3 z nazwą miesiąca,
    wpisy jako wiersze w jednej białej `.card` na miesiąc, oddzielone linią `border-strong` (AC-17). Pusty kalendarz — `home.empty` jak dziś.
+   > Od SPEC-017 (#252) bez `.section-number` — H2 „Kalendarz” jest pierwszym elementem sekcji.
 
 Desktop (≥ 60rem): hero dwie kolumny, linijka na całą szerokość kontenera, pasek statusu 4 kolumny, wiersze kalendarza: data | treść | przycisk.
 
 Teksty nowe (klucze w `pl.ts`, sekcja `home`): `eyebrow`, `titleLead`, `titleAccent`, `lead`, `ctaCalendar`, `ctaPass`, `nextTitle`, `nextDate`, `nextStart`,
 `nextCta`, `nextEmpty`, `statusLabel`, `statusToday`, `statusOpen`, `statusClosed`, `statusLoading`, `statusAddress`, `statusMonth`, `statusMonthCount` (pl. formy),
-`statusRules`, `sectionNumber`, `filtersLabel` („Filtruj według kategorii”), `filterAll`, `filterResult`, `filterEmpty`, `filterReset`.
+`statusRules`, `sectionNumber` (usunięty w SPEC-017), `filtersLabel` („Filtruj według kategorii”), `filterAll`, `filterResult`, `filterEmpty`, `filterReset`.
 
 ### 6.8 Regulamin strzelnicy (`/regulamin-strzelnicy/`)
 
@@ -316,7 +317,7 @@ Teksty nowe (klucze w `pl.ts`, sekcja `home`): `eyebrow`, `titleLead`, `titleAcc
 
 ### 6.9 Oferta
 
-- **Desktop (≥ 60rem)**: `.section-number` „02 — Oferta”, H2 display, trzy karty w siatce 3 kolumn:
+- **Desktop (≥ 60rem)**: H2 display (od SPEC-017 bez `.section-number` „02 — Oferta”), trzy karty w siatce 3 kolumn:
   1. „Wejście jednorazowe” — `.card`, ceny dzień powszedni / weekend (Mono, `text`), przyciski „Kup wejście” do `buyHref`.
   2. „Karnet” — `.card-dark` z `Reticle` w rogu, ceny `brass-light` Mono, przycisk primary (mosiądz) „Kup karnet”.
   3. „Wejściówki” — `.card`, tekst „Wejściówki na płatne wydarzenia kupisz przy wydarzeniu w kalendarzu.” + `.button` „Zobacz kalendarz” (`/#kalendarz`).
