@@ -309,6 +309,31 @@ Deno.test('AC-27: e-mail event_cancelled — na miejscu i prezent', async () => 
   assert(mailer.sent[1].text.includes('Wejściówka została anulowana.') && !mailer.sent[1].text.includes('Zwrot'), 'prezent');
 });
 
+Deno.test('SPEC-018 AC-28: e-mail event_cancelled dla wejściówki na zawody — temat, treść, zwrot, stopka', async () => {
+  const competition: OutboxRow = {
+    ...CANCELLED,
+    entry_kind: 'competition',
+    item_name: 'Wejściówka: Puchar Steel Valley',
+    event_name: 'Puchar Steel Valley',
+    event_starts_on: '2027-06-14',
+    event_ends_on: '2027-06-15',
+    cancel_reason: 'Zamknięcie osi',
+  };
+  const { fetch } = mockFetch({ batches: [[competition, { ...competition, id: 'x3', payment_method: 'on_site' }]] });
+  const mailer = mockMailer();
+  await handle(post(), { fetch, config: CONFIG, createMailer: mailer.createMailer, log: () => {} });
+  const [online, onSite] = mailer.sent;
+  assert(online.subject === 'Zawody odwołane: Puchar Steel Valley — Steel Valley', online.subject);
+  assert(
+    online.text.includes('Zawody Puchar Steel Valley (14–15.06.2027) zostały odwołane. Powód: Zamknięcie osi.'),
+    online.text,
+  );
+  assert(online.text.includes('Zwrot 50,00 zł zlecony na rachunek lub kartę, z której zapłacono.'), 'zwrot online');
+  assert(online.text.includes('Zamówienie SV-2027-000123 — Steel Valley'), 'stopka z numerem');
+  assert(!online.text.includes('Wydarzenie'), 'bez tekstu wydarzenia');
+  assert(onSite.text.includes('za wejściówkę kupioną na strzelnicy'), 'na miejscu');
+});
+
 const WITHDRAWAL: OutboxRow = {
   ...ROW,
   id: '11111111-0000-0000-0000-000000000048',

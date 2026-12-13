@@ -1,0 +1,128 @@
+---
+/**
+ * Odwołanie wpisu kalendarza w panelu: lista „Zwroty po odwołaniu”, sekcja z przyciskiem i okno potwierdzenia
+ * (`<dialog>`, akcja nieodwracalna). Wydarzenie — SPEC-012 AC-23, AC-26; zawody — SPEC-018 AC-24, AC-27.
+ * Dane i zachowanie: lib/event-cancel-ui.ts (`mountEventCancel`, ten sam `target`).
+ */
+import { t } from '../i18n';
+import { CANCEL_REASON_MAX, type CancelTarget } from '../lib/event-cancel';
+
+interface Props {
+  target: CancelTarget;
+}
+
+const { target } = Astro.props;
+const texts = target === 'competition'
+  ? { heading: t('competitionCancel.heading'), open: t('competitionCancel.open'), confirm: t('competitionCancel.confirm') }
+  : { heading: t('eventCancel.heading'), open: t('eventCancel.open'), confirm: t('eventCancel.confirm') };
+---
+<section class="card stack" data-refunds aria-labelledby="refunds-heading" hidden>
+  <h2 id="refunds-heading">{t('eventCancel.refundsHeading')}</h2>
+  <p class="hint" data-refunds-empty hidden>{t('eventCancel.refundsEmpty')}</p>
+  <div class="table-scroll">
+    <table class="refunds-table">
+      <thead>
+        <tr>
+          <th scope="col">{t('eventCancel.colPerson')}</th>
+          <th scope="col">{t('eventCancel.colNumber')}</th>
+          <th scope="col">{t('eventCancel.colMethod')}</th>
+          <th scope="col">{t('eventCancel.colAmount')}</th>
+          <th scope="col">{t('eventCancel.colState')}</th>
+        </tr>
+      </thead>
+      <tbody data-refund-rows></tbody>
+    </table>
+  </div>
+  <template data-refund-template>
+    <tr data-refund-row>
+      <td data-person></td>
+      <td data-number></td>
+      <td data-method></td>
+      <td data-amount></td>
+      <td><span data-state></span> <button type="button" class="button" data-retry hidden>{t('eventCancel.retry')}</button></td>
+    </tr>
+  </template>
+</section>
+
+<section class="card stack" data-cancel-section aria-labelledby="cancel-heading" hidden>
+  <h2 id="cancel-heading">{texts.heading}</h2>
+  <div class="button-row">
+    <button type="button" class="button button-danger" data-cancel-open>{texts.open}</button>
+  </div>
+</section>
+
+<dialog class="card cancel-dialog" aria-labelledby="cancel-dialog-heading" data-cancel-dialog>
+  <form method="dialog" class="stack">
+    <h2 id="cancel-dialog-heading">{texts.heading}</h2>
+    <p data-cancel-text></p>
+    <label class="field-label" for="cancel-dialog-reason">{t('eventCancel.reasonLabel')}</label>
+    <textarea autocomplete="off" class="input" id="cancel-dialog-reason" name="reason" rows="2" maxlength={CANCEL_REASON_MAX} required aria-describedby="cancel-dialog-hint cancel-dialog-error" data-cancel-reason></textarea>
+    <p class="hint" id="cancel-dialog-hint">{t('eventCancel.reasonHint')}</p>
+    <p class="message-error field-error" id="cancel-dialog-error" role="alert" data-cancel-reason-error hidden></p>
+    <div class="button-row">
+      <button type="submit" class="button button-danger" value="confirm" data-cancel-confirm>{texts.confirm}</button>
+      <button type="submit" class="button" value="back" formnovalidate>{t('eventCancel.back')}</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  h2 {
+    margin: 0;
+    font-size: var(--text-h3);
+  }
+
+  .stack > * {
+    margin-top: 0;
+    margin-bottom: var(--space-2);
+  }
+
+  .hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .field-error {
+    display: block;
+    margin: 0 0 var(--space-2);
+  }
+
+  textarea.input {
+    resize: vertical;
+  }
+
+  .button-danger {
+    color: var(--color-danger);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .refunds-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .refunds-table th,
+  .refunds-table td {
+    padding: var(--space-2);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .refunds-table [data-number],
+  .refunds-table [data-amount] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cancel-dialog {
+    max-width: 36rem;
+    overscroll-behavior: contain;
+  }
+
+  .cancel-dialog::backdrop {
+    background: var(--color-backdrop);
+  }
+</style>

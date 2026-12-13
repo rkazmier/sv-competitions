@@ -162,18 +162,22 @@ export function orderPaidEmail(row: OutboxRow, siteUrl: string): Content {
   return { subject: t('email.orderPaid.subject', { number }), text, html };
 }
 
-/** AC-27: e-mail o odwołaniu wydarzenia — treść zależy od metody płatności; stopka z numerem zamówienia. */
+/**
+ * AC-27: e-mail o odwołaniu wydarzenia — treść zależy od metody płatności; stopka z numerem zamówienia.
+ * SPEC-018 AC-28: wejściówka na zawody (`entry_kind = 'competition'`) — temat, nagłówek i pierwsze zdanie o zawodach.
+ */
 export function eventCancelledEmail(row: OutboxRow): Content {
   const name = row.event_name ?? row.item_name;
   const dates = row.event_starts_on ? formatDayRange(row.event_starts_on, row.event_ends_on) : '';
   const amount = formatPrice(row.refund_amount ?? row.amount);
-  const intro = t('email.eventCancelled.intro', { name, dates, reason: row.cancel_reason ?? '' });
+  const entry = row.entry_kind === 'competition' ? 'competitionCancelled' : 'eventCancelled';
+  const intro = t(`email.${entry}.intro`, { name, dates, reason: row.cancel_reason ?? '' });
   const refund = row.payment_method === 'tpay'
     ? t('email.eventCancelled.refundOnline', { amount })
     : row.payment_method === 'on_site'
     ? t('email.eventCancelled.refundOnSite', { amount })
     : t('email.eventCancelled.gift');
-  const heading = t('email.eventCancelled.heading');
+  const heading = t(`email.${entry}.heading`);
   const footer = t('email.eventCancelled.footer', { number: row.order_number });
 
   const text = [heading, '', intro, '', refund, '', '-- ', footer, ''].join('\r\n');
@@ -189,7 +193,7 @@ export function eventCancelledEmail(row: OutboxRow): Content {
     '</body></html>',
   ].join('\r\n');
 
-  return { subject: t('email.eventCancelled.subject', { name }), text, html };
+  return { subject: t(`email.${entry}.subject`, { name }), text, html };
 }
 
 function simpleHtml(heading: string, paragraphs: readonly string[], footer: string, link?: { before: string; url: string }): string {

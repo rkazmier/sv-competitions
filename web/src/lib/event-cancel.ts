@@ -74,9 +74,53 @@ const CANCEL_ERRORS: Record<string, MessageKey> = {
   event_already_cancelled: 'eventCancel.errorAlreadyCancelled',
   event_ended: 'eventCancel.errorEnded',
   event_not_published: 'eventCancel.errorNotPublished',
+  competition_already_cancelled: 'competitionCancel.errorAlreadyCancelled',
+  competition_ended: 'competitionCancel.errorEnded',
+  competition_not_published: 'competitionCancel.errorNotPublished',
 };
 
-/** Kod błędu `event-cancel` → komunikat (inne — ogólny). */
-export function cancelErrorKey(code: string | null | undefined): MessageKey {
-  return CANCEL_ERRORS[code ?? ''] ?? 'eventCancel.error';
+/** Cel odwołania: wydarzenie (SPEC-012 US-5) albo zawody (SPEC-018 US-5). */
+export type CancelTarget = 'event' | 'competition';
+
+export interface CancelTargetConfig {
+  /** Pole id w treści `event-cancel` */
+  bodyKey: 'event_id' | 'competition_id';
+  /** Parametr `admin_list_orders` (liczby w oknie) */
+  ordersParam: 'p_event_id' | 'p_competition_id';
+  /** Lista „Zwroty po odwołaniu” i jej parametr */
+  refundsRpc: 'admin_event_refunds' | 'admin_competition_refunds';
+  refundsParam: 'p_event_id' | 'p_competition_id';
+  dialogText: MessageKey;
+  cancelling: MessageKey;
+  done: MessageKey;
+  error: MessageKey;
+}
+
+export const CANCEL_TARGETS: Record<CancelTarget, CancelTargetConfig> = {
+  event: {
+    bodyKey: 'event_id',
+    ordersParam: 'p_event_id',
+    refundsRpc: 'admin_event_refunds',
+    refundsParam: 'p_event_id',
+    dialogText: 'eventCancel.dialogText',
+    cancelling: 'eventCancel.cancelling',
+    done: 'eventCancel.done',
+    error: 'eventCancel.error',
+  },
+  // SPEC-018 AC-24, AC-27: `event-cancel` → `cancel_competition`, lista `admin_competition_refunds`.
+  competition: {
+    bodyKey: 'competition_id',
+    ordersParam: 'p_competition_id',
+    refundsRpc: 'admin_competition_refunds',
+    refundsParam: 'p_competition_id',
+    dialogText: 'competitionCancel.dialogText',
+    cancelling: 'competitionCancel.cancelling',
+    done: 'competitionCancel.done',
+    error: 'competitionCancel.error',
+  },
+};
+
+/** Kod błędu `event-cancel` → komunikat (inne — ogólny dla celu). */
+export function cancelErrorKey(code: string | null | undefined, target: CancelTarget = 'event'): MessageKey {
+  return CANCEL_ERRORS[code ?? ''] ?? CANCEL_TARGETS[target].error;
 }

@@ -207,6 +207,17 @@ describe('karta zawodów z wejściówką (SPEC-018)', () => {
     expect(draft).not.toContain('Kup wejściówkę');
     expect(draft).not.toContain('data-ticket-competition');
   });
+
+  it('AC-26: odwołane zawody — `.tag` „Odwołane” i „Powód: …”, bez ceny, „Kup wejściówkę” i liczby miejsc', async () => {
+    const entry = competitionEntry({ ...competitionRow, cancelled_at: '2027-06-01T10:00:00Z', cancel_reason: 'Awaria <osłon>' });
+    const html = await container.renderToString(CalendarCard, { props: { entry } });
+    expect(html).toMatch(/<p class="tag entry-cancelled"[^>]*>Odwołane<\/p>/);
+    expect(html).toContain('Powód: Awaria &lt;osłon&gt;');
+    expect(html).toContain('Szczegóły zawodów');
+    expect(html).not.toContain('Kup wejściówkę');
+    expect(html).not.toContain('150,00');
+    expect(html).not.toContain('data-ticket-competition');
+  });
 });
 
 const eventRow: EventRow = {
@@ -343,5 +354,22 @@ describe('strona zawodów — wejściówka (SPEC-018)', () => {
     const html = await render({ ticket_price: null, status: 'draft' });
     expect(html).toMatch(/<div data-ticket-price-fact hidden/);
     expect(html).toMatch(/<div class="competition-ticket"[^>]*hidden/);
+  });
+
+  it('AC-26: odwołane — `.tag` „Odwołane” i powód, bez ceny, „Kup wejściówkę” i liczby miejsc', async () => {
+    const html = header(await render({ cancelled_at: '2999-06-01T10:00:00Z', cancel_reason: 'Awaria <osłon>' }));
+    expect(html).toMatch(/<div class="competition-cancelled"(?![^>]*hidden)[^>]*>/);
+    expect(html).toMatch(/<p class="tag competition-cancelled-tag"[^>]*>Odwołane<\/p>/);
+    expect(html).toContain('Powód: Awaria &lt;osłon&gt;');
+    expect(html).toMatch(/<div data-ticket-price-fact hidden/);
+    expect(html).toMatch(/<div class="competition-ticket"[^>]*hidden/);
+    expect(html).not.toContain('data-ticket-capacity');
+    expect(html).not.toContain('150,00');
+  });
+
+  it('AC-26: nieodwołane — plakietka ukryta, bez powodu', async () => {
+    const html = header(await render());
+    expect(html).toMatch(/<div class="competition-cancelled"[^>]*hidden/);
+    expect(html).not.toContain('Powód:');
   });
 });

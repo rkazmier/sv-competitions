@@ -1,5 +1,6 @@
 /**
- * Wyspa odwołania wydarzenia w `/panel/wydarzenia/edytuj/` (SPEC-012 US-5: AC-23, AC-24, AC-26, AC-29, AC-51).
+ * Wyspa odwołania wydarzenia w `/panel/wydarzenia/edytuj/` (SPEC-012 US-5: AC-23, AC-24, AC-26, AC-29, AC-51)
+ * i zawodów w `/panel/zawody/edytuj/` (SPEC-018 AC-24, AC-27 — `target: 'competition'`, `cancel_competition`).
  * „Odwołaj wydarzenie” → okno z liczbą wejściówek (AC-23) → Edge Function `event-cancel` → przebudowa strony (AC-24).
  * Odwołane: lista „Zwroty po odwołaniu” (`admin_event_refunds`) z „Ponów zwrot” = „Anuluj i zwróć” (`payments-refund`).
  * Tekst z bazy trafia do DOM wyłącznie przez `textContent`.
@@ -8,6 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { t } from '../i18n';
 import { todayInWarsaw } from './calendar';
 import {
+  CANCEL_TARGETS,
   cancelCounts,
   cancelErrorKey,
   canCancelEvent,
@@ -16,6 +18,7 @@ import {
   REFUND_STATE_KEYS,
   refundState,
   type CancellableEvent,
+  type CancelTarget,
   type EventRefund,
 } from './event-cancel';
 import { functionErrorCode } from './orders-admin-ui';
@@ -28,6 +31,8 @@ export interface EventCancelOptions {
   announce: (message: string) => void;
   /** Po odwołaniu: ponowne wczytanie wydarzenia i przebudowa strony; `message` — opis wyniku. */
   onCancelled: (message: string) => Promise<void>;
+  /** Wydarzenie (domyślnie) albo zawody. */
+  target?: CancelTarget;
 }
 
 function query<T extends Element>(root: ParentNode, selector: string): T {
@@ -36,7 +41,8 @@ function query<T extends Element>(root: ParentNode, selector: string): T {
   return element;
 }
 
-export function mountEventCancel({ root, supabase, announce, onCancelled }: EventCancelOptions) {
+export function mountEventCancel({ root, supabase, announce, onCancelled, target = 'event' }: EventCancelOptions) {
+  const config = CANCEL_TARGETS[target];
   const section = query<HTMLElement>(root, '[data-cancel-section]');
   const openButton = query<HTMLButtonElement>(section, '[data-cancel-open]');
   const dialog = query<HTMLDialogElement>(root, '[data-cancel-dialog]');
@@ -61,10 +67,10 @@ export function mountEventCancel({ root, supabase, announce, onCancelled }: Even
     if (!eventId) return;
     announce('');
     openButton.disabled = true;
-    const { data, error } = await supabase.rpc('admin_list_orders', { p_event_id: eventId });
+    const { data, error } = await supabase.rpc('admin_list_orders', { [config.ordersParam]: eventId });
     openButton.disabled = false;
-    if (error) return announce(t('eventCancel.error'));
-    dialogText.textContent = t('eventCancel.dialogText', cancelCounts((data ?? []) as { status: string; payment_method: string }[]));
+    if (error) return announce(t(config.error));
+    dialogText.textContent = t(config.dialogText, cancelCounts((data ?? []) as { status: string; payment_method: string }[]));
     reason.value = '';
     showReasonError(false);
     dialog.showModal();
@@ -82,32 +88,32 @@ export function mountEventCancel({ root, supabase, announce, onCancelled }: Even
   });
 
   async function cancel(id: string, text: string): Promise<void> {
-    announce(t('eventCancel.cancelling'));
+    announce(t(config.cancelling));
     openButton.disabled = true;
     try {
       const result = await supabase.functions.invoke<{ refunds?: { requested: number; failed: number }; summary?: { online?: number } }>(
         EVENT_CANCEL_FUNCTION,
-        { body: { event_id: id, reason: text } },
+        { body: { [config.bodyKey]: id, reason: text } },
       );
       if (result.error) {
         openButton.disabled = false;
-        return announce(t(cancelErrorKey(await functionErrorCode(result.error))));
+        return announce(t(cancelErrorKey(await functionErrorCode(result.error), target)));
       }
       const refundsResult = result.data?.refunds;
       const online = result.data?.summary?.online ?? 0;
       const message = online > 0 && refundsResult
-        ? `${t('eventCancel.done')} ${t('eventCancel.refundsQueued', { requested: refundsResult.requested, failed: refundsResult.failed })}`
-        : t('eventCancel.done');
+        ? `${t(config.done)} ${t('eventCancel.refundsQueued', { requested: refundsResult.requested, failed: refundsResult.failed })}`
+        : t(config.done);
       await onCancelled(message);
     } catch {
       openButton.disabled = false;
-      announce(t('eventCancel.error'));
+      announce(t(config.error));
     }
   }
 
   // AC-26: lista zwrotów; „Ponów zwrot” (AC-51) — zwrot pełnej kwoty przez `payments-refund` (`cancel_order`).
   async function loadRefunds(id: string): Promise<void> {
-    const { data, error } = await supabase.rpc('admin_event_refunds', { p_event_id: id });
+    const { data, error } = await supabase.rpc(config.refundsRpc, { [config.refundsParam]: id });
     if (error) return announce(t('panel.loadError'));
     const list = (data ?? []) as EventRefund[];
     rows.replaceChildren(

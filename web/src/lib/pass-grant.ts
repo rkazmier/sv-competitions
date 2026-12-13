@@ -170,6 +170,7 @@ const COMPETITION_ERRORS: Record<string, MessageKey> = {
   competition_unavailable: 'grant.errorCompetition',
   sales_closed: 'grant.errorCompetition',
   sold_out: 'grant.errorCompetitionSoldOut',
+  competition_cancelled: 'competitionCancel.competitionCancelled',
 };
 
 /** Błąd `grant_pass` → komunikat (§6); `item` — wartość pola „Co przyznać” (zawody mają własne teksty). */

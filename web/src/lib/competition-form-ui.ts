@@ -9,6 +9,8 @@
  * publicznej (AC-29, lib/site-rebuild.ts) —
  * poza zmianą samego dyżurnego Prowadzącego (pole niepubliczne, SPEC-007 AC-30).
  * Cena, limit i link wejściówki (SPEC-018 AC-1…AC-8) są w `toRow`, więc ich zmiana też przebudowuje stronę.
+ * SPEC-018 US-5: „Odwołaj zawody” i „Zwroty po odwołaniu” — lib/event-cancel-ui.ts (`target: 'competition'`);
+ * odwołane zawody (AC-27): zapis tylko opisu i powodu odwołania, bez publikacji, usuwania, matchbooka i harmonogramu.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { t } from '../i18n';
@@ -39,6 +41,8 @@ import {
   type ScheduleItemError,
 } from './competitions';
 import { formatDate } from './dates';
+import { isCancelReasonValid } from './event-cancel';
+import { mountEventCancel } from './event-cancel-ui';
 import { requireAdmin, showLoadError } from './panel';
 import { priceInputValue } from './products';
 import { PDF_MIME, STORAGE_BUCKET, uploadDay, validateFile, type FileError } from './rulebooks';
@@ -46,7 +50,7 @@ import { rebuildAndDescribe } from './site-rebuild';
 
 // Kolumny jawnie: `created_by` nie jest udostępniany klientom (docs/architecture.md).
 const COLUMNS =
-  'id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status, blocks_passes, ticket_price, capacity, external_url';
+  'id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status, blocks_passes, ticket_price, capacity, external_url, cancelled_at, cancel_reason';
 const ITEM_COLUMNS = 'id, day, time, description, position';
 const EDIT_URL = '/panel/zawody/edytuj/';
 const PREVIEW_URL = '/panel/zawody/podglad/';
@@ -65,6 +69,9 @@ interface Competition {
   ticket_price: number | null;
   capacity: number | null;
   external_url: string | null;
+  /** SPEC-018 AC-25: odwołanie (ustawia tylko `cancel_competition`) */
+  cancelled_at: string | null;
+  cancel_reason: string | null;
 }
 
 const FIELD_ERRORS: Record<string, string> = {
@@ -139,6 +146,22 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
   /** Pola publiczne zapisanych zawodów — do decyzji o przebudowie (SPEC-007 AC-30). */
   let savedRow: ReturnType<typeof toRow> | null = null;
   const duty = mountDutyField(query<HTMLElement>(form, '[data-duty-field]'), supabase, 'competition');
+  const cancelReason = query<HTMLTextAreaElement>(form, '[name="cancel_reason"]');
+  const cancelReasonError = query<HTMLElement>(form, '[data-cancel-reason-error]');
+  const competitionCancel = mountEventCancel({
+    root,
+    supabase,
+    announce,
+    target: 'competition',
+    onCancelled: async (message) => {
+      if (!competition) return;
+      const { data } = await supabase.from('competitions').select(COLUMNS).eq('id', competition.id).maybeSingle();
+      if (data) competition = data as Competition;
+      fillForm();
+      // AC-25: odwołanie zmienia stronę zawodów i kalendarz — przebudowa.
+      await announceChange(message, true);
+    },
+  });
 
   const [comp, disciplines, rulebooks, schedule, dutyLoaded, sold] = await Promise.all([
     id ? supabase.from('competitions').select(COLUMNS).eq('id', id).maybeSingle() : { data: null, error: null },
@@ -198,20 +221,66 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
     const preview = query<HTMLAnchorElement>(form, '[data-preview]');
     preview.href = `${PREVIEW_URL}?id=${encodeURIComponent(c.id)}`;
     preview.hidden = false;
+    const cancelled = Boolean(c.cancelled_at);
     statusTag.hidden = false;
-    statusTag.textContent = c.status === 'published' ? t('entries.statusPublished') : t('entries.statusDraft');
+    statusTag.textContent = cancelled
+      ? t('eventCancel.tag')
+      : c.status === 'published' ? t('entries.statusPublished') : t('entries.statusDraft');
     for (const section of root.querySelectorAll<HTMLElement>('[data-matchbook], [data-schedule], [data-danger]')) {
       section.hidden = false;
     }
     const published = c.status === 'published';
-    publishButton.hidden = published;
-    unpublishButton.hidden = !published;
+    publishButton.hidden = published || cancelled;
+    unpublishButton.hidden = !published || cancelled;
     query<HTMLElement>(root, '[data-delete]').hidden = published;
     query<HTMLElement>(root, '[data-delete-hint]').hidden = published;
     query<HTMLElement>(root, '[data-published-hint]').hidden = !published;
+    // SPEC-018 AC-27: odwołane — bez usuwania, matchbooka i zmian harmonogramu; edycja tylko opisu i powodu odwołania.
+    query<HTMLElement>(root, '[data-danger]').hidden = cancelled;
+    for (const element of root.querySelectorAll<HTMLElement>('[data-matchbook-form], [data-matchbook-remove], [data-item-form]')) {
+      element.hidden = cancelled;
+    }
+    query<HTMLElement>(root, '[data-cancelled-info]').hidden = !cancelled;
+    query<HTMLElement>(form, '[data-cancel-reason-field]').hidden = !cancelled;
+    cancelReason.value = c.cancel_reason ?? '';
+    for (const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      'input, select, textarea',
+    )) {
+      // Odwołanie jest nieodwracalne — pól nie trzeba ponownie włączać.
+      if (cancelled && control.name !== 'description' && control.name !== 'cancel_reason') control.disabled = true;
+    }
     renderMatchbook();
     resetItemForm();
     renderSchedule();
+    void competitionCancel.render(c);
+  }
+
+  /** SPEC-018 AC-27: zapis odwołanych zawodów — tylko opis i powód odwołania (oba publiczne → przebudowa). */
+  async function saveCancelled(current: Competition, button: HTMLButtonElement): Promise<void> {
+    announce('');
+    const description = field('description').value.trim();
+    const reasonOk = isCancelReasonValid(cancelReason.value);
+    setError(cancelReasonError, reasonOk ? null : t('eventCancel.reasonInvalid'), cancelReason);
+    const descriptionOk = [...description].length <= COMPETITION_DESCRIPTION_MAX;
+    showFieldErrors(descriptionOk ? {} : { description: 'tooLong' });
+    if (!reasonOk || !descriptionOk) {
+      announce(t('competition.fixErrors'));
+      return (reasonOk ? field('description') : cancelReason).focus();
+    }
+    const row = { description: description || null, cancel_reason: cancelReason.value.trim() };
+    const changed = row.description !== current.description || row.cancel_reason !== current.cancel_reason;
+    button.disabled = true;
+    try {
+      const { data, error } = await supabase.from('competitions').update(row).eq('id', current.id).select(COLUMNS).single();
+      if (error || !data) return announce(t('panel.saveError'));
+      competition = data as Competition;
+      fillForm();
+      await announceChange(t('panel.saved'), changed);
+    } catch {
+      announce(t('panel.saveError'));
+    } finally {
+      button.disabled = false;
+    }
   }
 
   // ===== Zawody (AC-17, AC-18, AC-22) =====
@@ -323,7 +392,9 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    void save(false, query<HTMLButtonElement>(form, '[data-save]'));
+    const button = query<HTMLButtonElement>(form, '[data-save]');
+    if (competition?.cancelled_at) void saveCancelled(competition, button);
+    else void save(false, button);
   });
   publishButton.addEventListener('click', () => void save(true, publishButton));
 
@@ -468,8 +539,12 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
         query<HTMLElement>(tr, '[data-description]').textContent = item.description;
         query<HTMLElement>(tr, '[data-row-error]').hidden = !invalidIds.includes(item.id);
         for (const sr of tr.querySelectorAll<HTMLElement>('[data-sr]')) sr.textContent = `: ${item.description}`;
-        query<HTMLButtonElement>(tr, '[data-edit]').addEventListener('click', () => startEdit(item));
-        query<HTMLButtonElement>(tr, '[data-remove]').addEventListener('click', () => void removeItem(item));
+        const edit = query<HTMLButtonElement>(tr, '[data-edit]');
+        const remove = query<HTMLButtonElement>(tr, '[data-remove]');
+        // SPEC-018 AC-27: harmonogramu odwołanych zawodów nie zmienia się.
+        edit.hidden = remove.hidden = Boolean(competition?.cancelled_at);
+        edit.addEventListener('click', () => startEdit(item));
+        remove.addEventListener('click', () => void removeItem(item));
         return tr;
       }),
     );

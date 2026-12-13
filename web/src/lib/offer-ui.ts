@@ -193,11 +193,20 @@ async function loadTicket(supabase: SupabaseClient, eventId: string): Promise<Or
 async function loadCompetitionTicket(supabase: SupabaseClient, competitionId: string): Promise<OrderItem | string> {
   const { data, error } = await supabase
     .from('competitions')
-    .select('id, name, starts_on, ends_on, ticket_price')
+    .select('id, name, starts_on, ends_on, ticket_price, cancelled_at')
     .eq('id', competitionId)
     .eq('status', 'published')
-    .maybeSingle<{ id: string; name: string; starts_on: string; ends_on: string | null; ticket_price: number | null }>();
+    .maybeSingle<{
+      id: string;
+      name: string;
+      starts_on: string;
+      ends_on: string | null;
+      ticket_price: number | null;
+      cancelled_at: string | null;
+    }>();
   if (error) return t('offer.loadError');
+  // AC-26: odwołane zawody — bez zakupu.
+  if (data?.cancelled_at) return t('competitionCancel.competitionCancelled');
   if (!data?.ticket_price) return t('offer.ticketUnavailable');
   const seats = await supabase.rpc('competition_seats_left', { p_competition_id: competitionId });
   const sale = ticketSale(data.ends_on ?? data.starts_on, todayInWarsaw(), typeof seats.data === 'number' ? seats.data : null);
@@ -220,6 +229,7 @@ const PAY_ERRORS: Record<string, MessageKey> = {
   terms_changed: 'offer.termsChanged',
   consent_required: 'offer.consentRequired',
   event_cancelled: 'eventCancel.eventCancelled',
+  competition_cancelled: 'competitionCancel.competitionCancelled',
 };
 
 /** AC-7: podsumowanie produktu albo wejściówki (AC-17); AC-8: „Zapłać” → `payments-create` → bramka Tpay. */

@@ -10,6 +10,7 @@ import { excerpt, safeExternalUrl, toParagraphs } from './text';
 // Kolumny jawnie: `created_by` nie jest udostępniany klientom (docs/architecture.md).
 export const COMPETITION_PAGE_COLUMNS =
   'id, slug, name, starts_on, ends_on, description, matchbook_path, status, ticket_price, capacity, external_url, ' +
+  'cancelled_at, cancel_reason, ' +
   'discipline:disciplines(name), rulebook:rulebooks(file_path), schedule_items(id, day, time, description, position)';
 export const EVENT_COLUMNS =
   'id, name, starts_on, ends_on, description, external_url, status, access_mode, ticket_price, capacity, ' +
@@ -28,6 +29,9 @@ export interface CompetitionRow {
   ticket_price?: number | null;
   capacity?: number | null;
   external_url?: string | null;
+  /** SPEC-018 AC-26: odwołanie (publiczne) */
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
   discipline: { name: string } | null;
   rulebook: { file_path: string } | null;
   schedule_items: ScheduleItem[] | null;
@@ -77,6 +81,8 @@ export interface CompetitionView {
   capacity: number | null;
   /** SPEC-018 AC-10: „Więcej informacji” (tylko `http(s)://`) */
   externalUrl: string | null;
+  /** SPEC-018 AC-26: powód odwołania; `null` — zawody nieodwołane */
+  cancelReason: string | null;
 }
 
 /** Publiczny adres pliku w Storage (bucket `documents`). */
@@ -97,6 +103,8 @@ export function groupSchedule(items: readonly ScheduleItem[]): ScheduleDay[] {
 }
 
 export function toCompetitionView(row: CompetitionRow, publicUrl: PublicUrl): CompetitionView {
+  // SPEC-018 AC-26: odwołane — „Odwołane” i powód zamiast ceny, „Kup wejściówkę” i liczby miejsc.
+  const cancelled = Boolean(row.cancelled_at);
   return {
     id: row.id,
     slug: row.slug,
@@ -110,9 +118,10 @@ export function toCompetitionView(row: CompetitionRow, publicUrl: PublicUrl): Co
     matchbookUrl: row.matchbook_path ? publicUrl(row.matchbook_path) : null,
     isDraft: row.status === 'draft',
     lastDay: row.ends_on ?? row.starts_on,
-    ticketPrice: row.ticket_price ?? null,
-    capacity: row.capacity ?? null,
+    ticketPrice: cancelled ? null : (row.ticket_price ?? null),
+    capacity: cancelled ? null : (row.capacity ?? null),
     externalUrl: safeExternalUrl(row.external_url),
+    cancelReason: cancelled ? (row.cancel_reason ?? '') : null,
   };
 }
 
@@ -127,7 +136,12 @@ export function competitionEntry(row: CompetitionRow): CalendarEntry {
     label: row.discipline?.name ?? '',
     slug: row.slug,
     // SPEC-018 AC-11: cena i wolne miejsca jak na karcie płatnego wydarzenia; link zawodów tylko na stronie zawodów.
-    ...(row.ticket_price ? { ticketPrice: row.ticket_price, capacity: row.capacity ?? null } : {}),
+    // AC-26: odwołane — plakietka i powód zamiast ceny, „Kup wejściówkę” i liczby miejsc.
+    ...(row.cancelled_at
+      ? { cancelReason: row.cancel_reason ?? '' }
+      : row.ticket_price
+      ? { ticketPrice: row.ticket_price, capacity: row.capacity ?? null }
+      : {}),
   };
 }
 
