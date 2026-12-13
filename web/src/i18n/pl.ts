@@ -243,7 +243,6 @@ Gdy zmienimy sposób przetwarzania danych (np. dostawców usług), zaktualizujem
     weekdayNote: 'Tylko od poniedziałku do piątku.',
     buyLabel: 'Kup: {name}',
     // SPEC-014 §6.9: trzy karty (desktop) i radio-karty z paskiem (telefon).
-    sectionNumber: '02 — Oferta',
     singleTitle: 'Wejście jednorazowe',
     passTitle: 'Karnet',
     ticketsTitle: 'Wejściówki',
@@ -570,8 +569,7 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
   home: {
     title: 'Kalendarz',
     empty: 'Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.',
-    // SPEC-014 §6.7.4: kalendarz — numer sekcji i filtry kategorii (AC-13…AC-16)
-    sectionNumber: '01 — Kalendarz strzelnicy',
+    // SPEC-014 §6.7.4: kalendarz — filtry kategorii (AC-13…AC-16)
     filtersLabel: 'Filtruj według kategorii',
     filterAll: 'Wszystkie',
     filterResult: {

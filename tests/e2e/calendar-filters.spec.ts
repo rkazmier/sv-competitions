@@ -10,7 +10,9 @@ const visibleRows = (page: Page) => calendar(page).locator('article.entry-card:v
 
 test('SPEC-014 AC-13: pigułki „Wszystkie”, „Zawody Steel Valley” i kategorie wpisów, „Wszystkie” wybrana', async ({ page }) => {
   await page.goto('/');
-  await expect(calendar(page).getByText('01 — Kalendarz strzelnicy')).toBeVisible();
+  // SPEC-017 AC-1, AC-6: bez numeru sekcji, H2 „Kalendarz” widoczny
+  await expect(calendar(page).getByText(/01\s— Kalendarz strzelnicy/)).toHaveCount(0);
+  await expect(calendar(page).getByRole('heading', { level: 2, name: 'Kalendarz', exact: true })).toBeVisible();
   const chips = filters(page).getByRole('button');
   await expect(chips.nth(0)).toHaveText('Wszystkie');
   await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');

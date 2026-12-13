@@ -211,7 +211,8 @@ describe('komponenty bazowe (SPEC-014 §6.5)', () => {
     [".chip[aria-pressed='true']", ['background: var(--color-accent)', 'color: var(--color-on-accent)']],
     ['.radio-card:has(:checked)', ['background: var(--color-accent)', 'color: var(--color-on-accent)']],
     ['.sticky-bar', ['position: sticky', 'bottom: 0', 'env(safe-area-inset-bottom)', 'solid var(--color-border)']],
-    ['.eyebrow, .section-number', ['font-family: var(--font-mono)', 'color: var(--color-brass-text)', 'letter-spacing: var(--tracking-wide)']],
+    // SPEC-017 AC-4: tylko `.eyebrow`, te same deklaracje
+    ['.eyebrow', ['font-family: var(--font-mono)', 'color: var(--color-brass-text)', 'letter-spacing: var(--tracking-wide)']],
   ])('%s', (selector, declarations) => {
     const body = rule(baseCss, selector);
     for (const declaration of declarations) expect(body).toContain(declaration);

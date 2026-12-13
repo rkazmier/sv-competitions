@@ -1,6 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it, vi } from 'vitest';
-import { t } from '../i18n';
 import type { PublicData } from '../lib/public-data';
 
 // Test strony `/` leży poza src/pages — pliki .ts w pages Astro traktuje jak endpointy.
@@ -83,10 +82,12 @@ describe('kalendarz / — wiersze i filtry kategorii (SPEC-014)', () => {
     return container.renderToString(IndexPage);
   }
 
-  it('§6.7.4: numer sekcji „01 — Kalendarz strzelnicy” nad H2 „Kalendarz”', async () => {
+  it('SPEC-017 AC-1, AC-4, AC-6: H2 „Kalendarz” pierwszym elementem sekcji, bez numeru „01 — Kalendarz strzelnicy”', async () => {
     const html = await render();
-    expect(t('home.sectionNumber')).toBe(`01${String.fromCharCode(0xa0)}— Kalendarz strzelnicy`);
-    expect(html).toMatch(/<p class="section-number"[^>]*>01\s— Kalendarz strzelnicy<\/p>\s*<h2 id="kalendarz-title"[^>]*>Kalendarz<\/h2>/);
+    expect(html).toMatch(/<div class="container calendar"[^>]*>\s*<h2 id="kalendarz-title"[^>]*>Kalendarz<\/h2>/);
+    // AC-4: w `web/src` nie ma nazwy usuniętej klasy, stąd `.` zamiast łącznika
+    expect(html).not.toMatch(/section.number/);
+    expect(html).not.toMatch(/01\s— Kalendarz strzelnicy/);
   });
 
   it('AC-13: pigułki „Wszystkie”, „Zawody Steel Valley” i kategorie obecne we wpisach (alfabetycznie pl), „Wszystkie” wybrana', async () => {

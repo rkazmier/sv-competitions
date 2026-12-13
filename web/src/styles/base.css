@@ -370,8 +370,7 @@ a:hover {
 
 /* ---- Etykiety sekcji ---- */
 
-.eyebrow,
-.section-number {
+.eyebrow {
   display: block;
   margin: 0 0 var(--space-3);
   color: var(--color-brass-text);

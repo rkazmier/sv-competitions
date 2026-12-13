@@ -97,7 +97,9 @@ test('SPEC-014 AC-18: desktop — trzy karty, Karnet ciemny z celownikiem, Wejś
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/oferta/');
   const main = page.getByRole('main');
-  await expect(main.getByText('02 — Oferta', { exact: true })).toBeVisible();
+  // SPEC-017 AC-2, AC-6: bez numeru sekcji, H1 „Oferta” widoczny
+  await expect(main.getByText(/02\s— Oferta/)).toHaveCount(0);
+  await expect(main.getByRole('heading', { level: 1, name: 'Oferta', exact: true })).toBeVisible();
 
   const single = main.getByRole('region', { name: 'Wejście jednorazowe' });
   await expect(offerItem(page, weekday.name)).toContainText('25,00 zł');
