@@ -38,8 +38,8 @@ const externalUrl = isCompetition ? null : (entry?.externalUrl ?? null);
 // SPEC-018 AC-11: zawody — cena, wolne miejsca i „Kup wejściówkę” jak płatne wydarzenie (link zawodów tylko na stronie zawodów).
 const ticketPrice = entry?.ticketPrice ?? null;
 const ticketHref = entry ? (isCompetition ? competitionOrderPath(entry.id) : eventOrderPath(entry.id)) : undefined;
-// SPEC-012 AC-25: odwołane wydarzenie — plakietka „Odwołane” (tekst, nie tylko kolor) i powód; bez zakupu.
-const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
+// SPEC-012 AC-25, SPEC-018 AC-26: odwołane wydarzenie lub zawody — plakietka „Odwołane” (tekst, nie tylko kolor) i powód; bez zakupu.
+const cancelled = typeof entry?.cancelReason === 'string';
 const day = entry ? formatDayParts(entry.startsOn) : null;
 const hasActions = !entry || Boolean((isCompetition && entry.slug) || ticketPrice || externalUrl);
 ---

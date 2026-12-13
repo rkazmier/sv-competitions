@@ -157,6 +157,7 @@ const ERRORS: Record<string, MessageKey> = {
   range_blocked: 'sales.errorRangeBlocked',
   user_not_found: 'sales.errorPerson',
   event_cancelled: 'eventCancel.eventCancelled',
+  competition_cancelled: 'competitionCancel.competitionCancelled',
 };
 
 /** Błąd `create_on_site_order` → komunikat dla obsługi. */

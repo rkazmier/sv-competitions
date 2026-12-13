@@ -48,6 +48,10 @@ export function renderCompetitionView(root: HTMLElement, view: CompetitionView):
   setLink(query(root, '[data-rulebook]'), query(root, '[data-rulebook-soon]'), view.rulebookUrl);
   setLink(query(root, '[data-matchbook]'), query(root, '[data-matchbook-soon]'), view.matchbookUrl);
   renderTicket(root, view);
+  // SPEC-018 AC-26: odwołane — plakietka i powód.
+  query<HTMLElement>(root, '[data-cancelled]').hidden = view.cancelReason === null;
+  query<HTMLElement>(root, '[data-cancel-reason]').textContent =
+    view.cancelReason === null ? '' : t('calendarCard.cancelReason', { reason: view.cancelReason });
 
   query<HTMLElement>(root, '[data-description]').replaceChildren(
     ...view.paragraphs.map((text) => Object.assign(document.createElement('p'), { textContent: text })),

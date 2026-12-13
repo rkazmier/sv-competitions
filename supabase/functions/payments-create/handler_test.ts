@@ -151,8 +151,8 @@ Deno.test('SPEC-018 AC-13: wejściówka na zawody razem z wydarzeniem — 400 be
   assert(calls.length === 0, 'bez wywołań');
 });
 
-Deno.test('SPEC-018 AC-14…AC-16: odmowa bazy dla zawodów — 409 z kodem, bez Tpay', async () => {
-  for (const code of ['competition_unavailable', 'sold_out', 'sales_closed']) {
+Deno.test('SPEC-018 AC-14…AC-16, AC-26: odmowa bazy dla zawodów — 409 z kodem, bez Tpay', async () => {
+  for (const code of ['competition_unavailable', 'sold_out', 'sales_closed', 'competition_cancelled']) {
     const { calls, fetch } = mockFetch({ order: { status: 400, body: { code: 'P0001', message: code } } });
     const response = await handle(post({ competition_id: PRODUCT, request_key: KEY }), { fetch, config: CONFIG });
     assert(response.status === 409, `status ${response.status}`);

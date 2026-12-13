@@ -1,9 +1,9 @@
 /**
  * Edge Function `event-cancel` (SPEC-012 US-5: AC-23, AC-24, AC-51, §7, §8; ADR-0002).
  * Dwa sposoby wywołania (POST, `verify_jwt = false` — rolę sprawdza baza):
- * - panel, JWT admina, `{ event_id, reason }`:
+ * - panel, JWT admina, `{ event_id, reason }` albo `{ competition_id, reason }` (SPEC-018 AC-24, AC-25 — zawody):
  *   1. konto z `GET /auth/v1/user`;
- *   2. `rpc/cancel_calendar_event` z JWT wywołującego — w jednej transakcji oznaczenie „Odwołane”, anulowanie wejściówek,
+ *   2. `rpc/cancel_calendar_event` / `rpc/cancel_competition` z JWT wywołującego — w jednej transakcji oznaczenie „Odwołane”, anulowanie wejściówek,
  *      zamówienia Tpay → `refund_pending` (bez zlecenia), na miejscu → `refunded`, e-maile `event_cancelled`, `audit_log`;
  *   3. zwroty Tpay (poniżej);
  * - `pg_cron` `mail-send-retry` (`invoke_event_refunds()`), `Authorization: Bearer <MAIL_INVOKE_SECRET>`, bez treści:
@@ -44,7 +44,7 @@ const CORS = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Odmowy `cancel_calendar_event` → kod HTTP (komunikaty w UI). */
+/** Odmowy `cancel_calendar_event` / `cancel_competition` → kod HTTP (komunikaty w UI). */
 const REFUSALS: Record<string, number> = {
   forbidden: 403,
   event_not_found: 404,
@@ -52,7 +52,24 @@ const REFUSALS: Record<string, number> = {
   event_already_cancelled: 409,
   event_not_published: 409,
   event_ended: 409,
+  competition_not_found: 404,
+  competition_already_cancelled: 409,
+  competition_not_published: 409,
+  competition_ended: 409,
 };
+
+/** Cel odwołania: wydarzenie (SPEC-012 US-5) albo zawody (SPEC-018 US-5) — funkcja bazy i jej parametr. */
+const TARGETS = {
+  event: { rpc: 'cancel_calendar_event', param: 'p_event_id', label: 'wydarzenie' },
+  competition: { rpc: 'cancel_competition', param: 'p_competition_id', label: 'zawody' },
+} as const;
+type Target = keyof typeof TARGETS;
+
+interface CancelInput {
+  target: Target;
+  id: string;
+  reason: string;
+}
 
 export interface RefundResult {
   requested: number;
@@ -72,16 +89,20 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function readBody(request: Request): Promise<{ event_id: string; reason: string } | null> {
+/** Dokładnie jedno z `event_id`, `competition_id` (UUID) i powód 3–200 znaków. */
+async function readBody(request: Request): Promise<CancelInput | null> {
   try {
     const body = await request.json();
-    const eventId = body?.event_id;
+    const hasEvent = body?.event_id !== undefined;
+    if (hasEvent === (body?.competition_id !== undefined)) return null;
+    const target: Target = hasEvent ? 'event' : 'competition';
+    const id = hasEvent ? body.event_id : body.competition_id;
     const reason = body?.reason;
-    if (typeof eventId !== 'string' || !UUID.test(eventId)) return null;
+    if (typeof id !== 'string' || !UUID.test(id)) return null;
     if (typeof reason !== 'string') return null;
     const trimmed = reason.trim();
     if ([...trimmed].length < 3 || [...trimmed].length > 200) return null;
-    return { event_id: eventId.toLowerCase(), reason: trimmed };
+    return { target, id: id.toLowerCase(), reason: trimmed };
   } catch {
     return null;
   }
@@ -215,6 +236,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
 
   const input = await readBody(request);
   if (!input) return json(400, { error: 'invalid_request' });
+  const target = TARGETS[input.target];
   const asCaller = { apikey: config.supabaseKey!, Authorization: authorization, 'Content-Type': 'application/json' };
 
   let actorId: string;
@@ -224,30 +246,30 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     const userId = user.ok ? stringField(user.body, 'id') : null;
     if (!userId) return json(401, { error: 'unauthorized' });
     actorId = userId;
-    const cancelled = await call(`${config.supabaseUrl}/rest/v1/rpc/cancel_calendar_event`, {
+    const cancelled = await call(`${config.supabaseUrl}/rest/v1/rpc/${target.rpc}`, {
       method: 'POST',
       headers: asCaller,
-      body: JSON.stringify({ p_event_id: input.event_id, p_reason: input.reason }),
+      body: JSON.stringify({ [target.param]: input.id, p_reason: input.reason }),
     }, deps);
     if (!cancelled.ok) {
       const code = stringField(cancelled.body, 'message');
       if (code && code in REFUSALS) return json(REFUSALS[code], { error: code });
-      log(`event-cancel: cancel_calendar_event — błąd (wydarzenie ${input.event_id})`);
+      log(`event-cancel: ${target.rpc} — błąd (${target.label} ${input.id})`);
       return json(500, { error: 'cancel_failed' });
     }
     summary = asObject(cancelled.body) ?? {};
   } catch {
-    log(`event-cancel: błąd połączenia z bazą (wydarzenie ${input.event_id})`);
+    log(`event-cancel: błąd połączenia z bazą (${target.label} ${input.id})`);
     return json(500, { error: 'cancel_failed' });
   }
-  log(`event-cancel: odwołano wydarzenie ${input.event_id}`);
+  log(`event-cancel: odwołano ${target.label} ${input.id}`);
 
   // Odwołanie jest zatwierdzone — błąd zwrotów nie zmienia odpowiedzi (niewysłane dokończy zadanie cykliczne).
   let refunds: RefundResult = { requested: 0, failed: 0 };
   try {
     refunds = await processRefunds(actorId, deps);
   } catch {
-    log(`event-cancel: błąd połączenia przy zwrotach (wydarzenie ${input.event_id})`);
+    log(`event-cancel: błąd połączenia przy zwrotach (${target.label} ${input.id})`);
   }
   return json(200, { status: 'cancelled', summary, refunds });
 }

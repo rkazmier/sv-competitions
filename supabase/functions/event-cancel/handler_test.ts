@@ -46,7 +46,9 @@ function mockFetch({ user = 200, cancel = { status: 200, body: SUMMARY }, claims
     const url = String(input);
     calls.push({ url, init });
     if (url.endsWith('/auth/v1/user')) return reply(user, user === 200 ? { id: ADMIN } : {});
-    if (url.endsWith('/rpc/cancel_calendar_event')) return reply(cancel.status, cancel.body);
+    if (url.endsWith('/rpc/cancel_calendar_event') || url.endsWith('/rpc/cancel_competition')) {
+      return reply(cancel.status, cancel.body);
+    }
     if (url.endsWith('/rpc/event_refund_claim')) return reply(200, claims[claim] ? [claims[claim++]] : []);
     if (url.endsWith('/rpc/revert_order_refund')) return reply(200, true);
     if (url.endsWith('/oauth/auth')) return reply(token, token === 200 ? { access_token: 'tpay-token' } : {});
@@ -158,6 +160,47 @@ Deno.test('AC-23, AC-29: odmowy bazy → kody HTTP, bez zwrotów', async () => {
     assert((await response.json()).error === code, code);
     assert(all(calls, 'event_refund_claim').length === 0, `${code}: bez zwrotów`);
   }
+});
+
+Deno.test('SPEC-018 AC-24: odwołanie zawodów — cancel_competition z JWT admina, potem wspólna kolejka zwrotów Tpay', async () => {
+  const COMPETITION = '00000000-0000-0000-0000-00000000c001';
+  const logs: string[] = [];
+  const { calls, fetch } = mockFetch({ claims: [order(1)] });
+  const response = await handle(
+    request({ competition_id: COMPETITION.toUpperCase(), reason: ' Awaria kulochwytu ' }),
+    { fetch, config: CONFIG, log: (m) => logs.push(m) },
+  );
+  assert(response.status === 200, `status ${response.status}`);
+  const body = await response.json();
+  assert(body.status === 'cancelled' && body.refunds.requested === 1, JSON.stringify(body));
+  const cancel = all(calls, '/rpc/cancel_competition')[0];
+  assert(new Headers(cancel.init.headers).get('Authorization') === JWT, 'odwołanie z JWT wywołującego');
+  assert(
+    String(cancel.init.body) === JSON.stringify({ p_competition_id: COMPETITION, p_reason: 'Awaria kulochwytu' }),
+    String(cancel.init.body),
+  );
+  assert(all(calls, 'cancel_calendar_event').length === 0, 'bez odwołania wydarzenia');
+  assert(all(calls, '/rpc/event_refund_claim').length === 2, 'wspólna kolejka zwrotów');
+  assert(logs.some((m) => m.includes(`zawody ${COMPETITION}`)), logs.join());
+});
+
+Deno.test('SPEC-018 AC-24: odmowy cancel_competition → kody HTTP; oba cele naraz — 400', async () => {
+  const COMPETITION = '00000000-0000-0000-0000-00000000c001';
+  const cases: [string, number][] = [
+    ['competition_not_found', 404],
+    ['competition_already_cancelled', 409],
+    ['competition_not_published', 409],
+    ['competition_ended', 409],
+  ];
+  for (const [code, status] of cases) {
+    const { calls, fetch } = mockFetch({ cancel: { status: 400, body: { message: code } }, claims: [order(1)] });
+    const response = await handle(request({ competition_id: COMPETITION, reason: 'Powód' }), { fetch, config: CONFIG, log: () => {} });
+    assert(response.status === status && (await response.json()).error === code, `${code}: ${response.status}`);
+    assert(all(calls, 'event_refund_claim').length === 0, `${code}: bez zwrotów`);
+  }
+  const { calls, fetch } = mockFetch();
+  const both = await handle(request({ event_id: EVENT, competition_id: COMPETITION, reason: 'Powód' }), { fetch, config: CONFIG });
+  assert(both.status === 400 && calls.length === 0, `oba cele: ${both.status}`);
 });
 
 Deno.test('AC-23: walidacja — powód 3–200 znaków, poprawne id; bez JWT — 401; tylko POST; brak konfiguracji — 500', async () => {

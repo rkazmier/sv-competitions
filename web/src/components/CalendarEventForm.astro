@@ -10,6 +10,7 @@ import { ACCESS_MODES, EVENT_CAPACITY_MAX, EVENT_DESCRIPTION_MAX, EVENT_NAME_MAX
 import { CANCEL_REASON_MAX } from '../lib/event-cancel';
 import CalendarCard from './CalendarCard.astro';
 import DutyOfficerField from './DutyOfficerField.astro';
+import EntryCancel from './EntryCancel.astro';
 
 interface Props {
   mode: 'new' | 'edit';
@@ -118,57 +119,8 @@ const MODE_LABELS = {
     <CalendarCard standalone />
   </section>
 
-  <!-- SPEC-012 AC-26: zwroty po odwołaniu -->
-  <section class="card stack" data-refunds aria-labelledby="refunds-heading" hidden>
-    <h2 id="refunds-heading">{t('eventCancel.refundsHeading')}</h2>
-    <p class="hint" data-refunds-empty hidden>{t('eventCancel.refundsEmpty')}</p>
-    <div class="table-scroll">
-      <table class="refunds-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('eventCancel.colPerson')}</th>
-            <th scope="col">{t('eventCancel.colNumber')}</th>
-            <th scope="col">{t('eventCancel.colMethod')}</th>
-            <th scope="col">{t('eventCancel.colAmount')}</th>
-            <th scope="col">{t('eventCancel.colState')}</th>
-          </tr>
-        </thead>
-        <tbody data-refund-rows></tbody>
-      </table>
-    </div>
-    <template data-refund-template>
-      <tr data-refund-row>
-        <td data-person></td>
-        <td data-number></td>
-        <td data-method></td>
-        <td data-amount></td>
-        <td><span data-state></span> <button type="button" class="button" data-retry hidden>{t('eventCancel.retry')}</button></td>
-      </tr>
-    </template>
-  </section>
-
-  <!-- SPEC-012 AC-23: odwołanie opublikowanego, niezakończonego wydarzenia -->
-  <section class="card stack" data-cancel-section aria-labelledby="cancel-heading" hidden>
-    <h2 id="cancel-heading">{t('eventCancel.heading')}</h2>
-    <div class="button-row">
-      <button type="button" class="button button-danger" data-cancel-open>{t('eventCancel.open')}</button>
-    </div>
-  </section>
-
-  <dialog class="card cancel-dialog" aria-labelledby="cancel-dialog-heading" data-cancel-dialog>
-    <form method="dialog" class="stack">
-      <h2 id="cancel-dialog-heading">{t('eventCancel.heading')}</h2>
-      <p data-cancel-text></p>
-      <label class="field-label" for="e-cancel-dialog-reason">{t('eventCancel.reasonLabel')}</label>
-      <textarea autocomplete="off" class="input" id="e-cancel-dialog-reason" name="reason" rows="2" maxlength={CANCEL_REASON_MAX} required aria-describedby="e-cancel-dialog-hint e-cancel-dialog-error" data-cancel-reason></textarea>
-      <p class="hint" id="e-cancel-dialog-hint">{t('eventCancel.reasonHint')}</p>
-      <p class="message-error field-error" id="e-cancel-dialog-error" role="alert" data-cancel-reason-error hidden></p>
-      <div class="button-row">
-        <button type="submit" class="button button-danger" value="confirm" data-cancel-confirm>{t('eventCancel.confirm')}</button>
-        <button type="submit" class="button" value="back" formnovalidate>{t('eventCancel.back')}</button>
-      </div>
-    </form>
-  </dialog>
+  <!-- SPEC-012 AC-23, AC-26: zwroty po odwołaniu, „Odwołaj wydarzenie” i okno potwierdzenia -->
+  <EntryCancel target="event" />
 
   <section class="card stack" data-danger aria-labelledby="danger-heading" hidden>
     <h2 id="danger-heading">{t('calendarEvent.deleteHeading')}</h2>
@@ -258,28 +210,4 @@ const MODE_LABELS = {
     font-weight: var(--font-weight-strong);
   }
 
-  .table-scroll {
-    overflow-x: auto;
-  }
-
-  .refunds-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .refunds-table th,
-  .refunds-table td {
-    padding: var(--space-2);
-    text-align: left;
-    vertical-align: top;
-    border-bottom: var(--border-width) solid var(--color-border);
-  }
-
-  .cancel-dialog {
-    max-width: 36rem;
-  }
-
-  .cancel-dialog::backdrop {
-    background: var(--color-backdrop);
-  }
 </style>

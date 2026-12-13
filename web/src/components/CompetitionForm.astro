@@ -5,12 +5,15 @@
  * Matchbook i harmonogram wymagają `id` zawodów, więc pojawiają się po pierwszym zapisie.
  * Pole „Dyżurny Prowadzący (opcjonalnie)” — SPEC-007 US-7 (DutyOfficerField.astro).
  * Cena, limit miejsc i link wejściówki — SPEC-018 US-1 (jak CalendarEventForm, bez wyboru trybu).
+ * Odwołanie zawodów i zwroty — SPEC-018 US-5 (EntryCancel.astro, jak wydarzenie).
  */
 import { t } from '../i18n';
 import { EVENT_CAPACITY_MAX, EVENT_URL_MAX } from '../lib/calendar-events';
 import { COMPETITION_DESCRIPTION_MAX, COMPETITION_NAME_MAX, SCHEDULE_DESCRIPTION_MAX } from '../lib/competitions';
+import { CANCEL_REASON_MAX } from '../lib/event-cancel';
 import { PDF_MIME } from '../lib/rulebooks';
 import DutyOfficerField from './DutyOfficerField.astro';
+import EntryCancel from './EntryCancel.astro';
 
 interface Props {
   mode: 'new' | 'edit';
@@ -25,8 +28,16 @@ const { mode } = Astro.props;
     <span class="tag" data-status-tag hidden></span>
   </h1>
   <p class="message-error" role="alert" data-not-found hidden>{t('competition.notFound')}</p>
+  <!-- SPEC-018 AC-27: odwołane — tylko opis i powód odwołania -->
+  <p class="cancelled-info" data-cancelled-info hidden>{t('competitionCancel.cancelledInfo')}</p>
 
   <form class="card stack" data-form novalidate>
+    <div class="stack" data-cancel-reason-field hidden>
+      <label class="field-label" for="c-cancel-reason">{t('eventCancel.reasonLabel')}</label>
+      <textarea autocomplete="off" class="input" id="c-cancel-reason" name="cancel_reason" rows="2" maxlength={CANCEL_REASON_MAX} aria-describedby="c-cancel-reason-hint c-cancel-reason-error"></textarea>
+      <p class="hint" id="c-cancel-reason-hint">{t('eventCancel.reasonHint')}</p>
+      <p class="message-error field-error" id="c-cancel-reason-error" data-cancel-reason-error hidden></p>
+    </div>
     <p class="hint">{t('competition.requiredHint')}</p>
     <label class="field-label" for="c-name">{t('competition.nameLabel')}</label>
     <input class="input" id="c-name" name="name" type="text" required maxlength={COMPETITION_NAME_MAX} autocomplete="off" aria-describedby="c-name-error" />
@@ -153,6 +164,9 @@ const { mode } = Astro.props;
     </form>
   </section>
 
+  <!-- SPEC-018 AC-24, AC-27: zwroty po odwołaniu, „Odwołaj zawody” i okno potwierdzenia -->
+  <EntryCancel target="competition" />
+
   <section class="card stack" data-danger aria-labelledby="danger-heading" hidden>
     <h2 id="danger-heading">{t('competition.deleteHeading')}</h2>
     <p class="hint" data-delete-hint>{t('competition.deleteHint')}</p>
@@ -252,6 +266,10 @@ const { mode } = Astro.props;
 
   .button-danger {
     color: var(--color-danger);
+  }
+
+  .cancelled-info {
+    font-weight: var(--font-weight-strong);
   }
 
   .item-form {

@@ -34,6 +34,12 @@ export const pl = {
       gift: 'Wejściówka została anulowana.',
       footer: 'Zamówienie {number} — Steel Valley',
     },
+    // SPEC-018 AC-28: odwołanie zawodów (zdanie o zwrocie i stopka — jak `eventCancelled`).
+    competitionCancelled: {
+      subject: 'Zawody odwołane: {name} — Steel Valley',
+      heading: 'Zawody odwołane',
+      intro: 'Zawody {name} ({dates}) zostały odwołane. Powód: {reason}.',
+    },
     // SPEC-012 AC-48: potwierdzenie oświadczenia o odstąpieniu (do klienta).
     withdrawalReceived: {
       subject: 'Odstąpienie od umowy — zamówienie {number} — Steel Valley',

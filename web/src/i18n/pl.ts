@@ -1550,6 +1550,23 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     // §6: błąd `event_cancelled` (sprzedaż online, na miejscu, przyznanie)
     eventCancelled: 'Wydarzenie zostało odwołane.',
   },
+  // SPEC-018 US-5 (AC-24, AC-26, AC-27): odwołanie zawodów; lista zwrotów i pole powodu — klucze `eventCancel.*`.
+  competitionCancel: {
+    heading: 'Odwołanie zawodów',
+    open: 'Odwołaj zawody',
+    dialogText:
+      'Zawody zostaną oznaczone jako odwołane. Wszystkie wejściówki zostaną anulowane, a pieniądze zwrócone: online — automatycznie przez Tpay ({online}), na miejscu — lista do zwrotu ({onSite}). Kupujący z kontem dostaną e-mail. Tej operacji nie można cofnąć.',
+    confirm: 'Odwołaj zawody',
+    cancelling: 'Odwołuję zawody…',
+    done: 'Zawody odwołane.',
+    cancelledInfo: 'Zawody odwołane. Zmienić można tylko opis i powód odwołania.',
+    errorAlreadyCancelled: 'Te zawody są już odwołane.',
+    errorEnded: 'Zawody już się zakończyły — nie można ich odwołać.',
+    errorNotPublished: 'Odwołać można tylko opublikowane zawody.',
+    error: 'Nie udało się odwołać zawodów. Spróbuj ponownie.',
+    // AC-26: błąd `competition_cancelled` (zakup online, na miejscu, przyznanie)
+    competitionCancelled: 'Zawody zostały odwołane.',
+  },
   // SPEC-012 US-6 (AC-30…AC-34): zamknięcie strzelnicy i przedłużenie ważności.
   rangeClosures: {
     title: 'Zamknięcia strzelnicy',

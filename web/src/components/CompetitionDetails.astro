@@ -7,6 +7,7 @@
  * SPEC-018 AC-9, AC-10, AC-14, AC-15: „Wejściówka” z ceną pod terminem i dyscypliną, przycisk główny „Kup wejściówkę”
  * (regulamin i matchbook — drugorzędne), wolne miejsca w `role="status"` pobierane w przeglądarce, „Wyprzedane” /
  * „Sprzedaż zakończona.” zamiast przycisku; „Więcej informacji” (link zawodów) w nowej karcie.
+ * AC-26: odwołane — `.tag` „Odwołane” i „Powód: …” pod nazwą, bez ceny, „Kup wejściówkę” i liczby miejsc.
  */
 import { t } from '../i18n';
 import { todayInWarsaw } from '../lib/calendar';
@@ -24,11 +25,18 @@ const { view } = Astro.props;
 // wolne miejsca i „Wyprzedane” ustawia przeglądarka (lib/event-tickets-ui.ts), która też ponownie liczy „Sprzedaż zakończona.”.
 const ticketPrice = view?.ticketPrice ?? null;
 const closed = view ? ticketSale(view.lastDay, todayInWarsaw(), null) === 'closed' : false;
+// SPEC-018 AC-26: odwołane zawody (widok ma wtedy `ticketPrice = null` — bez bloku wejściówki).
+const cancelled = typeof view?.cancelReason === 'string';
 ---
 <article class="competition-page" data-competition-page hidden={!view}>
   <header class="competition-header">
     <p class="competition-kind">{t('competitionPage.kind')}</p>
     <h1 data-name>{view?.name}</h1>
+    <!-- SPEC-018 AC-26: odwołane — plakietka (tekst, nie tylko kolor) i powód zamiast ceny i zakupu -->
+    <div class="competition-cancelled" data-cancelled hidden={!cancelled}>
+      <p class="tag competition-cancelled-tag">{t('calendarCard.cancelled')}</p>
+      <p class="competition-cancel-reason" data-cancel-reason>{cancelled && t('calendarCard.cancelReason', { reason: view?.cancelReason ?? '' })}</p>
+    </div>
     <dl class="competition-facts">
       <div>
         <dt>{t('competitionPage.dateLabel')}</dt>
@@ -132,6 +140,20 @@ const closed = view ? ticketSale(view.lastDay, todayInWarsaw(), null) === 'close
 
   .competition-facts dd {
     margin: 0;
+    font-weight: var(--font-weight-strong);
+  }
+
+  .competition-cancelled {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .competition-cancelled-tag {
+    color: var(--color-danger);
+  }
+
+  .competition-cancel-reason {
     font-weight: var(--font-weight-strong);
   }
 
