@@ -32,6 +32,11 @@ describe('blokada karnetów (SPEC-012 US-8)', () => {
     expect(proposedTicket([], ['event:e1'])).toBeNull();
   });
 
+  it('SPEC-018 AC-21: w dzień blokady przez zawody sprzedaż proponuje wejściówkę tych zawodów', () => {
+    expect(proposedTicket(blocks, ['product:p1', 'competition:c1', 'event:e1'])).toBe('competition:c1');
+    expect(proposedTicket(blocks, ['competition:c2'])).toBeNull();
+  });
+
   it('AC-43: ostrzeżenie przy sprzedaży karnetu osobie z kontem', () => {
     expect(t('passBlocking.saleWarning', { name: 'Puchar SV' })).toBe('Karnet nie obowiązuje dziś (Puchar SV).');
     expect(t('sales.errorRangeBlocked')).toBe('Dziś karnety i wejścia jednorazowe nie obowiązują.');

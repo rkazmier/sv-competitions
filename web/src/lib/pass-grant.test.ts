@@ -62,6 +62,27 @@ describe('przyznanie karnetu — co przyznać (SPEC-010 AC-3)', () => {
     expect(tickets[2]).toMatchObject({ disabled: true, event: { seats_left: 0 } });
   });
 
+  it('SPEC-018 AC-22: zawody w grupie „Wejściówki” obok wydarzeń — wartość competition:<id>, wolne / wyprzedane', () => {
+    const competitions = [
+      E(5, { id: ID(201), name: 'Puchar', target: 'competition', capacity: 30, seats_left: 4 }),
+      E(6, { id: ID(202), name: 'Liga', target: 'competition', capacity: 5, seats_left: 0 }),
+      E(7, { id: ID(203), name: 'Minione zawody', target: 'competition', starts_on: '2026-11-01' }),
+    ];
+    const items = grantGroups([], [events[0]!, ...competitions], today, ticket)[0]!.items;
+    expect(items.map((i) => i.value)).toEqual([`event:${ID(101)}`, `competition:${ID(201)}`, `competition:${ID(202)}`]);
+    expect(items[1]).toMatchObject({ name: 'Wejściówka: Puchar', disabled: false, event: { target: 'competition', seats_left: 4 } });
+    expect(items[2]).toMatchObject({ disabled: true, event: { seats_left: 0 } });
+  });
+
+  it('SPEC-018 AC-22: błędy grant_pass dla zawodów — komunikaty o zawodach', () => {
+    const item = `competition:${ID(201)}`;
+    expect(grantErrorKey({ message: 'competition_unavailable' }, item)).toBe('grant.errorCompetition');
+    expect(grantErrorKey({ message: 'sales_closed' }, item)).toBe('grant.errorCompetition');
+    expect(grantErrorKey({ message: 'sold_out' }, item)).toBe('grant.errorCompetitionSoldOut');
+    expect(grantErrorKey({ message: 'user_not_found' }, item)).toBe('grant.errorPerson');
+    expect(grantErrorKey({ message: 'sold_out' }, `event:${ID(101)}`)).toBe('grant.errorSoldOut');
+  });
+
   it('AC-3: puste grupy pominięte', () => {
     expect(grantGroups([P(1, { kind: 'single_entry' })], [], today, ticket).map((g) => g.kind)).toEqual(['single_entry']);
   });
@@ -87,7 +108,28 @@ describe('przyznanie karnetu — walidacja (SPEC-010 AC-2, AC-4…AC-6)', () => 
   it('AC-6, AC-7: poprawny produkt → argumenty grant_pass z obciętym powodem i datą', () => {
     expect(validateGrant(form, today)).toEqual({
       ok: true,
-      args: { p_user_id: ID(9), p_product_id: ID(1), p_event_id: null, p_reason: 'Nagroda — zawody X', p_expires_on: '2027-11-21' },
+      args: {
+        p_user_id: ID(9),
+        p_product_id: ID(1),
+        p_event_id: null,
+        p_competition_id: null,
+        p_reason: 'Nagroda — zawody X',
+        p_expires_on: '2027-11-21',
+      },
+    });
+  });
+
+  it('SPEC-018 AC-22: wejściówka na zawody → p_competition_id, bez daty ważności', () => {
+    expect(validateGrant({ ...form, item: `competition:${ID(201)}` }, today)).toEqual({
+      ok: true,
+      args: {
+        p_user_id: ID(9),
+        p_product_id: null,
+        p_event_id: null,
+        p_competition_id: ID(201),
+        p_reason: 'Nagroda — zawody X',
+        p_expires_on: null,
+      },
     });
   });
 

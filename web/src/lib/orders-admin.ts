@@ -6,6 +6,7 @@
  */
 import { t, type MessageKey } from '../i18n';
 import { isPartialRefund, orderStatusKey, orderStatusText, PAYMENT_METHOD_TEXT, shortDateTime, type OrderStatus } from './offer';
+import { itemArgs } from './on-site-sales';
 import { normalizeOrderNumber } from './order-number';
 import { formatPrice, priceInputValue } from './products';
 import { shortDay } from './sales-terms';
@@ -141,7 +142,7 @@ export const WITHDRAWAL_REQUESTED = 'withdrawal_requested';
 /** SPEC-010 AC-14: filtr „Metoda” — „Online”, „Na miejscu”, „Prezent”. */
 export const PAYMENT_METHODS: readonly OrderMethod[] = ['tpay', 'on_site', 'gift'];
 
-/** Wartości pól filtra (puste = bez filtra). `item` jak w sprzedaży: `product:<id>` albo `event:<id>`. */
+/** Wartości pól filtra (puste = bez filtra). `item` jak w sprzedaży: `product:<id>`, `event:<id>` albo `competition:<id>`. */
 export interface OrderFilters {
   from: string;
   to: string;
@@ -152,7 +153,6 @@ export interface OrderFilters {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ITEM = /^(product|event):([0-9a-f-]{36})$/i;
 
 /** Domyślny widok: od pierwszego dnia bieżącego miesiąca do dziś. */
 export function defaultFilters(today: string): OrderFilters {
@@ -161,7 +161,7 @@ export function defaultFilters(today: string): OrderFilters {
 
 /** AC-24: filtry → argumenty `admin_list_orders` (niepoprawne wartości pomijane). */
 export function filterArgs(filters: OrderFilters): Record<string, string | null> {
-  const item = ITEM.exec(filters.item);
+  const item = itemArgs(filters.item);
   return {
     p_from: DATE.test(filters.from) ? filters.from : null,
     p_to: DATE.test(filters.to) ? filters.to : null,
@@ -169,8 +169,9 @@ export function filterArgs(filters: OrderFilters): Record<string, string | null>
       ? filters.status
       : null,
     p_method: (PAYMENT_METHODS as readonly string[]).includes(filters.method) ? filters.method : null,
-    p_product_id: item?.[1] === 'product' ? item[2] : null,
-    p_event_id: item?.[1] === 'event' ? item[2] : null,
+    p_product_id: item?.p_product_id ?? null,
+    p_event_id: item?.p_event_id ?? null,
+    p_competition_id: item?.p_competition_id ?? null,
     p_person: filters.person.trim() || null,
   };
 }

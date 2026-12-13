@@ -244,13 +244,18 @@ export async function mountOrdersAdmin(root: HTMLElement): Promise<void> {
   }
 
   async function loadItems(): Promise<void> {
-    const [productsResult, eventsResult] = await Promise.all([
+    const [productsResult, eventsResult, competitionsResult] = await Promise.all([
       supabase.from('products').select('id, name').order('kind').order('position'),
       supabase.from('calendar_events').select('id, name, starts_on').eq('access_mode', 'paid').order('starts_on', { ascending: false }),
+      // SPEC-018 AC-23: zawody z ceną (bez ceny nie mają zamówień).
+      supabase.from('competitions').select('id, name, starts_on').not('ticket_price', 'is', null).order('starts_on', { ascending: false }),
     ]);
     for (const product of productsResult.data ?? []) itemSelect.add(new Option(product.name, `product:${product.id}`));
     for (const event of eventsResult.data ?? []) {
       itemSelect.add(new Option(t('offer.ticketName', { name: event.name }), `event:${event.id}`));
+    }
+    for (const competition of competitionsResult.data ?? []) {
+      itemSelect.add(new Option(t('offer.ticketName', { name: competition.name }), `competition:${competition.id}`));
     }
   }
 

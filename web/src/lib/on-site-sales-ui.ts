@@ -9,6 +9,7 @@ import {
   SALE_EVENT_COLUMNS,
   SEARCH_MIN_LENGTH,
   itemArgs,
+  mergeTickets,
   saleErrorKey,
   saleItems,
   saleTime,
@@ -17,6 +18,7 @@ import {
   type PersonHit,
   type SaleItem,
   type TicketEvent,
+  withSeatsLeft,
 } from './on-site-sales';
 import { BILLING_COLUMNS, invoiceArgs, type InvoiceDetails } from './invoice';
 import { bindInvoiceFields } from './invoice-ui';
@@ -82,10 +84,15 @@ export async function mountOnSiteSales(root: HTMLElement): Promise<void> {
     items = saleItems(products, events, todayInWarsaw(), isGuest(), (name) => t('offer.ticketName', { name }), blocks.length > 0);
     itemSelect.replaceChildren(itemSelect.options[0]);
     for (const item of items) {
-      itemSelect.add(new Option(t('sales.itemOption', { name: item.name, price: formatPrice(item.price) }), item.value));
+      const params = { name: item.name, price: formatPrice(item.price), count: item.seats_left ?? 0 };
+      const key = item.soldOut ? 'sales.itemOptionSoldOut' : item.seats_left !== undefined ? 'sales.itemOptionSeats' : 'sales.itemOption';
+      const option = new Option(t(key, params), item.value);
+      option.disabled = item.soldOut === true;
+      itemSelect.add(option);
     }
-    // SPEC-012 AC-42: w dzień blokady domyślnie wejściówka na blokujące wydarzenie (jeśli płatne).
-    const values = items.map((item) => item.value);
+    // SPEC-012 AC-42, SPEC-018 AC-21: w dzień blokady domyślnie wejściówka na blokujące wydarzenie lub zawody.
+    // Wyprzedane pozycje są nieaktywne — nie zostają wybrane ani zaproponowane.
+    const values = items.filter((item) => !item.soldOut).map((item) => item.value);
     itemSelect.value = values.includes(previous) ? previous : (proposedTicket(blocks, values) ?? '');
     itemsEmpty.hidden = items.length > 0;
     renderBlockedWarning();
@@ -185,7 +192,7 @@ export async function mountOnSiteSales(root: HTMLElement): Promise<void> {
 
   async function loadItems(): Promise<void> {
     const today = todayInWarsaw();
-    const [productsResult, eventsResult, todayBlocks] = await Promise.all([
+    const [productsResult, eventsResult, competitionsResult, todayBlocks] = await Promise.all([
       supabase.from('products').select(PRODUCT_COLUMNS).eq('is_active', true).order('kind').order('position'),
       supabase
         .from('calendar_events')
@@ -195,16 +202,27 @@ export async function mountOnSiteSales(root: HTMLElement): Promise<void> {
         .is('cancelled_at', null)
         .or(`ends_on.gte.${today},starts_on.gte.${today}`)
         .order('starts_on'),
+      // SPEC-018 AC-21: zawody w sprzedaży — opublikowane z ceną, ostatni dzień nie minął.
+      supabase
+        .from('competitions')
+        .select(SALE_EVENT_COLUMNS)
+        .eq('status', 'published')
+        .not('ticket_price', 'is', null)
+        .or(`ends_on.gte.${today},starts_on.gte.${today}`)
+        .order('starts_on'),
       loadRangeBlocks(supabase, today),
     ]);
     blocks = todayBlocks;
-    if (productsResult.error || eventsResult.error) {
+    if (productsResult.error || eventsResult.error || competitionsResult.error) {
       formError.textContent = t('panel.loadError');
       formError.hidden = false;
       return;
     }
     products = (productsResult.data ?? []) as Product[];
-    events = (eventsResult.data ?? []) as TicketEvent[];
+    events = await withSeatsLeft(
+      supabase,
+      mergeTickets((eventsResult.data ?? []) as TicketEvent[], (competitionsResult.data ?? []) as TicketEvent[]),
+    );
     renderItems();
   }
 

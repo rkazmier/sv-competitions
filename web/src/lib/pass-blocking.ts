@@ -31,10 +31,10 @@ export function blockNames(blocks: readonly RangeBlock[]): string {
 }
 
 /**
- * AC-42: „Sprzedaj na miejscu” w dzień blokady proponuje wejściówkę — pierwsza pozycja `event:<id>`
- * dla blokującego wydarzenia (jeśli jest płatne i w sprzedaży), inaczej `null`.
+ * AC-42: „Sprzedaj na miejscu” w dzień blokady proponuje wejściówkę — pierwsza pozycja `event:<id>` / `competition:<id>`
+ * dla blokującego wydarzenia lub zawodów (SPEC-018 AC-21; jeśli są w sprzedaży), inaczej `null`.
  */
 export function proposedTicket(blocks: readonly RangeBlock[], itemValues: readonly string[]): string | null {
-  const events = new Set(blocks.filter((block) => block.kind === 'event').map((block) => `event:${block.id}`));
-  return itemValues.find((value) => events.has(value)) ?? null;
+  const targets = new Set(blocks.map((block) => `${block.kind}:${block.id}`));
+  return itemValues.find((value) => targets.has(value)) ?? null;
 }

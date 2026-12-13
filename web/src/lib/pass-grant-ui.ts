@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { todayInWarsaw } from './calendar';
 import { formatDate, formatDateRange } from './dates';
 import type { PersonHit } from './on-site-sales';
-import { SEARCH_MIN_LENGTH } from './on-site-sales';
+import { SEARCH_MIN_LENGTH, mergeTickets, withSeatsLeft } from './on-site-sales';
 import {
   GRANT_EVENT_COLUMNS,
   GRANT_REASON_MAX,
@@ -102,6 +102,9 @@ export async function mountPassGrant(root: HTMLElement): Promise<void> {
     const isProduct = item !== undefined && item.kind !== 'ticket';
     expiresBox.hidden = !isProduct;
     ticketValidity.hidden = item?.kind !== 'ticket';
+    ticketValidity.textContent = t(
+      item?.event?.target === 'competition' ? 'grant.ticketValidityCompetition' : 'grant.ticketValidity',
+    );
     if (!isProduct) setError('expiresOn', null);
   }
 
@@ -161,14 +164,8 @@ export async function mountPassGrant(root: HTMLElement): Promise<void> {
     choosePerson({ id: found.id, full_name: found.full_name, email_hint: null });
   }
 
-  async function seatsLeft(event: Omit<GrantEvent, 'seats_left'>): Promise<number | null> {
-    if (event.capacity === null) return null;
-    const { data, error } = await supabase.rpc('event_seats_left', { p_event_id: event.id });
-    return !error && typeof data === 'number' ? data : null;
-  }
-
   async function loadItems(): Promise<void> {
-    const [productsResult, eventsResult] = await Promise.all([
+    const [productsResult, eventsResult, competitionsResult] = await Promise.all([
       // AC-3: wszystkie produkty, także ukryte (admin czyta całą tabelę — RLS).
       supabase.from('products').select(PRODUCT_COLUMNS).order('kind').order('position'),
       supabase
@@ -179,14 +176,24 @@ export async function mountPassGrant(root: HTMLElement): Promise<void> {
         .is('cancelled_at', null)
         .or(`ends_on.gte.${today},starts_on.gte.${today}`)
         .order('starts_on'),
+      // SPEC-018 AC-22: zawody — opublikowane z ceną, ostatni dzień nie minął.
+      supabase
+        .from('competitions')
+        .select(GRANT_EVENT_COLUMNS)
+        .eq('status', 'published')
+        .not('ticket_price', 'is', null)
+        .or(`ends_on.gte.${today},starts_on.gte.${today}`)
+        .order('starts_on'),
     ]);
-    if (productsResult.error || eventsResult.error) {
+    if (productsResult.error || eventsResult.error || competitionsResult.error) {
       formError.textContent = t('panel.loadError');
       formError.hidden = false;
       return;
     }
-    const rawEvents = (eventsResult.data ?? []) as Omit<GrantEvent, 'seats_left'>[];
-    const events: GrantEvent[] = await Promise.all(rawEvents.map(async (e) => ({ ...e, seats_left: await seatsLeft(e) })));
+    const events = (await withSeatsLeft(
+      supabase,
+      mergeTickets((eventsResult.data ?? []) as GrantEvent[], (competitionsResult.data ?? []) as GrantEvent[]),
+    )) as GrantEvent[];
     const groups = grantGroups((productsResult.data ?? []) as GrantProduct[], events, today, (name) =>
       t('offer.ticketName', { name }),
     );
@@ -270,7 +277,7 @@ export async function mountPassGrant(root: HTMLElement): Promise<void> {
     submit.disabled = false;
     submit.textContent = t('grant.submit');
     if (error) {
-      formError.textContent = t(grantErrorKey(error), { max: maxText() });
+      formError.textContent = t(grantErrorKey(error, itemSelect.value),{ max: maxText() });
       formError.hidden = false;
       return;
     }
