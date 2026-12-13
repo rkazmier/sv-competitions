@@ -19,6 +19,9 @@ import {
   buyHref,
   canOrder,
   checkoutLabel,
+  competitionDays,
+  competitionOrderPath,
+  competitionValidity,
   eventOrderPath,
   firstUsedOn,
   idParam,
@@ -183,9 +186,34 @@ async function loadTicket(supabase: SupabaseClient, eventId: string): Promise<Or
   };
 }
 
+/**
+ * SPEC-018 AC-12…AC-16: wejściówka na zawody — opublikowane z ceną (RLS: nieopublikowane nie są zwracane);
+ * sprzedaż do ostatniego dnia, limit miejsc (`competition_seats_left`). Ostateczne sprawdzenie robi baza.
+ */
+async function loadCompetitionTicket(supabase: SupabaseClient, competitionId: string): Promise<OrderItem | string> {
+  const { data, error } = await supabase
+    .from('competitions')
+    .select('id, name, starts_on, ends_on, ticket_price')
+    .eq('id', competitionId)
+    .eq('status', 'published')
+    .maybeSingle<{ id: string; name: string; starts_on: string; ends_on: string | null; ticket_price: number | null }>();
+  if (error) return t('offer.loadError');
+  if (!data?.ticket_price) return t('offer.ticketUnavailable');
+  const seats = await supabase.rpc('competition_seats_left', { p_competition_id: competitionId });
+  const sale = ticketSale(data.ends_on ?? data.starts_on, todayInWarsaw(), typeof seats.data === 'number' ? seats.data : null);
+  if (sale === 'closed') return t('calendarCard.salesClosed');
+  if (sale === 'soldOut') return t('offer.soldOut');
+  return {
+    name: t('offer.ticketName', { name: data.name }),
+    price: data.ticket_price,
+    notes: [node('p', competitionValidity(data), 'hint')],
+  };
+}
+
 const PAY_ERRORS: Record<string, MessageKey> = {
   product_unavailable: 'offer.unavailable',
   event_unavailable: 'offer.unavailable',
+  competition_unavailable: 'offer.ticketUnavailable',
   sold_out: 'offer.soldOut',
   sales_closed: 'calendarCard.salesClosed',
   invalid_invoice: 'invoice.invalidDetails',
@@ -207,9 +235,11 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const productId = idParam(params.get('product'));
   const eventId = productId ? null : idParam(params.get('event'));
-  if (!supabase || !(productId || eventId)) return stop(t('offer.unavailable'));
+  // SPEC-018 AC-12: `?competition=` — wejściówka na zawody.
+  const competitionId = productId || eventId ? null : idParam(params.get('competition'));
+  if (!supabase || !(productId || eventId || competitionId)) return stop(t('offer.unavailable'));
   const { data: session } = await supabase.auth.getSession();
-  const path = productId ? orderPath(productId) : eventOrderPath(eventId!);
+  const path = productId ? orderPath(productId) : eventId ? eventOrderPath(eventId) : competitionOrderPath(competitionId!);
   if (!session.session) return window.location.replace(withNext(LOGIN_PAGE, path));
 
   // Cena zawsze świeża z bazy (§7: zmiana ceny między wyświetleniem a zapłatą); ukryty produkt — RLS go nie zwraca.
@@ -221,8 +251,10 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
       : !data
         ? t('offer.unavailable')
         : { name: data.name, price: data.price, notes: notes(data) };
+  } else if (eventId) {
+    item = await loadTicket(supabase, eventId);
   } else {
-    item = await loadTicket(supabase, eventId!);
+    item = await loadCompetitionTicket(supabase, competitionId!);
   }
   if (typeof item === 'string') return stop(item);
   const data = item;
@@ -253,6 +285,8 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
   const consentNeeded = needsConsent({ kind: productId ? 'product' : 'ticket' });
   el(form, '[data-consent]').hidden = !consentNeeded;
   el(form, '[data-ticket-note]').hidden = consentNeeded;
+  // SPEC-018 AC-12: „Wejściówki na zawody nie podlegają odstąpieniu od umowy.”
+  if (competitionId) el(form, '[data-ticket-note]').textContent = t('offer.competitionNoWithdrawal');
 
   // SPEC-012 AC-2: „Zamawiam i płacę” nieaktywny do zaznaczenia wymaganych checkboxów; SPEC-004 AC-6 — także
   // dopóki zaznaczona faktura nie ma potwierdzonych danych.
@@ -292,7 +326,7 @@ export async function mountOrder(root: HTMLElement): Promise<void> {
     try {
       const result = await supabase.functions.invoke<{ order_id: string; payment_url: string }>('payments-create', {
         body: {
-          ...(productId ? { product_id: productId } : { event_id: eventId }),
+          ...(productId ? { product_id: productId } : eventId ? { event_id: eventId } : { competition_id: competitionId }),
           request_key: crypto.randomUUID(),
           // AC-5: kopia danych w zamówieniu i nadpisanie `billing_details` (zapis po stronie `payments-create`).
           ...(details ? { invoice: details } : {}),
@@ -365,7 +399,11 @@ function passItem(pass: UserPass, active: boolean, extensions: readonly PassExte
   }
   const first = firstUsedOn(pass);
   lines.push(first ? t('offer.firstUsed', { date: formatDate(first) }) : t('offer.notUsedYet'));
-  lines.push(t('offer.validTo', { date: formatDate(passValidTo(pass)) }));
+  // SPEC-018 AC-20: wejściówka na zawody — „Ważna w dniach zawodów: 14–15.06.2027.” (daty z bazy, §7).
+  const days = competitionDays(pass);
+  lines.push(days
+    ? competitionValidity(days)
+    : t('offer.validTo', { date: formatDate(passValidTo(pass)) }));
   // SPEC-012 AC-33: „Przedłużono o 10 dni (zamknięcie strzelnicy 3–12.02.2027).” — pod „Ważny do”.
   lines.push(...extensions.map(extensionText));
   item.append(node('h3', pass.orders?.item_name ?? ''));

@@ -97,4 +97,20 @@ describe('Karta karnetu (SPEC-014 §6.10)', () => {
     );
     expect(view).toEqual({ name: 'Wejściówka: Puchar Doliny', meter: null, kindText: null, validTo: 'Ważny do 16.05.2027' });
   });
+
+  it('SPEC-018 AC-20: wejściówka na zawody — „Ważna w dniach zawodów”', () => {
+    const view = passCardView(
+      pass({
+        kind: 'event_ticket',
+        entries_total: null,
+        entries_left: null,
+        valid_until: '2027-06-15',
+        expires_on: '2027-06-15',
+        competition_id: '0b7c6f8e-1d2a-4c3b-9e5f-6a7b8c9d0e1f',
+        competitions: { starts_on: '2027-06-14', ends_on: '2027-06-15' },
+        orders: { item_name: 'Wejściówka: Puchar SV' },
+      }),
+    );
+    expect(view.validTo).toBe('Ważna w dniach zawodów: 14–15.06.2027.');
+  });
 });

@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n';
 import { formatShortDate } from './dates';
-import { passValidTo, type PassKind, type UserPass } from './offer';
+import { competitionDays, competitionValidity, passValidTo, type PassKind, type UserPass } from './offer';
 
 export const METER_SEGMENTS = 10;
 
@@ -56,7 +56,11 @@ export interface PassCardView {
 /** AC-24, AC-26, AC-27: treść karty dla wybranego uprawnienia. */
 export function passCardView(pass: UserPass): PassCardView {
   const name = pass.orders?.item_name ?? '';
-  const validTo = t('account.passValidTo', { date: formatShortDate(passValidTo(pass)) });
+  // SPEC-018 AC-20: wejściówka na zawody — dni zawodów zamiast „Ważny do”.
+  const days = competitionDays(pass);
+  const validTo = days
+    ? competitionValidity(days)
+    : t('account.passValidTo', { date: formatShortDate(passValidTo(pass)) });
   if (pass.kind === 'entries') {
     const left = pass.entries_left ?? 0;
     const total = pass.entries_total ?? 0;

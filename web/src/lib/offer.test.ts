@@ -4,8 +4,12 @@ import { invoiceStatus } from './invoice';
 import {
   ORDER_COLUMNS,
   ORDER_STATUS_TEXT,
+  PASS_COLUMNS,
   PAYMENT_METHOD_TEXT,
   buyHref,
+  competitionDays,
+  competitionOrderPath,
+  competitionValidity,
   eventOrderPath,
   firstUsedOn,
   idParam,
@@ -128,6 +132,32 @@ describe('/konto/ — karnety', () => {
     expect(passValidTo(pass())).toBe('2027-11-17');
     expect(passValidTo(pass({ kind: 'event_ticket', valid_until: '2026-12-19' }))).toBe('2026-12-19');
     expect(passValidTo(pass({ kind: 'single_entry' }))).toBe('2027-11-17');
+  });
+
+  it('SPEC-018 AC-20: wejściówka na zawody — „Ważna w dniach zawodów”, daty z bazy, po ostatnim dniu w historii', () => {
+    const ticket = pass({
+      kind: 'event_ticket',
+      valid_until: '2027-06-10',
+      competition_id: ID,
+      competitions: { starts_on: '2027-06-14', ends_on: '2027-06-15' },
+      orders: { item_name: 'Wejściówka: Puchar SV' },
+    });
+    expect(competitionDays(ticket)).toEqual({ starts_on: '2027-06-14', ends_on: '2027-06-15' });
+    expect(competitionValidity(competitionDays(ticket)!)).toBe('Ważna w dniach zawodów: 14–15.06.2027.');
+    expect(competitionValidity({ starts_on: '2027-06-14', ends_on: null })).toBe('Ważna w dniach zawodów: 14.06.2027.');
+    // §7: zmiana terminu — ważność z dat zawodów, nie z kopii `valid_until`.
+    expect(passValidTo(ticket)).toBe('2027-06-15');
+    expect(splitPasses([ticket], '2027-06-15').active).toEqual([ticket]);
+    expect(splitPasses([ticket], '2027-06-16').history).toEqual([ticket]);
+    expect(competitionDays(pass({ kind: 'event_ticket', valid_until: '2026-12-19' }))).toBeNull();
+    expect(PASS_COLUMNS).toContain('competitions(starts_on, ends_on)');
+  });
+
+  it('SPEC-018 AC-12, AC-16: adres podsumowania i teksty wejściówki na zawody', () => {
+    expect(competitionOrderPath(ID)).toBe(`/oferta/zamowienie/?competition=${ID}`);
+    expect(t('offer.competitionNoWithdrawal')).toBe('Wejściówki na zawody nie podlegają odstąpieniu od umowy.');
+    expect(t('offer.ticketUnavailable')).toBe('Ta wejściówka nie jest już dostępna.');
+    expect(t('offer.ticketName', { name: 'Puchar SV' })).toBe('Wejściówka: Puchar SV');
   });
 
   it('AC-12: data pierwszego użycia — najwcześniejsze niecofnięte zużycie', () => {

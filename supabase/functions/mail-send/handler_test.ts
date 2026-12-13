@@ -187,6 +187,24 @@ Deno.test('AC-10: wejściówka — „Ważna w dniach wydarzenia”, bez zgody',
   assert(mail.html.includes('Zawody &lt;IPSC&gt;') && !mail.html.includes('<IPSC>'), 'HTML escapowany');
 });
 
+Deno.test('SPEC-018 AC-17: wejściówka na zawody — „Ważna w dniach zawodów”', async () => {
+  const ticket: OutboxRow = {
+    ...ROW,
+    item_name: 'Wejściówka: Puchar Steel Valley',
+    pass_kind: 'event_ticket',
+    entry_kind: 'competition',
+    event_starts_on: '2027-06-14',
+    event_ends_on: '2027-06-15',
+    early_performance_consent_at: null,
+  };
+  const { fetch } = mockFetch({ batches: [[ticket]] });
+  const mailer = mockMailer();
+  await handle(post(), { fetch, config: CONFIG, createMailer: mailer.createMailer, log: () => {} });
+  const mail = mailer.sent[0];
+  assert(mail.text.includes('Ważna w dniach zawodów: 14–15.06.2027'), mail.text);
+  assert(!mail.text.includes('wydarzenia') && !mail.text.includes('Ważny do'), 'bez tekstu wydarzenia i karnetu');
+});
+
 Deno.test('AC-10: zakres dni wydarzenia', () => {
   assert(formatDayRange('2027-03-14', null) === '14.03.2027', 'jeden dzień');
   assert(formatDayRange('2027-03-31', '2027-04-01') === '31.03–1.04.2027', 'różne miesiące');

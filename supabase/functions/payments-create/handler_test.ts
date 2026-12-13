@@ -135,6 +135,32 @@ Deno.test('AC-8: wejściówka — event_id przekazany do create_tpay_order', asy
   assert(args.p_event_id === event && args.p_product_id === null, JSON.stringify(args));
 });
 
+Deno.test('SPEC-018 AC-13: wejściówka na zawody — competition_id przekazany do create_tpay_order', async () => {
+  const { calls, fetch } = mockFetch();
+  const competition = '00000000-0000-0000-0000-00000000c001';
+  const response = await handle(post({ competition_id: competition, request_key: KEY }), { fetch, config: CONFIG });
+  assert(response.status === 200, `status ${response.status}`);
+  const args = bodyOf(callTo(calls, '/rpc/create_tpay_order'));
+  assert(args.p_competition_id === competition && args.p_event_id === null && args.p_product_id === null, JSON.stringify(args));
+});
+
+Deno.test('SPEC-018 AC-13: wejściówka na zawody razem z wydarzeniem — 400 bez wywołań', async () => {
+  const { calls, fetch } = mockFetch();
+  const response = await handle(post({ competition_id: PRODUCT, event_id: PRODUCT, request_key: KEY }), { fetch, config: CONFIG });
+  assert(response.status === 400, `status ${response.status}`);
+  assert(calls.length === 0, 'bez wywołań');
+});
+
+Deno.test('SPEC-018 AC-14…AC-16: odmowa bazy dla zawodów — 409 z kodem, bez Tpay', async () => {
+  for (const code of ['competition_unavailable', 'sold_out', 'sales_closed']) {
+    const { calls, fetch } = mockFetch({ order: { status: 400, body: { code: 'P0001', message: code } } });
+    const response = await handle(post({ competition_id: PRODUCT, request_key: KEY }), { fetch, config: CONFIG });
+    assert(response.status === 409, `status ${response.status}`);
+    assert((await response.json()).error === code, code);
+    assert(!callTo(calls, '/transactions'), 'bez Tpay');
+  }
+});
+
 Deno.test('AC-8: bez sesji — 401, bez zamówienia', async () => {
   for (const [authorization, user] of [[null, 200], ['Bearer expired', 401]] as const) {
     const { calls, fetch } = mockFetch({ user });
