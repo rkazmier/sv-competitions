@@ -641,6 +641,9 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     matchbook: 'Matchbook (PDF)',
     matchbookSoon: 'Matchbook wkrótce',
     scheduleSoon: 'Harmonogram wkrótce',
+    // SPEC-018 AC-9, AC-10
+    ticketLabel: 'Wejściówka',
+    moreInfo: 'Więcej informacji',
     metaFallback: '{name}, {date} — zawody na strzelnicy Steel Valley.',
     previewTitle: 'Podgląd zawodów',
     previewBar: 'Podgląd — zawody nie są opublikowane',

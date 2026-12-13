@@ -11,12 +11,13 @@
  *
  * Wydarzenie płatne (SPEC-003 AC-17…AC-19): cena i „Kup wejściówkę”; wolne miejsca, „Wyprzedane”
  * i „Sprzedaż zakończona.” ustawia w przeglądarce lib/event-tickets-ui.ts (nie przy budowaniu).
+ * Zawody (SPEC-018 AC-11): to samo obok „Szczegóły zawodów”, zakup przez `?competition=<id>`.
  */
 import { t } from '../i18n';
 import type { CalendarEntry } from '../lib/calendar';
 import { competitionPath } from '../lib/competition-page';
 import { formatDateRange, formatDayParts } from '../lib/dates';
-import { eventOrderPath } from '../lib/offer';
+import { competitionOrderPath, eventOrderPath } from '../lib/offer';
 import { formatPrice } from '../lib/products';
 import { toParagraphs } from '../lib/text';
 
@@ -34,7 +35,9 @@ const entryKind = entry?.kind ?? 'event';
 const isCompetition = entryKind === 'competition';
 const kind = isCompetition ? t('calendarCard.competitionKind') : entry?.label;
 const externalUrl = isCompetition ? null : (entry?.externalUrl ?? null);
-const ticketPrice = isCompetition ? null : (entry?.ticketPrice ?? null);
+// SPEC-018 AC-11: zawody — cena, wolne miejsca i „Kup wejściówkę” jak płatne wydarzenie (link zawodów tylko na stronie zawodów).
+const ticketPrice = entry?.ticketPrice ?? null;
+const ticketHref = entry ? (isCompetition ? competitionOrderPath(entry.id) : eventOrderPath(entry.id)) : undefined;
 // SPEC-012 AC-25: odwołane wydarzenie — plakietka „Odwołane” (tekst, nie tylko kolor) i powód; bez zakupu.
 const cancelled = !isCompetition && typeof entry?.cancelReason === 'string';
 const day = entry ? formatDayParts(entry.startsOn) : null;
@@ -69,18 +72,19 @@ const hasActions = !entry || Boolean((isCompetition && entry.slug) || ticketPric
         {t('calendarCard.competitionLink')}<span class="visually-hidden">: {entry.name}</span>
       </a>
     )}
-    {!isCompetition && (ticketPrice || !entry) && (
+    {(ticketPrice || !entry) && (
       <div
         class="entry-ticket"
         data-card-ticket
-        data-ticket-event={entry?.id}
+        data-ticket-event={isCompetition ? undefined : entry?.id}
+        data-ticket-competition={isCompetition ? entry?.id : undefined}
         data-ticket-last-day={entry ? (entry.endsOn ?? entry.startsOn) : undefined}
         data-ticket-capacity={entry?.capacity ? 'true' : undefined}
         hidden={!ticketPrice}
       >
         <p class="entry-price" data-card-price>{ticketPrice && t('calendarCard.ticketPrice', { price: formatPrice(ticketPrice) })}</p>
         <p class="entry-seats" data-ticket-seats hidden></p>
-        <a class="button" href={entry ? eventOrderPath(entry.id) : undefined} data-ticket-buy>
+        <a class="button" href={ticketHref} data-ticket-buy>
           {t('calendarCard.buyTicket')}<span class="visually-hidden">: {entry?.name}</span>
         </a>
         <button type="button" class="button" disabled data-ticket-sold-out hidden>{t('calendarCard.soldOut')}</button>

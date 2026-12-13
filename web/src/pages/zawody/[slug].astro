@@ -34,6 +34,13 @@ const description = view.summary || t('competitionPage.metaFallback', { name: vi
   </section>
 </BaseLayout>
 
+<script>
+  // SPEC-018 AC-9, AC-14, AC-15: wolne miejsca i stan sprzedaży w przeglądarce, nie przy budowaniu.
+  import { mountTicketCards } from '../../lib/event-tickets-ui';
+
+  void mountTicketCards();
+</script>
+
 <style>
   .back {
     margin: 0 0 var(--space-5);
