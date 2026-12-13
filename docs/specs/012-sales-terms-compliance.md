@@ -36,7 +36,7 @@ Oferta to karnety ilościowe, wejścia jednorazowe i wejściówki — karnety cz
 - Prawo odstąpienia dla wejściówek (art. 38 ust. 1 pkt 12), sprzedaży na miejscu i prezentów (SPEC-010) — bez zmian.
 - Zwrot przy usunięciu konta — karnety przepadają (SPEC-002 AC-23, bez zmian).
 - Automatyczny zwrot przy zmianie terminu wydarzenia — admin robi to akcją „Anuluj i zwróć” (wejściówka nieużyta), bez e-maila.
-- Odwoływanie zawodów (`competitions`) — zawody nie mają jeszcze sprzedaży; cofnięcie odwołania; usuwanie zamknięcia strzelnicy.
+- Odwoływanie zawodów (`competitions`) — zawody nie mają jeszcze sprzedaży (od SPEC-018: „Odwołaj zawody”, US-5); cofnięcie odwołania; usuwanie zamknięcia strzelnicy.
 - Godziny blokady karnetów (wydarzenia i zawody mają tylko daty — blokada obejmuje cały dzień).
 - Karnety czasowe — usunięte (US-10); brak zasad zwrotu za dni czy przedłużania okresu aktywnego karnetu.
 - Wpis do książki bez uprawnienia na bezpłatnym / zewnętrznym wydarzeniu (jak w SPEC-005 — poza zakresem).

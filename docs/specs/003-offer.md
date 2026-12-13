@@ -4,7 +4,7 @@
 - Issue z pomysłem: #38 (etap 2 z 4; wymaga SPEC-002)
 - Zadania: #47, #48, #49, #50, #51, #52, #53 (kolejność w sekcji 11); dla właściciela: #39 (regulamin sprzedaży) (`owner-task`)
 - Decyzje: ADR-0002 (Tpay), ADR-0006 (zadania cykliczne)
-- Zmiany: SPEC-012 (#152) — regulamin sprzedaży: e-maile, zgoda 14 dni, odstąpienie i zwrot częściowy, odwołanie wydarzenia, przedłużenie ważności, blokada karnetów w dniach wydarzeń; 2026-11-24 — karnety czasowe usunięte z Oferty, bazy i kodu (SPEC-012 US-10)
+- Zmiany: SPEC-012 (#152) — regulamin sprzedaży: e-maile, zgoda 14 dni, odstąpienie i zwrot częściowy, odwołanie wydarzenia, przedłużenie ważności, blokada karnetów w dniach wydarzeń; 2026-11-24 — karnety czasowe usunięte z Oferty, bazy i kodu (SPEC-012 US-10); SPEC-018 (#256) — wejściówki na zawody (`competition_id`)
 
 ## 1. Cel
 
