@@ -8,6 +8,7 @@
  * zawodów (także matchbook, harmonogram i flaga blokady karnetów — SPEC-012 AC-40) uruchamia przebudowę strony
  * publicznej (AC-29, lib/site-rebuild.ts) —
  * poza zmianą samego dyżurnego Prowadzącego (pole niepubliczne, SPEC-007 AC-30).
+ * Cena, limit i link wejściówki (SPEC-018 AC-1…AC-8) są w `toRow`, więc ich zmiana też przebudowuje stronę.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { t } from '../i18n';
@@ -17,6 +18,7 @@ import {
   COMPETITION_DESCRIPTION_MAX,
   COMPETITION_NAME_MAX,
   SCHEDULE_DESCRIPTION_MAX,
+  competitionTicketError,
   disciplineOptions,
   formatTime,
   isRulebookRequiredError,
@@ -38,11 +40,13 @@ import {
 } from './competitions';
 import { formatDate } from './dates';
 import { requireAdmin, showLoadError } from './panel';
+import { priceInputValue } from './products';
 import { PDF_MIME, STORAGE_BUCKET, uploadDay, validateFile, type FileError } from './rulebooks';
 import { rebuildAndDescribe } from './site-rebuild';
 
 // Kolumny jawnie: `created_by` nie jest udostępniany klientom (docs/architecture.md).
-const COLUMNS = 'id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status, blocks_passes';
+const COLUMNS =
+  'id, name, discipline_id, starts_on, ends_on, description, rulebook_id, matchbook_path, status, blocks_passes, ticket_price, capacity, external_url';
 const ITEM_COLUMNS = 'id, day, time, description, position';
 const EDIT_URL = '/panel/zawody/edytuj/';
 const PREVIEW_URL = '/panel/zawody/podglad/';
@@ -58,9 +62,20 @@ interface Competition {
   matchbook_path: string | null;
   status: 'draft' | 'published';
   blocks_passes: boolean;
+  ticket_price: number | null;
+  capacity: number | null;
+  external_url: string | null;
 }
 
 const FIELD_ERRORS: Record<string, string> = {
+  // SPEC-018 AC-2…AC-7
+  'ticket_price.required': t('calendarEvent.priceRequired'),
+  'ticket_price.invalid': t('calendarEvent.priceInvalid'),
+  'ticket_price.requiredToPublish': t('competition.priceRequiredToPublish'),
+  'ticket_price.hasTickets': t('competition.hasTickets'),
+  'capacity.invalid': t('calendarEvent.capacityInvalid'),
+  'capacity.belowSold': t('calendarEvent.capacityBelowSold'),
+  'external_url.invalid': t('calendarEvent.urlInvalid'),
   'name.required': t('competition.nameRequired'),
   'name.tooLong': t('competition.nameTooLong', { max: COMPETITION_NAME_MAX }),
   'discipline_id.required': t('competition.disciplineRequired'),
@@ -125,14 +140,21 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
   let savedRow: ReturnType<typeof toRow> | null = null;
   const duty = mountDutyField(query<HTMLElement>(form, '[data-duty-field]'), supabase, 'competition');
 
-  const [comp, disciplines, rulebooks, schedule, dutyLoaded] = await Promise.all([
+  const [comp, disciplines, rulebooks, schedule, dutyLoaded, sold] = await Promise.all([
     id ? supabase.from('competitions').select(COLUMNS).eq('id', id).maybeSingle() : { data: null, error: null },
     supabase.from('disciplines').select('id, name, is_active'),
     supabase.from('rulebooks').select('id, title, is_archived, created_at'),
     id ? supabase.from('schedule_items').select(ITEM_COLUMNS).eq('competition_id', id) : { data: [], error: null },
     duty.load(id),
+    // SPEC-018 AC-6: opłacone wejściówki blokują zmianę ceny (ostatecznie pilnuje wyzwalacz w bazie).
+    id
+      ? supabase.from('orders').select('id', { count: 'exact', head: true }).eq('competition_id', id).eq('status', 'paid')
+      : { count: 0, error: null },
   ]);
-  if (comp.error || disciplines.error || rulebooks.error || schedule.error || !dutyLoaded) return showLoadError();
+  if (comp.error || disciplines.error || rulebooks.error || schedule.error || sold.error || !dutyLoaded) {
+    return showLoadError();
+  }
+  const hasTickets = (sold.count ?? 0) > 0;
   if (root.dataset.competition === 'edit' && !comp.data) {
     form.hidden = true;
     query<HTMLElement>(root, '[data-not-found]').hidden = false;
@@ -167,6 +189,11 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
     field('ends_on').value = c.ends_on ?? '';
     field('description').value = c.description ?? '';
     blocksPasses.checked = c.blocks_passes;
+    field('ticket_price').value = c.ticket_price ? priceInputValue(c.ticket_price) : '';
+    field('capacity').value = c.capacity ? String(c.capacity) : '';
+    field('external_url').value = c.external_url ?? '';
+    field('ticket_price').disabled = hasTickets;
+    query<HTMLElement>(form, '[data-price-sold]').hidden = !hasTickets;
     savedRow = toRow(readInput(), field('rulebook_id').value);
     const preview = query<HTMLAnchorElement>(form, '[data-preview]');
     preview.href = `${PREVIEW_URL}?id=${encodeURIComponent(c.id)}`;
@@ -197,6 +224,9 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
       ends_on: field('ends_on').value,
       description: field('description').value,
       blocks_passes: blocksPasses.checked,
+      ticket_price: field('ticket_price').value,
+      capacity: field('capacity').value,
+      external_url: field('external_url').value,
     };
   }
 
@@ -222,15 +252,23 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
     announce('');
     duty.showError(null);
     const input = readInput();
-    showFieldErrors(validateCompetition(input));
     const nextStatus = publish ? 'published' : (competition?.status ?? 'draft');
+    const errors = validateCompetition(input, nextStatus);
+    showFieldErrors(errors);
     const missingRulebook = needsRulebook(nextStatus, field('rulebook_id').value);
     showRulebookError(missingRulebook);
-    const firstInvalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (firstInvalid) {
-      const onlyRulebook = missingRulebook && firstInvalid === field('rulebook_id');
-      announce(onlyRulebook ? t('competition.rulebookRequired') : t('competition.fixErrors'));
-      return firstInvalid.focus();
+    const invalid = [...form.querySelectorAll<HTMLElement>('[aria-invalid="true"]')];
+    if (invalid.length) {
+      // AC-26 / SPEC-018 AC-5: brak tylko regulaminu albo tylko ceny przy publikacji — konkretny komunikat.
+      const only = invalid.length === 1 ? invalid[0] : null;
+      announce(
+        only && missingRulebook
+          ? t('competition.rulebookRequired')
+          : only && errors.ticket_price === 'requiredToPublish'
+            ? t('competition.priceRequiredToPublish')
+            : t('competition.fixErrors'),
+      );
+      return invalid[0].focus();
     }
     const outside = itemsOutOfRange(items, input.starts_on, input.ends_on || null);
     renderSchedule(outside);
@@ -254,6 +292,13 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
           return duty.focus();
         }
         if (isScheduleRangeError(error)) return announce(t('schedule.dayOutOfRange'));
+        // SPEC-018 AC-5…AC-7: warunek ceny do publikacji i blokady po sprzedaży z bazy.
+        const ticketError = competitionTicketError(error);
+        if (ticketError) {
+          showFieldErrors({ [ticketError.field]: ticketError.code });
+          announce(FIELD_ERRORS[`${ticketError.field}.${ticketError.code}`]);
+          return field(ticketError.field).focus();
+        }
         if (isRulebookRequiredError(error)) {
           showRulebookError(true);
           return announce(t('competition.rulebookRequired'));
@@ -295,7 +340,10 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
         .eq('id', competition.id)
         .select(COLUMNS)
         .single();
-      if (error || !data) return announce(t('panel.saveError'));
+      // SPEC-018 AC-6: zawody ze sprzedanymi wejściówkami nie wracają do szkicu.
+      if (error || !data) {
+        return announce(competitionTicketError(error) ? t('competition.hasTickets') : t('panel.saveError'));
+      }
       competition = data as Competition;
       fillForm();
       await announceChange(t('competition.unpublished'), true);
@@ -482,7 +530,10 @@ export async function mountCompetitionForm(root: HTMLElement): Promise<void> {
     if (!window.confirm(t('competition.confirmDelete', { name: competition.name }))) return;
     try {
       const { data, error } = await supabase.from('competitions').delete().eq('id', competition.id).select('id');
-      if (error || !data?.length) return announce(t('competition.deleteError'));
+      if (error || !data?.length) {
+        // SPEC-018 AC-6: zawodów ze sprzedanymi wejściówkami nie można usunąć.
+        return announce(competitionTicketError(error) ? t('competition.hasTickets') : t('competition.deleteError'));
+      }
     } catch {
       return announce(t('competition.deleteError'));
     }

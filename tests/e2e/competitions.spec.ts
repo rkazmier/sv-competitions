@@ -21,7 +21,7 @@ async function seedCompetition(fields: Record<string, unknown> = {}): Promise<{ 
   const name = unique('Zawody E2E');
   const { data, error } = await admin()
     .from('competitions')
-    .insert({ name, discipline_id: discipline?.id, starts_on: '2031-06-14', ...fields })
+    .insert({ name, discipline_id: discipline?.id, starts_on: '2031-06-14', ticket_price: 5000, ...fields })
     .select('id, name')
     .single();
   expect(error).toBeNull();
@@ -64,6 +64,7 @@ test.describe('organizator', () => {
     await page.getByLabel('Nazwa *').fill(name);
     await select.selectOption({ label: active.name });
     await page.getByLabel('Data początku *').fill('2031-06-14');
+    await page.getByLabel('Cena wejściówki (zł) *').fill('50');
     await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
 
     await expect(page).toHaveURL(/\/panel\/zawody\/edytuj\/\?id=[0-9a-f-]{36}$/);
@@ -136,6 +137,7 @@ test.describe('organizator', () => {
     await page.getByLabel('Nazwa *').fill(name);
     await page.getByLabel('Dyscyplina *').selectOption({ label: discipline!.name });
     await page.getByLabel('Data początku *').fill('2031-06-14');
+    await page.getByLabel('Cena wejściówki (zł) *').fill('50');
     await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
     await expect(status(page, 'Zapisano.')).toBeVisible();
     const { data } = await admin().from('competitions').select('slug').eq('name', name).order('created_at');

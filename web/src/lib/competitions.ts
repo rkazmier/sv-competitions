@@ -1,7 +1,9 @@
 /**
  * Formularz zawodów, harmonogram i matchbook (SPEC-001 US-5, AC-17…23). Logika bez DOM.
+ * Wejściówka na zawody — cena, limit miejsc, link (SPEC-018 US-1, AC-1…AC-8).
  * Daty to dni `YYYY-MM-DD` (czas lokalny strzelnicy) — porównanie leksykograficzne jest poprawne.
  */
+import { isValidExternalUrl, parseCapacity, parseTicketPrice } from './calendar-events';
 
 export const COMPETITION_NAME_MAX = 150;
 export const COMPETITION_DESCRIPTION_MAX = 10000;
@@ -17,16 +19,40 @@ export interface CompetitionInput {
   description: string;
   /** SPEC-012 AC-40: karnety nie obowiązują w dniach zawodów (domyślnie zaznaczone) */
   blocks_passes: boolean;
+  /** SPEC-018 AC-2: cena wejściówki w zł z pola formularza (wymagana przy każdym zapisie) */
+  ticket_price: string;
+  /** SPEC-018 AC-3: limit miejsc 1–1000; puste — bez limitu */
+  capacity: string;
+  /** SPEC-018 AC-4: link „Więcej informacji” (opcjonalny) */
+  external_url: string;
 }
 
-export type CompetitionErrors = Partial<
-  Record<'name' | 'discipline_id' | 'starts_on' | 'ends_on' | 'description', 'required' | 'tooLong' | 'endBeforeStart'>
->;
+export type CompetitionField =
+  | 'name'
+  | 'discipline_id'
+  | 'starts_on'
+  | 'ends_on'
+  | 'description'
+  | 'ticket_price'
+  | 'capacity'
+  | 'external_url';
+export type CompetitionError =
+  | 'required'
+  | 'tooLong'
+  | 'endBeforeStart'
+  | 'invalid'
+  | 'requiredToPublish'
+  | 'hasTickets'
+  | 'belowSold';
+export type CompetitionErrors = Partial<Record<CompetitionField, CompetitionError>>;
 
 const length = (value: string) => [...value].length;
 
-/** AC-17: wymagane nazwa, dyscyplina, data początku; AC-18: koniec nie przed początkiem. */
-export function validateCompetition(input: CompetitionInput): CompetitionErrors {
+/**
+ * AC-17: wymagane nazwa, dyscyplina, data początku; AC-18: koniec nie przed początkiem.
+ * SPEC-018 AC-2…AC-5: cena przy każdym zapisie (przy publikacji — komunikat AC-5), limit 1–1000, link `http(s)://`.
+ */
+export function validateCompetition(input: CompetitionInput, status: 'draft' | 'published' = 'draft'): CompetitionErrors {
   const errors: CompetitionErrors = {};
   const name = input.name.trim();
   if (!name) errors.name = 'required';
@@ -35,7 +61,32 @@ export function validateCompetition(input: CompetitionInput): CompetitionErrors 
   if (!input.starts_on) errors.starts_on = 'required';
   if (input.starts_on && input.ends_on && input.ends_on < input.starts_on) errors.ends_on = 'endBeforeStart';
   if (length(input.description) > COMPETITION_DESCRIPTION_MAX) errors.description = 'tooLong';
+  if (!input.ticket_price.trim()) errors.ticket_price = status === 'published' ? 'requiredToPublish' : 'required';
+  else if (parseTicketPrice(input.ticket_price) === null) errors.ticket_price = 'invalid';
+  if (parseCapacity(input.capacity) === undefined) errors.capacity = 'invalid';
+  const url = input.external_url.trim();
+  if (url && !isValidExternalUrl(url)) errors.external_url = 'invalid';
   return errors;
+}
+
+/** SPEC-018 AC-31: szkic bez ceny — tag „Uzupełnij cenę wejściówki” w `/panel/`. */
+export function needsTicketPrice(row: { status: 'draft' | 'published'; ticket_price: number | null }): boolean {
+  return row.status === 'draft' && row.ticket_price === null;
+}
+
+/** Nazwa `check` w bazie: opublikowane ⇒ cena wejściówki (SPEC-018 AC-5). */
+export const PUBLISHED_NEEDS_PRICE = 'competitions_published_needs_price';
+
+/** SPEC-018 AC-5…AC-7: błąd z bazy przypisany do pola; `null` — inny błąd. */
+export function competitionTicketError(
+  error: { code?: string; message?: string } | null | undefined,
+): { field: CompetitionField; code: CompetitionError } | null {
+  if (error?.code === 'P0001' && error.message === 'competition_has_tickets') return { field: 'ticket_price', code: 'hasTickets' };
+  if (error?.code === 'P0001' && error.message === 'capacity_below_sold') return { field: 'capacity', code: 'belowSold' };
+  if (error?.code === '23514' && error.message?.includes(PUBLISHED_NEEDS_PRICE)) {
+    return { field: 'ticket_price', code: 'requiredToPublish' };
+  }
+  return null;
 }
 
 /** Nazwa `check` w bazie: opublikowane ⇒ regulamin (AC-26). */
@@ -62,6 +113,9 @@ export function toRow(input: CompetitionInput, rulebookId: string) {
     description: description || null,
     rulebook_id: rulebookId || null,
     blocks_passes: input.blocks_passes,
+    ticket_price: parseTicketPrice(input.ticket_price),
+    capacity: parseCapacity(input.capacity) ?? null,
+    external_url: input.external_url.trim() || null,
   };
 }
 
