@@ -9,7 +9,7 @@ import { excerpt, safeExternalUrl, toParagraphs } from './text';
 
 // Kolumny jawnie: `created_by` nie jest udostępniany klientom (docs/architecture.md).
 export const COMPETITION_PAGE_COLUMNS =
-  'id, slug, name, starts_on, ends_on, description, matchbook_path, status, ' +
+  'id, slug, name, starts_on, ends_on, description, matchbook_path, status, ticket_price, capacity, external_url, ' +
   'discipline:disciplines(name), rulebook:rulebooks(file_path), schedule_items(id, day, time, description, position)';
 export const EVENT_COLUMNS =
   'id, name, starts_on, ends_on, description, external_url, status, access_mode, ticket_price, capacity, ' +
@@ -24,6 +24,10 @@ export interface CompetitionRow {
   description: string | null;
   matchbook_path: string | null;
   status: EntryStatus;
+  /** SPEC-018: cena wejściówki w groszach (wymagana do publikacji), limit miejsc, link „Więcej informacji” */
+  ticket_price?: number | null;
+  capacity?: number | null;
+  external_url?: string | null;
   discipline: { name: string } | null;
   rulebook: { file_path: string } | null;
   schedule_items: ScheduleItem[] | null;
@@ -53,6 +57,7 @@ export interface ScheduleDay {
 }
 
 export interface CompetitionView {
+  id: string;
   slug: string;
   name: string;
   dateRange: string;
@@ -64,6 +69,14 @@ export interface CompetitionView {
   rulebookUrl: string | null;
   matchbookUrl: string | null;
   isDraft: boolean;
+  /** SPEC-018 AC-15: ostatni dzień zawodów (`YYYY-MM-DD`) — koniec sprzedaży */
+  lastDay: string;
+  /** SPEC-018 AC-9: cena wejściówki w groszach; `null` (szkic bez ceny) — bez bloku „Wejściówka” */
+  ticketPrice: number | null;
+  /** SPEC-018 AC-9: limit miejsc — wolne miejsca pobiera przeglądarka (`competition_seats_left`) */
+  capacity: number | null;
+  /** SPEC-018 AC-10: „Więcej informacji” (tylko `http(s)://`) */
+  externalUrl: string | null;
 }
 
 /** Publiczny adres pliku w Storage (bucket `documents`). */
@@ -85,6 +98,7 @@ export function groupSchedule(items: readonly ScheduleItem[]): ScheduleDay[] {
 
 export function toCompetitionView(row: CompetitionRow, publicUrl: PublicUrl): CompetitionView {
   return {
+    id: row.id,
     slug: row.slug,
     name: row.name,
     dateRange: formatDateRange(row.starts_on, row.ends_on),
@@ -95,6 +109,10 @@ export function toCompetitionView(row: CompetitionRow, publicUrl: PublicUrl): Co
     rulebookUrl: row.rulebook ? publicUrl(row.rulebook.file_path) : null,
     matchbookUrl: row.matchbook_path ? publicUrl(row.matchbook_path) : null,
     isDraft: row.status === 'draft',
+    lastDay: row.ends_on ?? row.starts_on,
+    ticketPrice: row.ticket_price ?? null,
+    capacity: row.capacity ?? null,
+    externalUrl: safeExternalUrl(row.external_url),
   };
 }
 
@@ -108,6 +126,8 @@ export function competitionEntry(row: CompetitionRow): CalendarEntry {
     status: row.status,
     label: row.discipline?.name ?? '',
     slug: row.slug,
+    // SPEC-018 AC-11: cena i wolne miejsca jak na karcie płatnego wydarzenia; link zawodów tylko na stronie zawodów.
+    ...(row.ticket_price ? { ticketPrice: row.ticket_price, capacity: row.capacity ?? null } : {}),
   };
 }
 

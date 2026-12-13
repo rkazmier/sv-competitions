@@ -145,6 +145,96 @@ test.describe('strona zawodów', () => {
   });
 });
 
+// SPEC-018 AC-9…AC-11, AC-14, AC-15: wejściówka na zawody (seed: A — 150,00 zł, limit 20, link; B — bez limitu i linku).
+const seatsLeft = (page: Page, seats: number) =>
+  page.route('**/rest/v1/rpc/competition_seats_left', (route) => route.fulfill({ status: 200, json: seats }));
+
+test.describe('wejściówka na zawody', () => {
+  test('AC-9: strona zawodów — „Wejściówka” z ceną, wolne miejsca z bazy, primary „Kup wejściówkę”, dokumenty drugorzędne', async ({ page }) => {
+    const a = await competition(SEED.competitionA);
+    await page.goto(`/zawody/${a.slug}/`);
+    const header = page.locator('.competition-header');
+    await expect(header.locator('dt')).toHaveText(['Termin', 'Dyscyplina', 'Wejściówka']);
+    await expect(header.locator('[data-ticket-price]')).toHaveText('150,00 zł');
+    // pobrane w przeglądarce (competition_seats_left), seed bez zamówień
+    await expect(header.getByRole('status')).toHaveText('Wolne miejsca: 20');
+    const buy = header.getByRole('link', { name: 'Kup wejściówkę' });
+    await expect(buy).toHaveAttribute('href', `/oferta/zamowienie/?competition=${SEED.competitionA}`);
+    await expect(buy).toHaveClass(/button-primary/);
+    await expect(page.locator('.button-primary')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Regulamin (PDF)' })).not.toHaveClass(/button-primary/);
+    await expect(page.getByRole('link', { name: 'Matchbook (PDF)' })).not.toHaveClass(/button-primary/);
+  });
+
+  test('AC-9: bez limitu — bez liczby miejsc; błąd pobrania — przycisk zostaje bez liczby', async ({ page }) => {
+    const b = await competition(SEED.competitionB);
+    await page.goto(`/zawody/${b.slug}/`);
+    await expect(page.getByRole('link', { name: 'Kup wejściówkę' })).toBeVisible();
+    await expect(page.locator('.competition-header').getByRole('status')).toHaveText('');
+
+    const a = await competition(SEED.competitionA);
+    await page.route('**/rest/v1/rpc/competition_seats_left', (route) => route.abort());
+    await page.goto(`/zawody/${a.slug}/`);
+    await expect(page.getByRole('link', { name: 'Kup wejściówkę' })).toBeVisible();
+    await expect(page.locator('.competition-header').getByRole('status')).toHaveText('');
+  });
+
+  test('AC-10: „Więcej informacji” w nowej karcie; bez linku — brak przycisku', async ({ page }) => {
+    const a = await competition(SEED.competitionA);
+    await page.goto(`/zawody/${a.slug}/`);
+    const link = page.getByRole('link', { name: 'Więcej informacji (otwiera się w nowej karcie)' });
+    await expect(link).toHaveAttribute('href', 'https://example.com/zawody');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const b = await competition(SEED.competitionB);
+    await page.goto(`/zawody/${b.slug}/`);
+    await expect(page.getByRole('link', { name: /Więcej informacji/ })).toHaveCount(0);
+  });
+
+  test('AC-11: karta zawodów — „Szczegóły zawodów”, cena, wolne miejsca i „Kup wejściówkę”, bez linku zawodów', async ({ page }) => {
+    const a = await competition(SEED.competitionA);
+    await seatsLeft(page, 12);
+    await page.goto('/');
+    const item = card(page, a.name);
+    await expect(item.getByRole('link', { name: /Szczegóły zawodów/ })).toBeVisible();
+    await expect(item).toContainText('Wejściówka: 150,00 zł');
+    await expect(item).toContainText('Wolne miejsca: 12');
+    await expect(item.getByRole('link', { name: /Kup wejściówkę/ })).toHaveAttribute('href', `/oferta/zamowienie/?competition=${SEED.competitionA}`);
+    await expect(item.locator('a[href="https://example.com/zawody"]')).toHaveCount(0);
+  });
+
+  test('AC-14: brak wolnych miejsc — „Wyprzedane” zamiast przycisku na stronie i karcie', async ({ page }) => {
+    const a = await competition(SEED.competitionA);
+    await seatsLeft(page, 0);
+    await page.goto(`/zawody/${a.slug}/`);
+    await expect(page.getByText('Wyprzedane', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Kup wejściówkę' })).toBeHidden();
+    await expect(page.locator('.competition-header').getByRole('status')).toHaveText('');
+
+    await page.goto('/');
+    const item = card(page, a.name);
+    await expect(item.getByRole('button', { name: 'Wyprzedane' })).toBeDisabled();
+    await expect(item.getByRole('link', { name: /Kup wejściówkę/ })).toBeHidden();
+  });
+
+  test('AC-15: po ostatnim dniu zawodów — „Sprzedaż zakończona.”, bez przycisku', async ({ page }) => {
+    const past = await competition(SEED.competitionPast);
+    await page.goto(`/zawody/${past.slug}/`);
+    await expect(page.getByText('Sprzedaż zakończona.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Kup wejściówkę' })).toBeHidden();
+  });
+
+  test('AC-9: telefon 320 px — blok wejściówki bez poziomego przewijania, przycisk ≥ 48 px', async ({ page }) => {
+    const a = await competition(SEED.competitionA);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/zawody/${a.slug}/`);
+    const buy = page.getByRole('link', { name: 'Kup wejściówkę' });
+    expect((await buy.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});
+
 test.describe('podgląd w panelu', () => {
   test('AC-24: „Podgląd” szkicu pokazuje stronę zawodów z paskiem podglądu', async ({ page }) => {
     await signIn(page, 'admin');
@@ -167,5 +257,9 @@ test.describe('podgląd w panelu', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zawody przykładowe A');
     await expect(page.locator('table.schedule-day')).toHaveCount(2);
     await expect(page.getByText('Podgląd — zawody nie są opublikowane')).toBeHidden();
+    // SPEC-018 AC-9, AC-10: podgląd pokazuje wejściówkę i link jak strona publiczna
+    await expect(page.locator('[data-ticket-price]')).toHaveText('150,00 zł');
+    await expect(page.getByRole('link', { name: 'Kup wejściówkę' })).toHaveAttribute('href', `/oferta/zamowienie/?competition=${SEED.competitionA}`);
+    await expect(page.getByRole('link', { name: /Więcej informacji/ })).toHaveAttribute('href', 'https://example.com/zawody');
   });
 });

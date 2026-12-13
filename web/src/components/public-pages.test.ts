@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CalendarEntry } from '../lib/calendar';
-import { eventEntry, toCompetitionView, type CompetitionRow, type EventRow } from '../lib/competition-page';
+import { competitionEntry, eventEntry, toCompetitionView, type CompetitionRow, type EventRow } from '../lib/competition-page';
 import CalendarCard from './CalendarCard.astro';
 import CompetitionDetails from './CompetitionDetails.astro';
 
@@ -151,6 +151,64 @@ describe('karta wydarzenia płatnego (SPEC-003)', () => {
   });
 });
 
+describe('karta zawodów z wejściówką (SPEC-018)', () => {
+  const competitionRow: CompetitionRow = {
+    id: 'c9',
+    slug: '2027-06-14-puchar',
+    name: 'Puchar',
+    starts_on: '2027-06-14',
+    ends_on: '2027-06-15',
+    description: null,
+    matchbook_path: null,
+    status: 'published',
+    ticket_price: 15000,
+    capacity: 12,
+    external_url: 'https://example.com/zawody',
+    discipline: { name: 'Dyscyplina X' },
+    rulebook: null,
+    schedule_items: [],
+  };
+
+  it('AC-11: „Szczegóły zawodów”, „Wejściówka: 150,00 zł” i „Kup wejściówkę” → /oferta/zamowienie/?competition=<id>', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { entry: competitionEntry(competitionRow) } });
+    expect(html).toMatch(/href="\/zawody\/2027-06-14-puchar\/"[^>]*>\s*Szczegóły zawodów/);
+    expect(html).toContain('Wejściówka: 150,00');
+    expect(html).toMatch(/href="\/oferta\/zamowienie\/\?competition=c9"[^>]*>\s*Kup wejściówkę/);
+    // wolne miejsca pobiera przeglądarka (competition_seats_left), nie build
+    expect(html).toContain('data-ticket-competition="c9"');
+    expect(html).not.toContain('data-ticket-event');
+    expect(html).toContain('data-ticket-capacity="true"');
+    expect(html).toContain('data-ticket-last-day="2027-06-15"');
+    expect(html).not.toContain('Wolne miejsca');
+  });
+
+  it('AC-11: link zawodów nie jest pokazywany na karcie (jest na stronie zawodów)', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { entry: competitionEntry(competitionRow) } });
+    expect(html).not.toContain('example.com');
+    expect(html).not.toContain('Szczegóły u organizatora');
+    expect(html).not.toContain('Więcej informacji');
+  });
+
+  it('AC-14 AC-15: „Wyprzedane” i „Sprzedaż zakończona.” ukryte do sprawdzenia w przeglądarce', async () => {
+    const html = await container.renderToString(CalendarCard, { props: { entry: competitionEntry(competitionRow) } });
+    expect(html).toMatch(/<button[^>]*disabled[^>]*data-ticket-sold-out[^>]*hidden[^>]*>Wyprzedane/);
+    expect(html).toMatch(/<p[^>]*data-ticket-closed[^>]*hidden[^>]*>Sprzedaż zakończona\./);
+  });
+
+  it('AC-11: bez limitu nie pobiera miejsc; bez ceny (szkic) — bez wejściówki', async () => {
+    const unlimited = await container.renderToString(CalendarCard, {
+      props: { entry: competitionEntry({ ...competitionRow, capacity: null }) },
+    });
+    expect(unlimited).toContain('Kup wejściówkę');
+    expect(unlimited).not.toContain('data-ticket-capacity');
+    const draft = await container.renderToString(CalendarCard, {
+      props: { entry: competitionEntry({ ...competitionRow, ticket_price: null, status: 'draft' }) },
+    });
+    expect(draft).not.toContain('Kup wejściówkę');
+    expect(draft).not.toContain('data-ticket-competition');
+  });
+});
+
 const eventRow: EventRow = {
   id: 'e3',
   name: 'Szkolenie',
@@ -209,5 +267,81 @@ describe('strona zawodów', () => {
     expect(html).toMatch(/<a[^>]*data-matchbook[^>]*hidden/);
     expect(html).toMatch(/<p[^>]*data-matchbook-soon(?![^>]*hidden)[^>]*>Matchbook wkrótce/);
     expect(html).toMatch(/<p[^>]*data-schedule-soon(?![^>]*hidden)[^>]*>Harmonogram wkrótce/);
+  });
+});
+
+describe('strona zawodów — wejściówka (SPEC-018)', () => {
+  // Daty daleko w przyszłości / przeszłości — stan sprzedaży z chwili budowania nie zależy od dnia uruchomienia testu.
+  const ticketRow: CompetitionRow = {
+    ...row,
+    starts_on: '2999-06-14',
+    ends_on: '2999-06-15',
+    schedule_items: [],
+    ticket_price: 15000,
+    capacity: 12,
+    external_url: null,
+  };
+  const render = (fields: Partial<CompetitionRow> = {}) =>
+    container.renderToString(CompetitionDetails, { props: { view: toCompetitionView({ ...ticketRow, ...fields }, publicUrl) } });
+  const header = (html: string) => html.split('</header>')[0];
+
+  it('AC-9: „Wejściówka” z ceną pod „Termin” i „Dyscyplina”, primary „Kup wejściówkę” → ?competition=<id>', async () => {
+    const html = header(await render());
+    const order = ['Termin', 'Dyscyplina', 'Wejściówka', '150,00', 'Kup wejściówkę'].map((text) => html.indexOf(text));
+    expect(order.every((index, i) => index > (order[i - 1] ?? -1))).toBe(true);
+    expect(html).toMatch(/<dd class="competition-price"[^>]*>150,00\s*zł<\/dd>/);
+    expect(html).toMatch(/<a class="button button-primary button-lg" href="\/oferta\/zamowienie\/\?competition=c1"[^>]*>\s*Kup wejściówkę/);
+    expect(html.match(/button-primary/g)).toHaveLength(1);
+  });
+
+  it('AC-9: „Regulamin (PDF)” i „Matchbook (PDF)” — przyciski drugorzędne', async () => {
+    const html = await render();
+    expect(html).toMatch(/<a class="button" data-rulebook[^>]*>Regulamin \(PDF\)/);
+    expect(html).toMatch(/<a class="button" data-matchbook[^>]*>Matchbook \(PDF\)/);
+  });
+
+  it('AC-9: wolne miejsca pobiera przeglądarka — pusty `role="status"`, bez liczby przy budowaniu', async () => {
+    const html = await render();
+    expect(html).toMatch(/<p class="competition-seats" role="status" data-ticket-seats="live"[^>]*><\/p>/);
+    expect(html).toContain('data-ticket-competition="c1"');
+    expect(html).toContain('data-ticket-last-day="2999-06-15"');
+    expect(html).toContain('data-ticket-capacity="true"');
+    expect(html).not.toContain('Wolne miejsca');
+    expect(await render({ capacity: null })).not.toContain('data-ticket-capacity');
+  });
+
+  it('AC-14: „Wyprzedane” jako tekst, ukryte do sprawdzenia w przeglądarce', async () => {
+    const html = await render();
+    expect(html).toMatch(/<p class="competition-ticket-state" data-ticket-sold-out hidden[^>]*>Wyprzedane<\/p>/);
+  });
+
+  it('AC-15: po ostatnim dniu zawodów — „Sprzedaż zakończona.” bez przycisku (już przy budowaniu)', async () => {
+    const open = await render();
+    expect(open).toMatch(/<p class="competition-ticket-state" data-ticket-closed hidden[^>]*>Sprzedaż zakończona\./);
+    const past = await render({ starts_on: '2000-06-14', ends_on: null });
+    expect(past).toMatch(/<a[^>]*data-ticket-buy[^>]*hidden/);
+    expect(past).toMatch(/<p class="competition-ticket-state" data-ticket-closed(?![^>]*hidden)[^>]*>Sprzedaż zakończona\./);
+    expect(past).toContain('data-ticket-last-day="2000-06-14"');
+  });
+
+  it('AC-10: link — „Więcej informacji” w rzędzie dokumentów, nowa karta z informacją dla czytników', async () => {
+    const html = await render({ external_url: 'https://example.com/zawody?a=1&b=2' });
+    const documents = html.split('competition-documents')[1].split('</div>')[0];
+    expect(documents).toMatch(
+      /<a class="button" href="https:\/\/example.com\/zawody\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer" data-more-info[^>]*>\s*Więcej informacji<span class="visually-hidden"> \(otwiera się w nowej karcie\)<\/span>/,
+    );
+  });
+
+  it('AC-10: bez linku (lub z adresem innym niż http/https) — przycisku nie ma, bez tekstu zastępczego', async () => {
+    for (const html of [await render(), await render({ external_url: 'javascript:alert(1)' })]) {
+      expect(html).toMatch(/<a class="button" target="_blank" rel="noopener noreferrer" data-more-info hidden/);
+      expect(html).not.toContain('javascript:');
+    }
+  });
+
+  it('AC-9: bez ceny (szkic) — bez bloku „Wejściówka” i przycisku zakupu', async () => {
+    const html = await render({ ticket_price: null, status: 'draft' });
+    expect(html).toMatch(/<div data-ticket-price-fact hidden/);
+    expect(html).toMatch(/<div class="competition-ticket"[^>]*hidden/);
   });
 });

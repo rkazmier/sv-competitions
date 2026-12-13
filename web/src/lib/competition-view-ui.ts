@@ -4,7 +4,10 @@
  */
 import { t } from '../i18n';
 import { COMPETITION_PAGE_COLUMNS, toCompetitionView, type CompetitionRow, type CompetitionView } from './competition-page';
+import { updateTicket } from './event-tickets-ui';
+import { competitionOrderPath } from './offer';
 import { requireAdmin, showLoadError } from './panel';
+import { formatPrice } from './products';
 import { STORAGE_BUCKET } from './rulebooks';
 
 function query<T extends Element>(root: ParentNode, selector: string): T {
@@ -19,6 +22,24 @@ function setLink(link: HTMLAnchorElement, soon: HTMLElement, url: string | null)
   soon.hidden = Boolean(url);
 }
 
+/** SPEC-018 AC-9, AC-10: cena, „Kup wejściówkę” i „Więcej informacji”; stan sprzedaży i miejsca — `updateTicket`. */
+function renderTicket(root: HTMLElement, view: CompetitionView): void {
+  query<HTMLElement>(root, '[data-ticket-price-fact]').hidden = !view.ticketPrice;
+  query<HTMLElement>(root, '[data-ticket-price]').textContent = view.ticketPrice ? formatPrice(view.ticketPrice) : '';
+  const ticket = query<HTMLElement>(root, '[data-competition-ticket]');
+  ticket.hidden = !view.ticketPrice;
+  ticket.dataset.ticketCompetition = view.id;
+  ticket.dataset.ticketLastDay = view.lastDay;
+  if (view.capacity) ticket.dataset.ticketCapacity = 'true';
+  else delete ticket.dataset.ticketCapacity;
+  query<HTMLAnchorElement>(ticket, '[data-ticket-buy]').href = competitionOrderPath(view.id);
+  if (view.ticketPrice) void updateTicket(ticket);
+
+  const moreInfo = query<HTMLAnchorElement>(root, '[data-more-info]');
+  if (view.externalUrl) moreInfo.href = view.externalUrl;
+  moreInfo.hidden = !view.externalUrl;
+}
+
 /** Wypełnia pusty CompetitionDetails danymi widoku. */
 export function renderCompetitionView(root: HTMLElement, view: CompetitionView): void {
   query<HTMLElement>(root, '[data-name]').textContent = view.name;
@@ -26,6 +47,7 @@ export function renderCompetitionView(root: HTMLElement, view: CompetitionView):
   query<HTMLElement>(root, '[data-discipline]').textContent = view.discipline;
   setLink(query(root, '[data-rulebook]'), query(root, '[data-rulebook-soon]'), view.rulebookUrl);
   setLink(query(root, '[data-matchbook]'), query(root, '[data-matchbook-soon]'), view.matchbookUrl);
+  renderTicket(root, view);
 
   query<HTMLElement>(root, '[data-description]').replaceChildren(
     ...view.paragraphs.map((text) => Object.assign(document.createElement('p'), { textContent: text })),

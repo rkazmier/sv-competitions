@@ -3,9 +3,16 @@
  * Strona zawodów (SPEC-001 AC-38, AC-39): nazwa, termin, dyscyplina, regulamin i matchbook (PDF), opis, harmonogram.
  * Wspólny komponent strony statycznej `/zawody/<slug>/` (z `view`) i podglądu w panelu (AC-24, bez `view`):
  * podgląd wypełnia te same elementy w przeglądarce (lib/competition-view-ui.ts), tylko przez `textContent`.
+ *
+ * SPEC-018 AC-9, AC-10, AC-14, AC-15: „Wejściówka” z ceną pod terminem i dyscypliną, przycisk główny „Kup wejściówkę”
+ * (regulamin i matchbook — drugorzędne), wolne miejsca w `role="status"` pobierane w przeglądarce, „Wyprzedane” /
+ * „Sprzedaż zakończona.” zamiast przycisku; „Więcej informacji” (link zawodów) w nowej karcie.
  */
 import { t } from '../i18n';
+import { todayInWarsaw } from '../lib/calendar';
 import type { CompetitionView } from '../lib/competition-page';
+import { competitionOrderPath, ticketSale } from '../lib/offer';
+import { formatPrice } from '../lib/products';
 import ScheduleDayTable from './ScheduleDayTable.astro';
 
 interface Props {
@@ -13,6 +20,10 @@ interface Props {
 }
 
 const { view } = Astro.props;
+// SPEC-018 AC-9, AC-14, AC-15: stan sprzedaży z chwili budowania (minione zawody bez przycisku także bez JS);
+// wolne miejsca i „Wyprzedane” ustawia przeglądarka (lib/event-tickets-ui.ts), która też ponownie liczy „Sprzedaż zakończona.”.
+const ticketPrice = view?.ticketPrice ?? null;
+const closed = view ? ticketSale(view.lastDay, todayInWarsaw(), null) === 'closed' : false;
 ---
 <article class="competition-page" data-competition-page hidden={!view}>
   <header class="competition-header">
@@ -27,12 +38,37 @@ const { view } = Astro.props;
         <dt>{t('competitionPage.disciplineLabel')}</dt>
         <dd data-discipline>{view?.discipline}</dd>
       </div>
+      <div data-ticket-price-fact hidden={!ticketPrice}>
+        <dt>{t('competitionPage.ticketLabel')}</dt>
+        <dd class="competition-price" data-ticket-price>{ticketPrice && formatPrice(ticketPrice)}</dd>
+      </div>
     </dl>
+    <div
+      class="competition-ticket"
+      data-competition-ticket
+      data-ticket-competition={view?.id}
+      data-ticket-last-day={view?.lastDay}
+      data-ticket-capacity={view?.capacity ? 'true' : undefined}
+      hidden={!ticketPrice}
+    >
+      <a class="button button-primary button-lg" href={view ? competitionOrderPath(view.id) : undefined} data-ticket-buy hidden={closed}>
+        {t('calendarCard.buyTicket')}
+      </a>
+      <p class="competition-ticket-state" data-ticket-sold-out hidden>{t('calendarCard.soldOut')}</p>
+      <p class="competition-ticket-state" data-ticket-closed hidden={!closed}>{t('calendarCard.salesClosed')}</p>
+      <p class="competition-seats" role="status" data-ticket-seats="live"></p>
+    </div>
     <div class="button-row competition-documents">
-      <a class="button button-primary" data-rulebook href={view?.rulebookUrl ?? undefined} hidden={!view?.rulebookUrl}>{t('competitionPage.rulebook')}</a>
+      <a class="button" data-rulebook href={view?.rulebookUrl ?? undefined} hidden={!view?.rulebookUrl}>{t('competitionPage.rulebook')}</a>
       <p class="soon" data-rulebook-soon hidden={!view || Boolean(view.rulebookUrl)}>{t('competitionPage.rulebookSoon')}</p>
       <a class="button" data-matchbook href={view?.matchbookUrl ?? undefined} hidden={!view?.matchbookUrl}>{t('competitionPage.matchbook')}</a>
       <p class="soon" data-matchbook-soon hidden={!view || Boolean(view.matchbookUrl)}>{t('competitionPage.matchbookSoon')}</p>
+      <a class="button" href={view?.externalUrl ?? undefined} target="_blank" rel="noopener noreferrer" data-more-info hidden={!view?.externalUrl}>
+        {t('competitionPage.moreInfo')}<span class="visually-hidden"> {t('calendarCard.newTab')}</span>
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"></path>
+        </svg>
+      </a>
     </div>
   </header>
 
@@ -99,8 +135,40 @@ const { view } = Astro.props;
     font-weight: var(--font-weight-strong);
   }
 
+  /* SPEC-018 AC-9: cena Mono; pod nią „Kup wejściówkę” (jedyny przycisk główny strony) i wiersz wolnych miejsc */
+  .competition-price {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .competition-ticket {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+  }
+
+  .competition-ticket-state {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target-lg);
+    font-weight: var(--font-weight-strong);
+  }
+
+  /* Wysokość wiersza zarezerwowana od początku — liczba miejsc pojawia się bez skoku układu */
+  .competition-seats {
+    min-height: calc(var(--text-sm) * var(--leading-normal));
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
   .competition-documents {
     align-items: center;
+  }
+
+  .competition-documents svg {
+    flex: none;
   }
 
   .competition-page .soon {
