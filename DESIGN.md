@@ -200,9 +200,6 @@ components:
   eyebrow:
     textColor: "{colors.brass-text}"
     typography: "{typography.eyebrow}"
-  section-number:
-    textColor: "{colors.brass-text}"
-    typography: "{typography.eyebrow}"
   calendar-row:
     backgroundColor: "{colors.surface}"
     borderColor: "{colors.border-strong}"
@@ -272,7 +269,7 @@ Kontekst użycia, który decyduje o wszystkim:
 - `{colors.tag-text}` — tekst tagu na `{colors.surface-alt}`.
 - `{colors.accent}` / `{colors.accent-hover}` — przycisk główny, wybrana pigułka i radio-karta; linki mają kolor `{colors.accent}` i są **zawsze podkreślone** (kolor jak tekst, więc podkreślenie jest nośnikiem informacji).
 - `{colors.on-accent}` — tekst na `{colors.accent}` / `{colors.accent-hover}`.
-- `{colors.brass-text}` — mosiądz jako tekst **tylko na jasnym**: eyebrow, numer sekcji („01 — Kalendarz strzelnicy”).
+- `{colors.brass-text}` — mosiądz jako tekst **tylko na jasnym**: eyebrow.
 - `{colors.danger}` — błędy walidacji (tekst pogrubiony + obramowanie pola z `aria-invalid="true"`).
 
 ### Powierzchnie i tekst na ciemnym
@@ -393,14 +390,13 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - `.chip` — filtr kategorii: `<button aria-pressed>`, `{rounded.pill}`, linia `{colors.border-strong}`, min. 44 px; wybrany (`aria-pressed="true"`): `{colors.accent}` + `{colors.on-accent}`. Rząd pigułek na telefonie przewija się poziomo w swoim kontenerze (`scroll-snap`), filtry ukryte bez JavaScriptu.
 - `.chip-row` — kontener pigułek (`flex`, przewijanie poziome w kontenerze, `scroll-snap`).
 - `.eyebrow` — Mono, wersaliki, `--tracking-wide`; na jasnym `{colors.brass-text}`, na ciemnym `{colors.on-dark-label}`, a z `.eyebrow-highlight` — `{colors.highlight}`.
-- `.section-number` — „01 — Kalendarz strzelnicy”: Mono, `{colors.brass-text}`, nad H2 sekcji.
 - Stan pusty: zdanie w `{colors.text-muted}` mówiące, co będzie i co zrobić („Brak zaplanowanych wydarzeń. Zajrzyj wkrótce.”) — nigdy pusta lista bez komunikatu.
 
 ### Strona główna (SPEC-014 §6.7)
 - `HomeHero` — `{colors.dark}` + `.on-dark`, poziomice terenu w tle (inline SVG `aria-hidden`, linie `{colors.line-dark}`, ucięte do hero). Eyebrow `.eyebrow-highlight`, H1 `--text-display` (interlinia `--leading-display`, `overflow-wrap: anywhere`) z końcówką w `{colors.highlight}` (`.brass`), lead `{colors.on-dark-muted}` `--text-lg` maks. 34rem, `.button-row` z primary (mosiądz) i `.button`. Strzałka „→” po tekście przycisku w `<span aria-hidden="true">`. Od 48rem hero wchodzi pod przyklejony nagłówek (`margin-top: -var(--header-height)` + taki sam `padding-top`); na telefonie nagłówek `dark` jest nieprzezroczysty (`{colors.dark}`) i stoi nad hero — ta sama powierzchnia.
 - Karta „Najbliższe zawody” — `--color-glass-dark` + `backdrop-filter: blur(10px)` (bez wsparcia: `{colors.gunmetal}`), linia `{colors.line-dark}`, `{rounded.lg}`, `Reticle` w prawym górnym rogu. Eyebrow-nagłówek (`h2.eyebrow`), nazwa `h3` `--text-h3` (maks. 3 linie), `.tag` dyscypliny, `<dl>` „Data” / „Start” (etykiety Mono `{colors.on-dark-label}`, wartości Mono `{colors.on-dark}`, linie `{colors.line-dark}` nad i pod; bez „Start” — jedna kolumna), primary „Szczegóły zawodów →”. Pusty stan: ta sama karta z jednym zdaniem `{colors.on-dark-muted}`. Telefon: pod tekstem hero; od 60rem po prawej (`1.3fr 1fr`).
 - `DistanceRuler` — pasmo `{colors.dark}` pod hero, linia i podziałki co 100 m `{colors.line-dark-strong}`, opisy Mono `--text-eyebrow` `{colors.on-dark-label}` (co 200 m; < 30rem tylko 0 / 500 / 1000 m), ostatnia podziałka i opis `{colors.highlight}`. Cała `aria-hidden`; ukryta przy druku.
-- Kalendarz (`#kalendarz`, jasny `{colors.bg}`) — `.section-number` „01 — Kalendarz strzelnicy” nad H2 „Kalendarz” (`--text-h2-display`, interlinia 1.0). Pod nim filtry: `.chip-row` w `role="group"` z `aria-label` („Wszystkie”, „Zawody Steel Valley”, kategorie wydarzeń alfabetycznie), ukryte (`hidden`) do uruchomienia skryptu — bez JS pełna lista. Wynik filtra w `role="status"` (`{colors.text-muted}`, `--text-sm`: „Pokazano 3 wpisy.”); brak wyników — „Brak wpisów w tej kategorii.” + `.button` „Pokaż wszystkie” (fokus wraca na „Wszystkie”). Miesiące bez widocznych wpisów znikają. Miesiąc: H3 + jedna `.card` (`ul`, padding 0) z wierszami.
+- Kalendarz (`#kalendarz`, jasny `{colors.bg}`) — H2 „Kalendarz” jako pierwszy element sekcji, bez numeru sekcji (SPEC-017) (`--text-h2-display`, interlinia 1.0). Pod nim filtry: `.chip-row` w `role="group"` z `aria-label` („Wszystkie”, „Zawody Steel Valley”, kategorie wydarzeń alfabetycznie), ukryte (`hidden`) do uruchomienia skryptu — bez JS pełna lista. Wynik filtra w `role="status"` (`{colors.text-muted}`, `--text-sm`: „Pokazano 3 wpisy.”); brak wyników — „Brak wpisów w tej kategorii.” + `.button` „Pokaż wszystkie” (fokus wraca na „Wszystkie”). Miesiące bez widocznych wpisów znikają. Miesiąc: H3 + jedna `.card` (`ul`, padding 0) z wierszami.
 - Wiersz kalendarza (`CalendarCard`, `calendar-row`) — siatka: telefon `data | treść`, przycisk pod treścią (w kolumnie treści); od 60rem `data | treść | przycisk` (przycisk wyrównany do prawej). Wiersze oddziela linia `{colors.border-strong}` (tylko między widocznymi). Data: dzień `--text-date-day` (40 px) JetBrains Mono 500 `{colors.text}`, pod nim `.eyebrow` „cze · pon.” (`Intl`, `{colors.brass-text}`) — blok `aria-hidden`, bo pełny termin jest w mecie (`<time>`, Mono `--text-sm` `{colors.text-muted}`). Treść: `.tag-brand` „Zawody Steel Valley” albo `.tag` z kategorią (+ `.tag` „Odwołane” w `{colors.danger}`), nazwa `h4` w stylu `--text-h3`, dyscyplina/opis `{colors.text-muted}`. Przyciski w wierszach to `.button` (drugorzędne) — w sekcji z wieloma wierszami nie ma jednego przycisku głównego. Wariant `standalone` (podgląd w panelu): wiersz sam ma tło, linię `{colors.border}` i `{rounded.lg}` karty. Wzorzec: lista wydarzeń w stylu agendy (Linear — wiersze oddzielone linią zamiast osobnych kart).
 - `RangeStatusBar` — `<section aria-label>` na `{colors.gunmetal}` z liniami `{colors.line-dark}`, `<dl>`: telefon 1 kolumna (linie między pozycjami), od 48rem 4 kolumny (linie pionowe). Etykiety jak eyebrow (`{colors.on-dark-label}`), wartości `{colors.on-dark}`. „Dziś” uzupełnia skrypt (`aria-live="polite"`): kropka `{colors.open}` + „Otwarte · 09:00–18:00” / „Zamknięte” / „ — <nazwa blokady>” (link); bez JS i przy błędzie — link „Godziny otwarcia”. Linki min. 44 px.
 
@@ -414,7 +410,7 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - `.sticky-bar` — przyklejony dolny pasek na telefonie (Oferta): `position: sticky; bottom: 0`, tło `{colors.surface}`, linia u góry `{colors.border}`, padding + `env(safe-area-inset-bottom)`. Stoi w treści zaraz po grupie wyboru (kolejność Tab: grupa → przycisk paska) i rezerwuje w niej własną wysokość — przykleja się do dołu ekranu, dopóki grupa jest widoczna, a na końcu strony leży nad dalszą treścią i stopką, niczego nie zasłaniając. Widoczny pasek ustawia `scroll-padding-bottom` (nie zasłania fokusu). Przy `max-height: 30rem` przestaje być przyklejony. Ukryty, dopóki nic nie wybrano. Na telefonie wychodzi poza padding `.container` (pełna szerokość ekranu).
 
 ### Oferta (SPEC-014 §6.9)
-- Nagłówek: `.section-number` „02 — Oferta” nad H1 w stylu `--text-h2-display`.
+- Nagłówek: H1 w stylu `--text-h2-display`, bez numeru sekcji (SPEC-017).
 - Desktop (≥ 60rem) — trzy karty w jednym rzędzie (`repeat(3, minmax(0, 1fr))`): „Wejście jednorazowe” (`.card`, przyciski `.button` „Kup wejście”), „Karnet” (`.card-dark.on-dark` z `Reticle` 3rem w prawym górnym rogu, ceny `{colors.brass-light}`, primary mosiądz „Kup karnet”), „Wejściówki” (`.card`, zdanie + `.button` „Zobacz kalendarz” do `/#kalendarz`). Kilka produktów w karcie — wiersze `h3` + cena Mono `--text-h3` + opis/informacje + przycisk, oddzielone linią `{colors.border-strong}` (na ciemnej `{colors.line-dark}`). Brak produktów — stan pusty w karcie.
 - Telefon (< 60rem) — zamiast kart `fieldset` „Wybierz produkt” z `.radio-card` (nazwa 600, jedna linia opisu `{colors.text-muted}` `--text-sm` z wielokropkiem, cena Mono po prawej), żadna nie jest zaznaczona; pod grupą `.sticky-bar` z primary „Przejdź do płatności · 120,00 zł”, a pod nim zdanie o wejściówkach z linkiem do kalendarza. Wzorzec: Stripe (wybór planu + pasek akcji).
 - Godziny otwarcia (`#godziny`) pod ofertą; od 60rem w `.card`-owym obramowaniu.
