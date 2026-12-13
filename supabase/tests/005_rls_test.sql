@@ -19,10 +19,10 @@ insert into public.event_categories (id, name) values ('00000000-0000-0000-0000-
 insert into public.rulebooks (id, title, file_path, file_size) values
   ('00000000-0000-0000-0000-00000000b001', 'Używany', 'rulebooks/used.pdf', 1000),
   ('00000000-0000-0000-0000-00000000b002', 'Nieużywany', 'rulebooks/unused.pdf', 1000);
-insert into public.competitions (id, name, discipline_id, starts_on, rulebook_id, status) values
+insert into public.competitions (id, name, discipline_id, starts_on, rulebook_id, status, ticket_price) values
   ('00000000-0000-0000-0000-00000000c001', 'Opublikowane', '00000000-0000-0000-0000-00000000d001', '2027-06-14',
-   '00000000-0000-0000-0000-00000000b001', 'published'),
-  ('00000000-0000-0000-0000-00000000c002', 'Szkic', '00000000-0000-0000-0000-00000000d001', '2027-06-14', null, 'draft');
+   '00000000-0000-0000-0000-00000000b001', 'published', 5000),
+  ('00000000-0000-0000-0000-00000000c002', 'Szkic', '00000000-0000-0000-0000-00000000d001', '2027-06-14', null, 'draft', null);
 insert into public.schedule_items (competition_id, day, description) values
   ('00000000-0000-0000-0000-00000000c001', '2027-06-14', 'Rejestracja'),
   ('00000000-0000-0000-0000-00000000c002', '2027-06-14', 'Rejestracja');

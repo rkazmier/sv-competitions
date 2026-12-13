@@ -253,7 +253,7 @@ test.describe('organizator', () => {
       .insert({ title: unique('Reg P'), file_path: `rulebooks/${crypto.randomUUID()}.pdf`, file_size: 10 })
       .select('id')
       .single();
-    const { id } = await seedCompetition({ rulebook_id: rulebook!.id, status: 'published' });
+    const { id } = await seedCompetition({ rulebook_id: rulebook!.id, status: 'published', ticket_price: 5000 });
     await page.goto(editUrl(id));
     await expect(page.getByText('Opublikowanych zawodów nie można usunąć — najpierw cofnij publikację.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Usuń zawody' })).toBeHidden();

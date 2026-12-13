@@ -24,9 +24,9 @@ insert into public.calendar_events (id, name, category_id, starts_on, ends_on, s
 insert into public.calendar_events (id, name, category_id, starts_on, ends_on, status, external_url, blocks_passes) values
   ('00000000-0000-0000-0000-0000000370e2', 'Wyjazd B', '00000000-0000-0000-0000-0000000370e0',
    public.range_today() + 3, null, 'published', 'https://example.test', false);
-insert into public.competitions (id, name, discipline_id, starts_on, ends_on, rulebook_id, status) values
+insert into public.competitions (id, name, discipline_id, starts_on, ends_on, rulebook_id, status, ticket_price) values
   ('00000000-0000-0000-0000-0000000370c9', 'Zawody B', '00000000-0000-0000-0000-0000000370d0',
-   public.range_today() + 1, public.range_today() + 2, '00000000-0000-0000-0000-0000000370a9', 'published');
+   public.range_today() + 1, public.range_today() + 2, '00000000-0000-0000-0000-0000000370a9', 'published', 5000);
 
 create temp table t (name text primary key, id uuid);
 grant all on t to public;

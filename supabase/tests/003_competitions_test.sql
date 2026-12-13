@@ -21,8 +21,8 @@ select throws_ok(
 
 -- AC-26
 select throws_ok(
-  $$insert into public.competitions (name, discipline_id, starts_on, status)
-    values ('X', '00000000-0000-0000-0000-00000000d001', '2027-06-14', 'published')$$,
+  $$insert into public.competitions (name, discipline_id, starts_on, status, ticket_price)
+    values ('X', '00000000-0000-0000-0000-00000000d001', '2027-06-14', 'published', 5000)$$,
   '23514', null,
   'AC-26: opublikowane zawody bez regulaminu są odrzucane'
 );
@@ -47,7 +47,7 @@ select is(
   '2027-06-14-puchar-zimowy', 'AC-28: slug szkicu przeliczany przy zapisie'
 );
 
-update public.competitions set status = 'published', rulebook_id = '00000000-0000-0000-0000-00000000b001'
+update public.competitions set status = 'published', rulebook_id = '00000000-0000-0000-0000-00000000b001', ticket_price = 5000
   where id = '00000000-0000-0000-0000-00000000c001';
 select isnt(
   (select published_at from public.competitions where id = '00000000-0000-0000-0000-00000000c001'), null,
@@ -89,7 +89,7 @@ select throws_ok(
 );
 
 -- AC-23
-update public.competitions set status = 'published', rulebook_id = '00000000-0000-0000-0000-00000000b001'
+update public.competitions set status = 'published', rulebook_id = '00000000-0000-0000-0000-00000000b001', ticket_price = 5000
   where id = '00000000-0000-0000-0000-00000000c002';
 delete from public.competitions where id = '00000000-0000-0000-0000-00000000c002';
 select is(
