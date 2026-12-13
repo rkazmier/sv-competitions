@@ -581,6 +581,17 @@
   `admin_list_orders(…, p_competition_id)` — filtr „Produkt”. `cancel_order` i `revert_order_refund` bez zmian (działają na zamówieniu).
   Frontend: wartości pola wyboru `competition:<id>` obok `product:` / `event:` (`itemArgs` w `lib/on-site-sales.ts`); listy wejściówek
   w `/panel/sprzedaz/` i `/panel/zamowienia/przyznaj/` z wolnymi miejscami (`competition_seats_left` / `event_seats_left`).
+- Odwołanie zawodów — baza (SPEC-018 US-5, AC-25, AC-26, AC-29, #262, migracja `20261216100000_competition_cancel`):
+  `competitions.cancelled_at`, `cancel_reason` (3–200, publiczny), `cancelled_by` (niepubliczny). `cancel_competition(competition_id, reason)` —
+  jak `cancel_calendar_event` dla zamówień `competition_id` (adnotacja „Zwrot gotówki / na terminal — odwołanie zawodów”,
+  `audit_log` `competition_cancel` + `order_refund` z `reason: competition_cancel`, `email_outbox` `event_cancelled`).
+  `ticket_target` zwraca odwołanie zawodów, `ticket_target_cancelled(event_id, competition_id)` — wspólny warunek „cel odwołany” dla
+  `orders_reject_cancelled_event` (`competition_cancelled` / `event_cancelled`), `user_passes_cancelled_event`, `orders_after_paid_email`,
+  `cancel_order` („Ponów zwrot”), `event_refund_claim` i `invoke_event_refunds` (wspólna kolejka zwrotów Tpay obu rodzajów).
+  Wyzwalacz `competitions_cancel_guard` (flaga `app.competition_cancel`; odwołane — zmiana tylko `description`, `cancel_reason`, bez usuwania
+  i cofania publikacji; wyzerowanie FK przez `on delete set null` dozwolone). `range_blocked_on`, `range_blocked_between`,
+  `competition_seats_left` pomijają odwołane zawody. `admin_competition_refunds(competition_id)` — lista „Zwroty po odwołaniu”.
+  `mail_outbox_claim.cancel_reason` z wydarzenia albo zawodów. Edge Function `event-cancel`, e-mail i UI — #263.
 - Custom Access Token Hook `public.custom_access_token_hook` (claim `app_role` = `user` / `staff` / `admin`, tylko UI) — lokalnie włączony w `config.toml`,
   w projektach Supabase włączany ręcznie w panelu (Authentication → Hooks).
 
