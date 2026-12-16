@@ -2,6 +2,7 @@
 
 - Status: szkic (merge = zatwierdzenie, **także zatwierdzenie treści polityki z sekcji 12**)
 - Issue z pomysłem: #153
+- Zmieniona przez: SPEC-019 §12 (pkt 5, pkt 9, `privacy.body` — przycisk Google na stronach logowania i rejestracji)
 - Powiązane: #39 (teksty prawne), #154 (regulamin sprzedaży), SPEC-002 (klauzula), SPEC-003, SPEC-004, SPEC-005, SPEC-009
 - Zadania: #155, #156 (sekcja 11)
 

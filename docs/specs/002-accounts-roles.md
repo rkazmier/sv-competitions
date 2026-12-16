@@ -47,7 +47,7 @@ i ma stały kod QR, który obsługa skanuje na miejscu. Porządkujemy role: **u�
 ### US-1: Jako klient strzelnicy chcę założyć konto, aby kupować i szybko wchodzić na strzelnicę
 - **AC-1**: Given jestem na `/rejestracja/` When podaję e-mail, hasło (min. 8 znaków), zaznaczam „Zapoznałem(-am) się z informacją o przetwarzaniu danych osobowych” i klikam „Załóż konto” Then Supabase wysyła e-mail z potwierdzeniem, a ja widzę „Sprawdź skrzynkę e-mail i kliknij link, aby potwierdzić konto.”.
 - **AC-2**: Given formularz rejestracji When nie zaznaczę zgody informacyjnej Then przycisk „Załóż konto” jest nieaktywny; link „Informacja o przetwarzaniu danych” otwiera tekst klauzuli (dziś tekst zastępczy oznaczony „[TEKST DO UZUPEŁNIENIA]”).
-- **AC-3**: Given jestem na `/rejestracja/` lub `/logowanie/` When klikam „Kontynuuj z Google” Then loguję się przez Google; przy pierwszym logowaniu przed przejściem dalej widzę klauzulę i przycisk „Rozumiem” (zapis `privacy_notice_ack_at`).
+- **AC-3**: Given jestem na `/rejestracja/` lub `/logowanie/` When klikam „Kontynuuj z Google” (od SPEC-019: oficjalny przycisk Google Identity Services, logowanie przez ID token; przycisk strony z przekierowaniem tylko jako ścieżka awaryjna) Then loguję się przez Google; przy pierwszym logowaniu przed przejściem dalej widzę klauzulę i przycisk „Rozumiem” (zapis `privacy_notice_ack_at`).
 - **AC-4**: Given nowe konto (dowolną metodą) When powstaje wiersz w `auth.users` Then powstaje `profiles` z rolą `user`, losowym `qr_token` i pustymi danymi.
 - **AC-5**: Given jestem na `/logowanie/` When podaję e-mail i hasło Then trafiam do `/konto/` (użytkownik) lub do adresu, z którego przyszłam/przyszedłem (`?next=`, tylko ścieżki tej aplikacji). Złe dane → „Nieprawidłowy e-mail lub hasło.”; niepotwierdzony e-mail → „Potwierdź adres e-mail — link wysłaliśmy w wiadomości po rejestracji.” i przycisk „Wyślij link ponownie”.
 - **AC-6**: Given nie pamiętam hasła When klikam „Nie pamiętam hasła” i podaję e-mail Then widzę „Jeśli konto istnieje, wysłaliśmy link do zmiany hasła.” (bez ujawniania, czy konto istnieje); link prowadzi do `/logowanie/nowe-haslo/`.
@@ -134,8 +134,8 @@ Puste ciągi z formularza zapisujemy jako `null`.
 
 | Adres | Zawartość |
 | --- | --- |
-| `/rejestracja/` | E-mail, Hasło, Powtórz hasło, zgoda informacyjna, „Załóż konto”; „Kontynuuj z Google”; link „Masz konto? Zaloguj się” |
-| `/logowanie/` | E-mail, Hasło, „Zaloguj się”, „Kontynuuj z Google”, „Nie pamiętam hasła”, „Załóż konto” |
+| `/rejestracja/` | E-mail, Hasło, Powtórz hasło, zgoda informacyjna, „Załóż konto”; „Kontynuuj z Google” (przycisk GSI — SPEC-019); link „Masz konto? Zaloguj się” |
+| `/logowanie/` | E-mail, Hasło, „Zaloguj się”, „Kontynuuj z Google” (przycisk GSI — SPEC-019), „Nie pamiętam hasła”, „Załóż konto” |
 | `/logowanie/nowe-haslo/` | Nowe hasło, Powtórz hasło, „Zapisz hasło” |
 | `/konto/` | Blok braków lub status gotowości; kod QR z przyciskami; „Twoje dane” (podgląd) + „Edytuj dane”; „Wyloguj się”. Później: karnety, płatności, wejścia |
 | `/konto/dane/` | Formularz danych (AC-7) z podpowiedziami: „Numer decyzji i organ wydający znajdziesz w pozwoleniu na broń.”, „Adres zamieszkania jest potrzebny, jeśli nie masz pozwolenia na broń.” |
