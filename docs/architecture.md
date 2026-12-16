@@ -77,6 +77,8 @@
   zmiana dostawcy (hosting, e-mail, płatności) zmienia oba teksty i datę „Obowiązuje od”.
 - Konta (SPEC-002 AC-1…AC-6): `/rejestracja/`, `/logowanie/` (z „Nie pamiętam hasła”), `/logowanie/nowe-haslo/`, `/konto/`.
   Logika bez DOM w `src/lib/auth.ts` (`?next=` tylko ścieżki aplikacji, walidacja, mapowanie błędów Auth), wyspy w `src/lib/auth-ui.ts`.
+  Google na `/logowanie/` i `/rejestracja/`: przycisk Google Identity Services + `signInWithIdToken` z nonce (SPEC-019, ADR-0014;
+  `PUBLIC_GOOGLE_CLIENT_ID`), awaryjnie przekierowanie `signInWithOAuth`.
   Google i link potwierdzający wracają na `/konto/` — tam pierwsze logowanie bez `privacy_notice_ack_at` pokazuje klauzulę
   (`PrivacyNotice.astro`) z „Rozumiem”, potem przejście do `?next=`. Rejestracja e-mailem przekazuje `privacy_notice_ack: true`
   w metadanych konta, a wyzwalacz `handle_new_user` zapisuje czas potwierdzenia. Linki w e-mailach Auth niosą `token_hash`

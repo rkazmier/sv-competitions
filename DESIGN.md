@@ -372,6 +372,10 @@ Wzorce przeniesione z referencji awesome-design-md (tylko układ i zachowanie, b
 - Przycisk pozostaje aktywny do chwili wysłania; w trakcie żądania `disabled` + tekst z wielokropkiem („Zapisywanie…”).
 - Akcje → `<button>`, nawigacja → `<a>` (także gdy wygląda jak przycisk: `<a class="button">`).
 - W formularzu logowania/rejestracji przyciski alternatywne („Kontynuuj z Google”) mają tę samą szerokość co główny.
+- **Przycisk Google (SPEC-019, wyjątek)** — na `/logowanie/` i `/rejestracja/` oficjalny przycisk renderowany przez Google Identity Services
+  (`theme: 'outline'`, `size: 'large'`, `shape: 'rectangular'`, `text: 'continue_with'`, `locale: 'pl'`, logo po lewej). Wygląd (kolory, logo G,
+  font, wysokość 40 px) narzuca Google — nie stylujemy go ani nie podmieniamy logo. My ustalamy tylko szerokość (kolumna formularza,
+  200–400 px) i kontener o min. wysokości `{spacing.tap-target}` (bez przesunięć układu). Gdy GSI nie zadziała — zwykły `.button.button-block`.
 
 ### Formularze
 - `.field-label` nad polem (zawsze `<label for>`; placeholder nie zastępuje etykiety).
@@ -466,4 +470,5 @@ Wieniec z sześciu skręconych mosiężnych elementów (bruzdy gwintu) i dno poc
 - Nie usuwaj obrysu focus (`outline: none`) bez zamiennika.
 - Nie pisz `transition: all` — wymieniaj właściwości; animuj tylko `transform`/`opacity`/kolory i respektuj `prefers-reduced-motion` (bez animacji przy `reduce`).
 - Nie blokuj powiększania (`maximum-scale`, `user-scalable=no`) i wklejania do pól.
+- Nie stylizuj przycisku Google GSI CSS-em, nie rysuj własnego logo G i nie wczytuj skryptu Google poza `/logowanie/` i `/rejestracja/`.
 - Nie kopiuj identyfikacji innych marek z awesome-design-md — referencje służą tylko jako inspiracja wzorców (układ, zachowanie komponentu).
