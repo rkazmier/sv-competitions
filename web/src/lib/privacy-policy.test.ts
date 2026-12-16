@@ -65,7 +65,7 @@ describe('polityka prywatności (SPEC-011)', () => {
       'GitHub — hosting stron serwisu; przy każdym wyświetleniu strony otrzymuje adres IP i informacje o przeglądarce.',
       'Tpay (Krajowy Integrator Płatności S.A.) — w zakresie obsługi płatności i zwrotów',
       'Odrębni administratorzy, którzy przetwarzają dane na podstawie własnych zasad:',
-      'Serwis nie używa plików cookies ani narzędzi analitycznych i reklamowych.',
+      'Serwis nie zapisuje własnych plików cookies i nie używa narzędzi analitycznych ani reklamowych.',
       'Dane techniczne w logach serwera hostingu stron — według zasad GitHub.',
       'zaktualizujemy tę politykę i datę „Obowiązuje od”.',
     ]) {
@@ -95,7 +95,23 @@ describe('polityka prywatności (SPEC-011)', () => {
     );
   });
 
-  it('SPEC-013 §9, §12: „Obowiązuje od” = dzień włączenia inFakt (1 stycznia 2027, #201)', async () => {
+  it('SPEC-019 AC-15, AC-17 (§12.1): pkt 5 — zdanie o przycisku Google, link do polityki Google na końcu', () => {
+    const text = t('privacyPolicy.sections');
+    expect(text).toContain(
+      '- Google — w zakresie konta Google, jeśli logujesz się przez Google. Na stronach logowania i rejestracji wyświetlamy przycisk „Kontynuuj z Google” dostarczany przez Google; już przy otwarciu tych stron Google otrzymuje adres IP i informacje o przeglądarce i może odczytać swoje pliki cookies (np. aby pokazać, na które konto Google jesteś zalogowany). [Polityka prywatności Google](https://policies.google.com/privacy?hl=pl).',
+    );
+    expect(text.indexOf('przycisk „Kontynuuj z Google” dostarczany przez Google')).toBeLessThan(text.indexOf('## 6.'));
+  });
+
+  it('SPEC-019 AC-15, AC-17 (§12.2): pkt 9 — nowe pierwsze zdania, reszta akapitu bez zmian', () => {
+    const text = t('privacyPolicy.sections');
+    expect(text).toContain(
+      '## 9. Pliki cookies i pamięć przeglądarki\n\nSerwis nie zapisuje własnych plików cookies i nie używa narzędzi analitycznych ani reklamowych. Na stronach logowania i rejestracji przycisk „Kontynuuj z Google” ładowany jest z serwerów Google, który może przy tym odczytywać i zapisywać własne pliki cookies na zasadach opisanych w polityce prywatności Google. Na pozostałych stronach serwisu Google nie jest ładowany. Po zalogowaniu zapisujemy w pamięci Twojej przeglądarki (localStorage) dane sesji logowania',
+    );
+    expect(text).not.toContain('Serwis nie używa plików cookies');
+  });
+
+  it('SPEC-013 §9, §12, SPEC-019 AC-16: „Obowiązuje od” = dzień włączenia inFakt (1 stycznia 2027, #201) — późniejszy niż data PR-a, zostaje', async () => {
     expect(t('privacyPolicy.effectiveDate')).toBe('1 stycznia 2027');
     const html = await container.renderToString(PrivacyPolicyPage);
     expect(html).toContain('Obowiązuje od: 1 stycznia 2027');
