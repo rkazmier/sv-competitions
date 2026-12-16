@@ -24,7 +24,10 @@ import { t } from '../../i18n';
       </form>
 
       <p class="or">{t('auth.or')}</p>
-      <button type="button" class="button button-block" data-google>{t('auth.google')}</button>
+      <div class="google-slot" data-google-slot>
+        <div data-google-gsi></div>
+        <button type="button" class="button button-block" data-google hidden>{t('auth.google')}</button>
+      </div>
       <div class="button-row">
         <button type="button" class="button" data-forgot aria-expanded="false" aria-controls="reset">{t('auth.forgotPassword')}</button>
         <a class="button" href="/rejestracja/" data-keep-next>{t('auth.noAccount')}</a>

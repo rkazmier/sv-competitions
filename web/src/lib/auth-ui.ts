@@ -24,6 +24,7 @@ import { ACCOUNT_COLUMNS, renderAccount } from './account-ui';
 import type { AccountProfile } from './profile';
 import { forgetDuty } from './duty-link-ui';
 import { getSupabase } from './supabase';
+import { mountGoogleButton } from './google-sign-in-ui';
 
 const nextParam = () => new URLSearchParams(window.location.search).get('next');
 const safeNext = () => safeNextPath(nextParam(), window.location.origin);
@@ -63,7 +64,8 @@ function showFormError(form: HTMLFormElement, text: string | null): void {
 
 const failureText = (error: { code?: string; status?: number } | null) => t(`auth.${signInFailure(error)}`);
 
-function bindCommon(supabase: SupabaseClient | null): void {
+/** Linki z `?next=`; przycisk Google: GSI (SPEC-019) z awaryjnym `[data-google]` (`signInWithOAuth`, SPEC-002 AC-3). */
+function bindCommon(supabase: SupabaseClient | null, form: HTMLFormElement): void {
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-keep-next]')) {
     link.href = withNext(link.getAttribute('href')!, safeNext());
   }
@@ -75,6 +77,7 @@ function bindCommon(supabase: SupabaseClient | null): void {
       if (error) button.disabled = false;
     });
   }
+  mountGoogleButton({ supabase, redirect: accountRedirect, showError: (text) => showFormError(form, text) });
 }
 
 /** Link z e-maila z `token_hash` → sesja; parametry znikają z paska adresu. */
@@ -92,8 +95,8 @@ async function verifyFromUrl(supabase: SupabaseClient): Promise<void> {
 /** `/rejestracja/` — AC-1, AC-2. */
 export function mountRegister(): void {
   const supabase = client();
-  bindCommon(supabase);
   const form = el<HTMLFormElement>(document, 'form[data-register]');
+  bindCommon(supabase, form);
   const submit = el<HTMLButtonElement>(form, '[data-submit]');
   const ack = field(form, 'ack');
   const sync = () => (submit.disabled = !ack.checked);
@@ -128,8 +131,8 @@ export function mountRegister(): void {
 /** `/logowanie/` — AC-5, AC-6. */
 export async function mountLogin(): Promise<void> {
   const supabase = client();
-  bindCommon(supabase);
   const form = el<HTMLFormElement>(document, 'form[data-login]');
+  bindCommon(supabase, form);
   const reset = el<HTMLFormElement>(document, 'form[data-reset]');
   const resend = el<HTMLButtonElement>(form, '[data-resend]');
   const forgot = el<HTMLButtonElement>(document, '[data-forgot]');

@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_APP_ENV?: string;
   /** SPEC-013 §8: wzorzec linku do faktury w aplikacji inFakt z `{uuid}` (opcjonalny, https) */
   readonly PUBLIC_INFAKT_INVOICE_URL?: string;
+  /** SPEC-019: Client ID OAuth Google (`…apps.googleusercontent.com`) dla przycisku GSI — publiczny; pusty = przycisk awaryjny */
+  readonly PUBLIC_GOOGLE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {

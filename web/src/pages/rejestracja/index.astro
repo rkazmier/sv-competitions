@@ -37,7 +37,10 @@ import { PASSWORD_MIN } from '../../lib/auth';
       <p class="card" role="status" data-done hidden>{t('auth.checkInbox')}</p>
 
       <p class="or">{t('auth.or')}</p>
-      <button type="button" class="button button-block" data-google>{t('auth.google')}</button>
+      <div class="google-slot" data-google-slot>
+        <div data-google-gsi></div>
+        <button type="button" class="button button-block" data-google hidden>{t('auth.google')}</button>
+      </div>
       <p><a href="/logowanie/" data-keep-next>{t('auth.haveAccount')}</a></p>
 
       <dialog class="card notice" id="klauzula" aria-labelledby="klauzula-heading" data-notice>

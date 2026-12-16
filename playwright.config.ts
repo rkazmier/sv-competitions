@@ -29,6 +29,9 @@ function useLocalSupabase(): void {
 
 useLocalSupabase();
 
+// SPEC-019 §5: przycisk GSI na /logowanie/ i /rejestracja/ — wartość testowa (skrypt Google w testach to atrapa, auth.spec.ts).
+process.env.PUBLIC_GOOGLE_CLIENT_ID ??= 'e2e-test.apps.googleusercontent.com';
+
 export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
