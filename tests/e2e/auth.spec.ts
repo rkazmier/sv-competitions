@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { admin, hasLocalSupabase, signInAs } from './support/supabase';
 
@@ -97,8 +98,120 @@ test('AC-1, AC-4: rejestracja e-mailem → e-mail z potwierdzeniem → profil us
   await expect(page.getByText(`Zalogowano jako ${email}`)).toBeVisible();
 });
 
-test('AC-3: „Kontynuuj z Google” na /logowanie/ i /rejestracja/ wraca na /konto/ z ?next=', async ({ page }) => {
+// ---- SPEC-019: oficjalny przycisk Google (GSI) i ścieżka awaryjna ----
+
+const GSI_SCRIPT = 'https://accounts.google.com/gsi/client';
+const GSI_TOKEN = 'e2e-google-id-token';
+
+/**
+ * Atrapa `gsi/client`: `initialize` zapisuje opcje w `window.__gsi`, `renderButton` wstawia `iframe` (jak GSI)
+ * z przyciskiem „Kontynuuj z Google”, którego kliknięcie wywołuje callback z tokenem testowym.
+ */
+const GSI_MOCK = `
+window.__gsi = { inits: [], renders: [], prompted: false, callback: null };
+window.google = { accounts: { id: {
+  initialize(options) {
+    window.__gsi.callback = options.callback;
+    window.__gsi.inits.push({ ...options, callback: typeof options.callback });
+  },
+  renderButton(parent, options) {
+    window.__gsi.renders.push(options);
+    const frame = document.createElement('iframe');
+    frame.title = 'Przycisk Zaloguj się przez Google';
+    frame.style.cssText = 'border:0;height:40px;width:' + options.width + 'px';
+    frame.srcdoc = '<button type="button">Kontynuuj z Google</button><script>'
+      + 'document.querySelector("button").onclick = () => parent.__gsi.callback({ credential: "${GSI_TOKEN}" });<' + '/script>';
+    parent.append(frame);
+  },
+  prompt() { window.__gsi.prompted = true; },
+} } };
+`;
+
+interface GsiState {
+  inits: { client_id: string; nonce: string; auto_select: boolean; ux_mode: string; use_fedcm_for_button: boolean }[];
+  renders: { width: number; theme: string; text: string; locale: string }[];
+  prompted: boolean;
+}
+
+const gsiState = (page: Page) => page.evaluate(() => (window as unknown as { __gsi: GsiState }).__gsi);
+const gsiButton = (page: Page) => page.frameLocator('[data-google-gsi] iframe').getByRole('button', { name: 'Kontynuuj z Google' });
+const sha256Hex = (text: string) => createHash('sha256').update(text).digest('hex');
+
+/** Odpowiedź `/auth/v1/token?grant_type=id_token` — sesja testowa (tylko w przeglądarce, bez konta w bazie). */
+const fakeSession = () => ({
+  access_token: 'e2e-access-token',
+  token_type: 'bearer',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  refresh_token: 'e2e-refresh-token',
+  user: {
+    id: '00000000-0000-4000-8000-000000000019',
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'google-e2e@example.test',
+    app_metadata: { provider: 'google' },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  },
+});
+
+async function mockGsi(page: Page): Promise<{ bodies: Record<string, string>[]; status: { code: number } }> {
+  const bodies: Record<string, string>[] = [];
+  const status = { code: 200 };
+  await page.route(GSI_SCRIPT, (route) => route.fulfill({ contentType: 'text/javascript', body: GSI_MOCK }));
+  const idTokenUrl = (url: URL) => url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'id_token';
+  await page.route(idTokenUrl, (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, string>);
+    if (status.code !== 200) {
+      return route.fulfill({ status: status.code, json: { code: status.code, error_code: 'bad_jwt', msg: 'Bad ID token' } });
+    }
+    return route.fulfill({ json: fakeSession() });
+  });
+  return { bodies, status };
+}
+
+test('AC-1, AC-2, AC-4, AC-11, AC-14, AC-19: przycisk GSI → signInWithIdToken z nonce → /konto/ z ?next=', async ({ page }) => {
+  const { bodies } = await mockGsi(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/logowanie/?next=/panel/');
+  await expect(gsiButton(page)).toBeVisible();
+  // AC-1: skrypt dodany przez JS z async; dokładnie jeden przycisk Google (awaryjny ukryty)
+  await expect(page.locator(`script[src="${GSI_SCRIPT}"]`)).toHaveJSProperty('async', true);
+  await expect(page.getByRole('button', { name: 'Kontynuuj z Google' })).toBeHidden();
+  // AC-14: zarezerwowana wysokość 44 px
+  expect(await page.locator('[data-google-slot]').evaluate((el) => getComputedStyle(el).minHeight)).toBe('44px');
+
+  const state = await gsiState(page);
+  // AC-11
+  expect(state.inits).toHaveLength(1);
+  expect(state.inits[0]).toMatchObject({
+    client_id: 'e2e-test.apps.googleusercontent.com',
+    auto_select: false,
+    ux_mode: 'popup',
+    use_fedcm_for_button: true,
+  });
+  expect(state.inits[0].nonce).toMatch(/^[0-9a-f]{64}$/);
+  expect(state.prompted).toBe(false);
+  // AC-2: szerokość kontenera na 320 px, nie wystaje poza kontener
+  const slotWidth = await page.locator('[data-google-slot]').evaluate((el) => el.getBoundingClientRect().width);
+  expect(state.renders.at(-1)).toMatchObject({ theme: 'outline', text: 'continue_with', locale: 'pl', width: Math.max(200, Math.floor(slotWidth)) });
+
+  await gsiButton(page).click();
+  await expect(page).toHaveURL(/\/konto\/\?next=%2Fpanel%2F$/);
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0]).toMatchObject({ provider: 'google', id_token: GSI_TOKEN });
+  expect(sha256Hex(bodies[0].nonce)).toBe(state.inits[0].nonce);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/rejestracja/');
+  await gsiButton(page).click();
+  await expect(page).toHaveURL(/\/konto\/$/);
+  expect(bodies).toHaveLength(2);
+});
+
+test('AC-7, AC-20: skrypt Google zablokowany → przycisk awaryjny z signInWithOAuth i powrotem na /konto/ z ?next=', async ({ page }) => {
   const redirects: string[] = [];
+  await page.route(GSI_SCRIPT, (route) => route.abort());
   await page.route('**/auth/v1/authorize**', (route) => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get('provider')).toBe('google');
@@ -112,6 +225,47 @@ test('AC-3: „Kontynuuj z Google” na /logowanie/ i /rejestracja/ wraca na /ko
   await page.getByRole('button', { name: 'Kontynuuj z Google' }).click();
   await expect.poll(() => redirects.length).toBe(2);
   expect(redirects.map((r) => new URL(r).pathname + new URL(r).search)).toEqual(['/konto/?next=%2Fpanel%2F', '/konto/']);
+  await expect(page.locator('[data-google-gsi] iframe')).toHaveCount(0);
+});
+
+test('AC-6, AC-8, AC-21: błąd id_token → „Coś poszło nie tak” w formularzu, nowy nonce; drugie wywołanie zablokowane', async ({ page }) => {
+  const { bodies, status } = await mockGsi(page);
+  status.code = 400;
+  await page.goto('/logowanie/');
+  await expect(gsiButton(page)).toBeVisible();
+  // AC-8: callback dwukrotnie, zanim pierwsze logowanie się skończy → jedno żądanie
+  await page.evaluate((token) => {
+    const gsi = (window as unknown as { __gsi: { callback: (r: { credential: string }) => void } }).__gsi;
+    gsi.callback({ credential: token });
+    gsi.callback({ credential: token });
+  }, GSI_TOKEN);
+  await expect(page.locator('form[data-login] [data-form-error]')).toHaveText('Coś poszło nie tak. Spróbuj ponownie.');
+  expect(bodies).toHaveLength(1);
+  await expect(page).toHaveURL(/\/logowanie\/$/);
+  // §7: po błędzie nowy nonce (initialize + renderButton ponownie); przycisk działa dalej
+  await expect.poll(async () => (await gsiState(page)).inits.length).toBe(2);
+  const { inits } = await gsiState(page);
+  expect(inits[1].nonce).not.toBe(inits[0].nonce);
+  await gsiButton(page).click();
+  await expect.poll(() => bodies.length).toBe(2);
+  expect(sha256Hex(bodies[1].nonce)).toBe(inits[1].nonce);
+});
+
+test('AC-10, AC-21: na / i /konto/ brak żądań do accounts.google.com', async ({ page }) => {
+  // Zalogowany — gość z /konto/ trafia na /logowanie/, gdzie przycisk Google jest na miejscu.
+  const email = uniqueEmail('bez-google');
+  await createUser(email);
+  await signInAs(page, email, PASSWORD);
+  const google: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'accounts.google.com') google.push(request.url());
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await page.goto('/konto/');
+  await expect(page.getByRole('heading', { name: 'Moje konto' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(google).toEqual([]);
 });
 
 test('AC-3: pierwsze logowanie bez potwierdzonej klauzuli (Google) → klauzula i „Rozumiem” → privacy_notice_ack_at', async ({ page }) => {

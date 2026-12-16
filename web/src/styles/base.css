@@ -591,6 +591,13 @@ html:has(.sticky-bar:not([hidden])) {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* SPEC-019: miejsce na przycisk Google (GSI albo awaryjny) o stałej wysokości przed wczytaniem skryptu (AC-14).
+   Wyglądu przycisku GSI nie stylujemy (DESIGN.md, wyjątek). */
+.google-slot {
+  width: 100%;
+  min-height: var(--tap-target);
+}
+
 .auth .check {
   display: flex;
   gap: var(--space-2);
