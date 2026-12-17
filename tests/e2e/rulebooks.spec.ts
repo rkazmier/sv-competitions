@@ -30,10 +30,11 @@ async function fileExists(path: string): Promise<boolean> {
 }
 
 test.describe('niezalogowany', () => {
-  test('AC-12: /panel/regulaminy/ ma noindex i wymaga logowania', async ({ page }) => {
+  test('AC-12: /panel/regulaminy/ ma noindex i wymaga logowania (SPEC-020 AC-1, AC-14)', async ({ page, request }) => {
+    const html = await (await request.get(PATH)).text();
+    expect(html).toMatch(/<meta name="robots" content="noindex"/);
     await page.goto(PATH);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    await expect(page.getByRole('button', { name: 'Zaloguj się przez Google' })).toBeVisible();
+    await expect(page).toHaveURL('/logowanie/?next=%2Fpanel%2Fregulaminy%2F');
   });
 });
 

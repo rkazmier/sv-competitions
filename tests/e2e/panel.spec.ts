@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { admin, hasLocalSupabase, signIn, unique } from './support/supabase';
+import { PASSWORD, admin, ensureUser, hasLocalSupabase, signIn, unique } from './support/supabase';
 
 // SPEC-001 US-2, US-3, US-10: logowanie, uprawnienia, lista wpisów, dyscypliny i kategorie.
 // SPEC-002 US-7 (ADR-0004): panel obsługi (AC-26) i brak uprawnień użytkownika (AC-27).
@@ -8,28 +8,47 @@ test.skip(!hasLocalSupabase && !process.env.CI, 'Brak lokalnego Supabase (supaba
 
 const PANEL_PAGES = ['/panel/', '/panel/dyscypliny/', '/panel/kategorie/'];
 
+// SPEC-020: niezalogowany na stronie panelu trafia na /logowanie/?next=<strona> (bez własnego przycisku Google).
+const loginUrlFor = (path: string) => `/logowanie/?next=${encodeURIComponent(path)}`;
+
 test.describe('niezalogowany', () => {
-  test('AC-4: przycisk „Zaloguj się przez Google”, powrót do /panel/ po zalogowaniu', async ({ page }) => {
-    let authorizeUrl: URL | undefined;
-    await page.route('**/auth/v1/authorize**', (route) => {
-      authorizeUrl = new URL(route.request().url());
-      return route.fulfill({ status: 200, body: 'ok' });
-    });
-    await page.goto('/panel/dyscypliny/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Panel strzelnicy');
-    await expect(page.getByRole('navigation', { name: 'Menu panelu' })).toBeHidden();
-    await page.getByRole('button', { name: 'Zaloguj się przez Google' }).click();
-
-    await expect.poll(() => authorizeUrl?.searchParams.get('provider')).toBe('google');
-    expect(new URL(authorizeUrl!.searchParams.get('redirect_to')!).pathname).toBe('/panel/');
-  });
-
-  for (const path of PANEL_PAGES) {
-    test(`AC-4: ${path} ma noindex`, async ({ page }) => {
+  for (const path of ['/panel/', '/panel/dyscypliny/']) {
+    test(`AC-1, AC-2, AC-9, AC-12 (SPEC-020): ${path} → ${loginUrlFor(path)}, bez danych i bez Google`, async ({ page }) => {
+      // Strona logowania zastąpiona atrapą — liczą się tylko żądania samej strony panelu.
+      await page.route('**/logowanie/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'logowanie' }));
+      const requests: string[] = [];
+      page.on('request', (request) => {
+        const url = request.url();
+        if (url.includes('accounts.google.com') || DATA_REQUEST.test(url)) requests.push(url);
+      });
       await page.goto(path);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await expect(page).toHaveURL(loginUrlFor(path));
+      expect(requests).toEqual([]);
     });
   }
+
+  for (const path of PANEL_PAGES) {
+    test(`AC-4, AC-7, AC-12 (SPEC-020): ${path} ma noindex i nie ma własnego przycisku logowania`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.ok()).toBe(true);
+      const html = await response.text();
+      expect(html).toMatch(/<meta name="robots" content="noindex"/);
+      expect(html).not.toMatch(/data-sign-(?!out)/); // jedynym atrybutem data-sign-* zostaje „Wyloguj się”
+      expect(html).not.toContain('Zaloguj się przez Google');
+    });
+  }
+
+  test('AC-4, AC-5, AC-13 (SPEC-020): logowanie e-mailem z ?next= wraca na stronę panelu', async ({ page }) => {
+    const email = await ensureUser('admin');
+    await page.goto('/panel/dyscypliny/');
+    await expect(page).toHaveURL(loginUrlFor('/panel/dyscypliny/'));
+    const form = page.locator('form[data-login]');
+    await form.getByLabel('E-mail').fill(email);
+    await form.getByLabel('Hasło').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+    await expect(page).toHaveURL('/panel/dyscypliny/');
+    await expect(page.getByRole('button', { name: 'Dodaj' })).toBeVisible();
+  });
 });
 
 const DATA_REQUEST = /\/rest\/v1\/(competitions|calendar_events|disciplines|event_categories|rulebooks)/;
@@ -50,7 +69,7 @@ test.describe('użytkownik', () => {
     expect(dataRequests).toEqual([]);
 
     await main.getByRole('button', { name: 'Wyloguj się' }).click();
-    await expect(page.getByRole('button', { name: 'Zaloguj się przez Google' })).toBeVisible();
+    await expect(page).toHaveURL(loginUrlFor('/panel/')); // SPEC-020 AC-10, AC-14
   });
 });
 
@@ -75,7 +94,7 @@ test.describe('obsługa strzelnicy', () => {
     expect(dataRequests).toEqual([]);
 
     await menu.getByRole('button', { name: 'Wyloguj się' }).click();
-    await expect(page.getByRole('button', { name: 'Zaloguj się przez Google' })).toBeVisible();
+    await expect(page).toHaveURL(loginUrlFor('/panel/')); // SPEC-020 AC-10, AC-14
   });
 });
 
@@ -141,7 +160,7 @@ test.describe('admin (dawny organizator, AC-28)', () => {
       await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
     }
     await menu.getByRole('button', { name: 'Wyloguj się' }).click();
-    await expect(page.getByRole('button', { name: 'Zaloguj się przez Google' })).toBeVisible();
+    await expect(page).toHaveURL(loginUrlFor('/panel/')); // SPEC-020 AC-10, AC-14
   });
 
   const dictionaries = [

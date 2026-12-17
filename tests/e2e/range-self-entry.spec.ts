@@ -204,6 +204,11 @@ test('AC-1, AC-4, AC-6, AC-8, AC-9, AC-11, AC-12: wejście z /konto/, własny wp
   await expect(self(page).getByRole('radio', { name: `${officer.passName} — zostanie 3` })).toBeChecked();
 });
 
+test('AC-3, AC-14 (SPEC-020): niezalogowany w trybie samodzielnym → logowanie z powrotem do trybu samodzielnego', async ({ page }) => {
+  await page.goto(SELF_URL);
+  await expect(page).toHaveURL('/logowanie/?next=%2Fpanel%2Fksiazka%2F%3Ftryb%3Dsamodzielny');
+});
+
 test('AC-2, AC-3: zgłoszenie oczekujące — bez przycisku w /konto/, tryb samodzielny bez uprawnień', async ({ page }) => {
   const officer = await seedOfficer({ status: 'pending', pass: true });
   await signInAs(page, officer.email, PASSWORD);
