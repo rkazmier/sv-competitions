@@ -93,6 +93,7 @@ jobs:
           PUBLIC_APP_ENV: production
           PUBLIC_SITE_URL: ${{ vars.APP_URL }}
           PUBLIC_INFAKT_INVOICE_URL: ${{ vars.INFAKT_INVOICE_URL }}
+          PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: |
           npm ci
           npm run build
