@@ -148,7 +148,7 @@ Komunikaty (i18n, `rangeSelfEntry.*`):
 - Osoba towarzysząca, która sama jest Prowadzącym z uprawnieniami → wpisana jako towarzysząca (Prowadzący = wpisujący); może też wpisać się sama.
 - Ta sama osoba towarzysząca dwa razy dziennie → dozwolone (jak SPEC-005 §7).
 - Wpis około północy → dzień liczony z `range_today()` bazy; osoba towarzysząca po północy wymaga własnego wpisu z nowego dnia (AC-18).
-- Utrata sesji w trakcie → stan `signedOut` jak na innych stronach panelu; po zalogowaniu Prowadzący wraca przyciskiem z `/konto/` (podpis nie jest zapisany jako wpis).
+- Utrata sesji w trakcie → stan `signedOut` jak na innych stronach panelu; po zalogowaniu Prowadzący wraca przyciskiem z `/konto/` (podpis nie jest zapisany jako wpis). *(Od SPEC-020: brak sesji przy wczytaniu strony → przekierowanie na `/logowanie/?next=%2Fpanel%2Fksiazka%2F%3Ftryb%3Dsamodzielny` i powrót do trybu samodzielnego po zalogowaniu.)*
 
 ## 8. Integracje
 
