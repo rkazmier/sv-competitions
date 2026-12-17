@@ -653,8 +653,6 @@ Ja/My (\*) niniejszym informuję/informujemy (\*) o moim/naszym (\*) odstąpieni
     title: 'Panel strzelnicy',
     loading: 'Wczytywanie…',
     loadError: 'Nie udało się wczytać danych. Odśwież stronę.',
-    signInIntro: 'Zaloguj się, aby korzystać z panelu strzelnicy.',
-    signIn: 'Zaloguj się przez Google',
     signOut: 'Wyloguj się',
     forbidden: 'Nie masz uprawnień do panelu.',
     goToAccount: 'Przejdź do swojego konta',

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { safeNextPath } from './auth';
 import { DUTY_LINK_KEY, parseDutyMemory } from './duty-link';
 import {
   DUTY_HOME,
@@ -7,6 +8,7 @@ import {
   SELF_ENTRY_URL,
   isSelfEntryRequest,
   pageState,
+  panelSignInUrl,
   resolvePanelState,
   resolveSelfEntryState,
   stateForRole,
@@ -59,7 +61,39 @@ describe('bramka panelu (SPEC-002 US-7, ADR-0004)', () => {
     expect(await resolvePanelState(client({ session: false }))).toBe('signedOut');
     expect(await resolvePanelState(client({ role: 'admin', error: true }))).toBe('error');
   });
+});
 
+describe('logowanie do panelu przez /logowanie/ (SPEC-020)', () => {
+  const origin = 'https://events.steel-valley.pl';
+  const cases: [string, string, string][] = [
+    ['/panel/', '', '/logowanie/?next=%2Fpanel%2F'],
+    ['/panel/dyscypliny/', '', '/logowanie/?next=%2Fpanel%2Fdyscypliny%2F'],
+    ['/panel/zawody/edytuj/', '?id=5', '/logowanie/?next=%2Fpanel%2Fzawody%2Fedytuj%2F%3Fid%3D5'],
+    ['/panel/ksiazka/', '?tryb=samodzielny', '/logowanie/?next=%2Fpanel%2Fksiazka%2F%3Ftryb%3Dsamodzielny'],
+  ];
+
+  it('AC-11, AC-1, AC-3: adres logowania z next = pathname + search', () => {
+    for (const [pathname, search, expected] of cases) {
+      expect(panelSignInUrl(pathname, search)).toBe(expected);
+    }
+  });
+
+  it('AC-11, AC-4: next przepuszczony przez safeNextPath wraca na tę samą stronę panelu', () => {
+    for (const [pathname, search] of cases) {
+      const url = new URL(panelSignInUrl(pathname, search), origin);
+      expect(url.pathname).toBe('/logowanie/');
+      expect(safeNextPath(url.searchParams.get('next'), origin)).toBe(pathname + search);
+    }
+  });
+
+  it('AC-6: błąd odczytu sesji → error (bez przekierowania), brak sesji → signedOut', async () => {
+    const failing = {
+      auth: { getSession: () => Promise.resolve({ data: { session: null }, error: new Error('x') }) },
+    } as unknown as SupabaseClient;
+    expect(await resolvePanelState(failing)).toBe('error');
+    expect(await resolveSelfEntryState(failing)).toBe('error');
+    expect(await resolveSelfEntryState(client({ session: false }))).toBe('signedOut');
+  });
 });
 
 describe('dyżurny Prowadzący z konta w panelu (SPEC-008)', () => {

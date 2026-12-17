@@ -2,7 +2,8 @@
  * Bramka panelu (SPEC-001 AC-4, AC-5; SPEC-002 AC-26, AC-27; ADR-0004). Działa w przeglądarce.
  *
  * Stany (elementy `[data-panel-state]` w PanelLayout):
- * - `signedOut` — przycisk „Zaloguj się przez Google”, powrót do `/panel/` (AC-4),
+ * - `signedOut` — brak sesji: przekierowanie (`location.replace`) na `/logowanie/?next=<pathname+search>`
+ *   (SPEC-020 AC-1, AC-3); do tego czasu widać tylko `loading`, a `require*` się nie spełniają (AC-2),
  * - `forbidden` — rola `user`: „Nie masz uprawnień do panelu.”, link do konta, bez pobierania danych (AC-27),
  * - `staff` — obsługa strzelnicy: menu obsługi, bez kalendarza i słowników (AC-26); treść tylko stron
  *   dostępnych dla obsługi (`PanelLayout access="staff"`, np. książka — SPEC-005),
@@ -12,11 +13,12 @@
  *   do książki, pozostałe strony — `forbidden`. Uprawnienia i tak sprawdza baza przy każdym wywołaniu.
  * - `self` — `/panel/ksiazka/?tryb=samodzielny` i `rpc/is_self_entry_officer` = `true` (dowolna rola, SPEC-016 AC-4):
  *   bez menu, treść slotu `self` w PanelLayout; `selfForbidden` — ten adres bez uprawnień (AC-3).
- * - `error` — błąd sieci przy sprawdzaniu roli.
+ * - `error` — błąd przy sprawdzaniu sesji lub roli — bez przekierowania (SPEC-020 AC-6).
  *
  * Rola z `profiles` (to samo źródło co RLS — `is_staff()` / `is_admin()`), nie z claimu JWT.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { LOGIN_PAGE, withNext } from './auth';
 import { forgetDuty, rememberDuty } from './duty-link-ui';
 import { getSupabase } from './supabase';
 
@@ -38,10 +40,18 @@ export function stateForRole(role: unknown): PanelState {
   return 'forbidden';
 }
 
-/** Strona startowa panelu — tu wraca logowanie Google. */
+/** Strona startowa panelu — tu prowadzi „Wyloguj się” (SPEC-020 AC-10). */
 export const PANEL_HOME = '/panel/';
 /** Jedyna strona panelu dyżurnego Prowadzącego z konta (SPEC-008 §6). */
 export const DUTY_HOME = '/panel/ksiazka/';
+
+/**
+ * SPEC-020 AC-1, AC-3, AC-11: adres logowania dla niezalogowanego na stronie panelu — `/logowanie/?next=<pathname+search>`
+ * (bez kotwicy). Po zalogowaniu `/logowanie/` i `/konto/` wracają tu przez `afterSignInPath` / `safeNextPath`.
+ */
+export function panelSignInUrl(pathname: string, search: string): string {
+  return withNext(LOGIN_PAGE, pathname + search);
+}
 
 /**
  * Stan pokazywany na danej stronie (SPEC-008 AC-2, AC-4): dyżurny widzi tylko strony dostępne dla dyżurnego;
@@ -98,19 +108,6 @@ function show(state: PanelState): void {
 }
 
 function bindButtons(supabase: SupabaseClient): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sign-in]')) {
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: new URL(PANEL_HOME, window.location.origin).href },
-      });
-      if (error) {
-        button.disabled = false;
-        show('error');
-      }
-    });
-  }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sign-out]')) {
     button.addEventListener('click', async () => {
       button.disabled = true;
@@ -134,14 +131,22 @@ function startPanel(): Promise<{ supabase: SupabaseClient; state: PanelState }> 
       return new Promise<never>(() => {});
     }
     bindButtons(supabase);
-    if (isSelfEntryRequest(window.location.pathname, window.location.search)) {
-      const selfState = await resolveSelfEntryState(supabase).catch((): PanelState => 'error');
-      show(selfState);
-      return { supabase, state: selfState };
+    const { pathname, search } = window.location;
+    const selfMode = isSelfEntryRequest(pathname, search);
+    const resolved = await (selfMode ? resolveSelfEntryState(supabase) : resolvePanelState(supabase)).catch(
+      (): PanelState => 'error',
+    );
+    // SPEC-020 AC-1…AC-3: brak sesji → logowanie z powrotem na tę stronę; `replace`, by „Wstecz” nie wracało tutaj.
+    if (resolved === 'signedOut') {
+      window.location.replace(panelSignInUrl(pathname, search));
+      return new Promise<never>(() => {});
     }
-    const resolved = await resolvePanelState(supabase).catch((): PanelState => 'error');
+    if (selfMode) {
+      show(resolved);
+      return { supabase, state: resolved };
+    }
     const dutyAllowed = Boolean(document.querySelector('[data-panel-state~="duty"]'));
-    const { state, redirect } = pageState(resolved, dutyAllowed, window.location.pathname);
+    const { state, redirect } = pageState(resolved, dutyAllowed, pathname);
     if (redirect) {
       window.location.replace(redirect);
       return new Promise<never>(() => {});

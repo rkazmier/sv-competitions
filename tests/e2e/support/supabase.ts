@@ -15,7 +15,8 @@ const secretKey = process.env.SUPABASE_SECRET_KEY ?? '';
 
 export const hasLocalSupabase = Boolean(url && publishableKey && secretKey);
 export const AUTH_STORAGE_KEY = 'sv-auth';
-const PASSWORD = 'local-e2e-only-password';
+/** Hasło kont z `ensureUser` (tylko lokalna instancja) — np. do logowania formularzem `/logowanie/`. */
+export const PASSWORD = 'local-e2e-only-password';
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 

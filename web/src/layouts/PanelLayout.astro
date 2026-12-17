@@ -4,7 +4,7 @@
  * nawigacji publicznej i `noindex` (SPEC-001 §6.1, §6.2).
  * Bramka logowania (lib/panel.ts, ADR-0004): treść strony (slot) i pełne menu widzi tylko admin;
  * obsługa — własne menu (książka, sprzedaż, prowadzący — SPEC-007 AC-10, dyżury — AC-22), bez kalendarza i słowników (SPEC-002 AC-26); użytkownik — brak uprawnień
- * i link do konta (AC-27); niezalogowany — logowanie Google (SPEC-001 AC-4).
+ * i link do konta (AC-27); niezalogowany — tylko „Wczytywanie…” i przekierowanie na `/logowanie/?next=` (SPEC-020).
  * Skrypt strony pobiera dane po `await requireAdmin()`; strony z `access="staff"` (książka — SPEC-005,
  * sprzedaż — SPEC-003 US-5) pokazują treść także obsłudze i pobierają dane po `await requireStaff()`.
  * `access="duty"` (książka — SPEC-008) — także dyżurnemu Prowadzącemu z konta (menu tylko „Książka”, `requireRangeLog()`).
@@ -92,11 +92,6 @@ const isCurrent = (href: string) => (Astro.url.pathname === href ? 'page' : unde
     <div class="container">
       <div data-panel-state="loading">
         <p role="status">{t('panel.loading')}</p>
-      </div>
-      <div data-panel-state="signedOut" hidden>
-        <h1>{t('panel.title')}</h1>
-        <p>{t('panel.signInIntro')}</p>
-        <button type="button" class="button button-primary" data-sign-in>{t('panel.signIn')}</button>
       </div>
       <!-- SPEC-016 AC-3: `selfForbidden` — ten sam blok z innym dopiskiem i „Wróć do konta” (części przełącza bramka). -->
       <div data-panel-state={hasSelf ? 'forbidden selfForbidden' : 'forbidden'} hidden>
