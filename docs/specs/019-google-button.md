@@ -25,7 +25,7 @@ bibliotekę Google Identity Services (GSI), a dotychczasowy przycisk zostaje jak
 - Zadanie `owner-task`: konfiguracja Google Cloud, GitHub Variables, workflowy (sekcja 11).
 
 **Poza zakresem:**
-- Przycisk „Zaloguj się przez Google” w panelu (`PanelLayout.astro`, `lib/panel.ts`) — bez zmian (osobne issue, jeśli potrzeba).
+- Przycisk „Zaloguj się przez Google” w panelu (`PanelLayout.astro`, `lib/panel.ts`) — bez zmian (osobne issue, jeśli potrzeba). *(Usunięty w SPEC-020: panel przekierowuje na `/logowanie/?next=`.)*
 - One Tap, automatyczne okienko logowania, automatyczne logowanie (`auto_select`).
 - Zmiana wyglądu przycisku GSI CSS-em, własne logo G, przycisk na ciemnym tle.
 - Content-Security-Policy — serwis jej dziś nie ma (sprawdzone: brak `Content-Security-Policy` / `http-equiv` w `web/`); gdy powstanie, musi dopuścić §8.4.

@@ -64,7 +64,7 @@ Numeracja AC jest stała (zadania się do niej odwołują); nowe kryteria kalend
 - **AC-3**: Given kod frontendu When szukam tekstów widocznych dla użytkownika Then wszystkie pochodzą z pliku i18n `pl`.
 
 ### US-2: Jako organizator chcę zalogować się przez Google, aby prowadzić kalendarz
-- **AC-4**: Given jestem niezalogowany When otwieram `/panel/` Then widzę przycisk „Zaloguj się przez Google”, a po zalogowaniu wracam do `/panel/`.
+- **AC-4**: Given jestem niezalogowany When otwieram `/panel/` Then widzę przycisk „Zaloguj się przez Google”, a po zalogowaniu wracam do `/panel/`. *(Od SPEC-020: zamiast przycisku — przekierowanie na `/logowanie/?next=<strona panelu>` i powrót na tę samą stronę.)*
 - **AC-5**: Given jestem zalogowany bez roli `organizer` When otwieram `/panel/` Then widzę „Nie masz uprawnień organizatora. Skontaktuj się z administratorem strzelnicy.” i przycisk „Wyloguj się”; żadne dane szkiców nie są pobierane (RLS zwraca pustą listę).
 - **AC-6**: Given jestem organizatorem When otwieram `/panel/` Then widzę listę wszystkich wpisów kalendarza — zawodów i wydarzeń, szkiców i opublikowanych, od najbliższych —
   z rodzajem („Zawody” / „Wydarzenie”), nazwą, datą, dyscypliną (zawody) lub kategorią (wydarzenie) i stanem („Szkic” / „Opublikowane”),
