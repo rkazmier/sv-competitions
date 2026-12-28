@@ -11,7 +11,9 @@ concurrency:
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false && !contains(github.head_ref, '-spec-')
+    if: |
+      github.event.pull_request.draft == false && !contains(github.head_ref, '-spec-') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

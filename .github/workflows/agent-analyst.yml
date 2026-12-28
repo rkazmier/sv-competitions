@@ -10,7 +10,10 @@ jobs:
     concurrency:
       group: agent-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
-    if: github.event.label.name == 'idea'
+    # Repo publiczne: tylko zgłoszenia właściciela lub agenta (szablon issue nadaje etykietę każdemu).
+    if: |
+      github.event.label.name == 'idea' &&
+      (github.event.issue.user.login == github.repository_owner || github.event.issue.user.login == 'claude[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

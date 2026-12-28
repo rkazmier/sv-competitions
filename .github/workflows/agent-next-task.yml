@@ -20,6 +20,7 @@ jobs:
       # PAT, żeby nadanie etykiety uruchomiło workflow Implementatora.
       GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
       REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
     steps:
       - name: Promuj następne zadanie
         run: |
@@ -30,8 +31,9 @@ jobs:
             echo "Trwa realizacja innego zadania — nic nie robię."
             exit 0
           fi
-          next=$(gh issue list -R "$REPO" --state open --label backlog \
-                   --search "sort:created-asc" --limit 1 --json number -q '.[0].number // empty')
+          # Repo publiczne: tylko zadania właściciela albo utworzone przez agenta.
+          next=$(gh api --paginate "repos/$REPO/issues?state=open&labels=backlog&sort=created&direction=asc&per_page=100" \
+                   | jq -rs --arg owner "$OWNER" 'add | map(select((.pull_request | not) and (.user.login == $owner or .user.login == "claude[bot]"))) | .[0].number // empty')
           if [ -z "$next" ]; then
             echo "Kolejka backlog jest pusta."
             exit 0

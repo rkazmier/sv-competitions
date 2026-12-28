@@ -29,6 +29,11 @@ Ty: sprawdzasz staging → publikujesz Release → zatwierdzasz wdrożenie → p
 | `bug` | Błąd | Ty (szablon) |
 | `report` | Raport tygodniowy | Agent raportu |
 
+## Kto może uruchomić agentów
+
+Tylko właściciel i sami agenci. Zgłoszenie obcej osoby (także z etykietą `idea` lub `backlog` z szablonu) nie trafi do kolejki.
+Jeśli chcesz je zrealizować, utwórz własne issue z opisem. Dotyczy to też komentarzy `@claude` i PR-ów z forków.
+
 ## Bramki jakości
 
 **Definition of Ready** — zanim Implementator zacznie:
