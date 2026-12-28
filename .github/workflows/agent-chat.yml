@@ -12,9 +12,10 @@ on:
 
 jobs:
   chat:
+    # Repo publiczne: rozmowę uruchamia wyłącznie właściciel.
     # Komentarze botów (np. pytania agentów z instrukcją „@claude A”) nie uruchamiają rozmowy — inaczej agent odpowiadałby sam sobie.
     if: |
-      github.event.sender.type != 'Bot' && (
+      github.event.sender.login == github.repository_owner && (
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
