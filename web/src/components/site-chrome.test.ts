@@ -226,3 +226,14 @@ describe('komponenty bazowe (SPEC-014 §6.5)', () => {
     expect(html).toContain('stroke="currentColor"');
   });
 });
+
+describe('nagłówek: bieżąca pozycja menu (#286, WCAG 1.4.11)', () => {
+  it('jasny wariant — linia w kolorze tekstu (zostaje przy forced-colors), ciemny — mosiężna', () => {
+    const current = rule(headerSource, ".site-nav :global(a[aria-current='page'])");
+    expect(current).toContain('text-decoration: underline');
+    expect(current).toContain('text-decoration-color: currentColor');
+    expect(current).toContain('text-decoration-thickness: 2px');
+    const dark = rule(headerSource, ".site-header-dark .site-nav :global(a[aria-current='page'])");
+    expect(dark).toContain('text-decoration-color: var(--color-highlight)');
+  });
+});
