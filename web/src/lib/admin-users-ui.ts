@@ -38,6 +38,14 @@ const el = <T extends HTMLElement = HTMLElement>(root: ParentNode, selector: str
 
 // ===== /panel/uzytkownicy/ (AC-16) =====
 
+type ListQuery = { term: string | null; page: number };
+
+/** Nazwa w linku do karty; konto bez nazwiska rozróżnia e-mail (#286, WCAG 2.4.4). */
+function rowLinkText(row: UserRow): string {
+  if (row.full_name) return row.full_name;
+  return row.email ? t('users.noNameWithEmail', { email: row.email }) : t('users.noName');
+}
+
 export async function mountUserList(root: HTMLElement): Promise<void> {
   const supabase = await requireAdmin();
   const status = el(root, '[data-status]');
@@ -45,14 +53,34 @@ export async function mountUserList(root: HTMLElement): Promise<void> {
   const pager = el(root, '[data-pager]');
   const previous = el<HTMLButtonElement>(root, '[data-previous]');
   const next = el<HTMLButtonElement>(root, '[data-next]');
+  const loadError = el(root, '[data-load-error]');
+  const loadErrorText = el(root, '[data-load-error-text]');
   const template = el<HTMLTemplateElement>(root, 'template[data-row]');
-  let term: string | null = null;
-  let page = 1;
+  /** Ostatnio wczytana lista; zmienia się dopiero po udanym zapytaniu. */
+  let shown: ListQuery = { term: null, page: 1 };
+  /** Ostatnie zapytanie — „Spróbuj ponownie” ponawia dokładnie je. */
+  let pending: ListQuery = shown;
+  let shownStatus = '';
+  let requestId = 0;
 
-  async function load(): Promise<void> {
+  /** Zwraca `true`, gdy lista się wczytała (i to zapytanie jest nadal aktualne). */
+  async function load(query: ListQuery): Promise<boolean> {
+    const id = ++requestId;
+    pending = query;
     status.textContent = t('panel.loading');
-    const { data, error } = await supabase.rpc('admin_list_users', { search: term, page });
-    if (error) return showLoadError();
+    const { data, error } = await supabase.rpc('admin_list_users', { search: query.term, page: query.page });
+    if (id !== requestId) return false;
+    if (error) {
+      // Formularz, fraza i poprzednia lista zostają (#286); komunikat wstawiany przy pokazaniu, by czytnik go ogłosił.
+      status.textContent = shownStatus;
+      loadErrorText.textContent = t('users.listLoadError');
+      loadError.hidden = false;
+      return false;
+    }
+    loadError.hidden = true;
+    loadErrorText.textContent = '';
+    shown = query;
+    const { page } = query;
     const rows = (data ?? []) as UserRow[];
     const total = Number(rows[0]?.total_count ?? 0);
     const pages = pageCount(total);
@@ -61,7 +89,7 @@ export async function mountUserList(root: HTMLElement): Promise<void> {
         const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
         const link = el<HTMLAnchorElement>(item, '[data-name]');
         link.href = userCardHref(row.id);
-        link.textContent = row.full_name ?? t('users.noName');
+        link.textContent = rowLinkText(row);
         el(item, '[data-email]').textContent = row.email ?? '';
         el(item, '[data-role]').textContent = roleLabel(row.role);
         el(item, '[data-ready]').textContent = row.is_range_ready ? t('users.yes') : t('users.no');
@@ -69,29 +97,31 @@ export async function mountUserList(root: HTMLElement): Promise<void> {
         return item;
       }),
     );
-    status.textContent = rows.length
+    shownStatus = rows.length
       ? `${t('users.count', { count: total })}. ${t('users.page', { page, pages })}`
       : t('users.empty');
+    status.textContent = shownStatus;
     pager.hidden = pages < 2;
     previous.disabled = page <= 1;
     next.disabled = page >= pages;
+    return true;
+  }
+
+  /** Po zmianie strony (i po ponowieniu) fokus na liczniku — kliknięty przycisk mógł dostać `disabled` (2.4.3). */
+  async function loadAndFocusStatus(query: ListQuery): Promise<void> {
+    if (!(await load(query))) return;
+    status.focus();
   }
 
   el<HTMLFormElement>(root, 'form[data-search]').addEventListener('submit', (event) => {
     event.preventDefault();
-    term = searchTerm(el<HTMLInputElement>(root, '#u-search').value);
-    page = 1;
-    void load();
+    // Fokus zostaje w formularzu.
+    void load({ term: searchTerm(el<HTMLInputElement>(root, '#u-search').value), page: 1 });
   });
-  previous.addEventListener('click', () => {
-    page -= 1;
-    void load();
-  });
-  next.addEventListener('click', () => {
-    page += 1;
-    void load();
-  });
-  await load();
+  previous.addEventListener('click', () => void loadAndFocusStatus({ ...shown, page: shown.page - 1 }));
+  next.addEventListener('click', () => void loadAndFocusStatus({ ...shown, page: shown.page + 1 }));
+  el<HTMLButtonElement>(root, '[data-retry]').addEventListener('click', () => void loadAndFocusStatus(pending));
+  await load(shown);
 }
 
 // ===== /panel/uzytkownicy/profil/?id= (AC-17, AC-18, AC-20, AC-21, AC-23…AC-25) =====

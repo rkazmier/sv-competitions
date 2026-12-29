@@ -172,6 +172,17 @@ const mark = variant === 'dark' ? markDark : markLight;
     background: var(--color-surface-alt);
   }
 
+  /*
+   * Bieżąca pozycja: samo tło `surface-alt` ma ok. 1,09:1 i znika przy `forced-colors` (1.4.11) —
+   * linia pod spodem w kolorze tekstu (≥ 3:1, zostaje też w trybie wymuszonych kolorów).
+   */
+  .site-nav :global(a[aria-current='page']) {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45em;
+  }
+
   /* ---- Wariant ciemny (strona główna) ---- */
 
   .site-header-dark .brand,
