@@ -161,6 +161,15 @@ test('AC-1, AC-4, AC-6, AC-8, AC-9, AC-11, AC-12: wejście z /konto/, własny wp
   await expect(sign.locator('[data-self-field="name"]')).toHaveText(officer.fullName);
   await expect(sign.locator('[data-self-field="permit"]')).toHaveText(ADDRESS);
   await expect(sign.locator('[data-self-field="officer"]')).toHaveText(officer.fullName);
+  // Telefon: dane wpisu na całą szerokość karty (regresja: długa etykieta zwężała kolumnę do jednego znaku).
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  const widths = await sign.locator('.entry-data').evaluate((dl) => ({
+    list: dl.getBoundingClientRect().width,
+    values: [...dl.querySelectorAll('dd')].map((dd) => dd.getBoundingClientRect().width),
+  }));
+  for (const width of widths.values) expect(width).toBeCloseTo(widths.list, 0);
+  await page.setViewportSize(viewport);
   await expect(sign.getByRole('button', { name: /Zmień/ })).toHaveCount(0);
   await expect(sign.getByRole('region', { name: 'Regulamin strzelnicy' })).toBeVisible();
   const save = sign.getByRole('button', { name: 'Zapisz wpis' });
